@@ -2,6 +2,26 @@
 
 В локальной конфигурации `public/config.json` содержит `{"firebase":null}`. Для проверки групп без облака используйте [эмуляторы](../testing/). Рабочий проект, биллинг и рассылка приглашений не создаются при установке приложения.
 
+## Что сделать в консоли Firebase
+
+1. В [консоли](https://console.firebase.google.com/) создайте проект для Хальмг book. Сохраните его Project ID. Google Analytics для приложения не нужен.
+2. В [Authentication](https://firebase.google.com/docs/auth/web/password-auth) на вкладке Sign-in method включите Email/Password. Провайдер входа по ссылке не требуется.
+3. В [Firestore Database](https://firebase.google.com/docs/firestore/quickstart) создайте базу `(default)` в Standard edition и Production mode. Оставьте базу пустой.
+4. Для облачных файлов и функций подключите платёжный аккаунт Blaze и настройте оповещения о расходах. В [Storage](https://firebase.google.com/docs/storage/web/start) создайте стандартный бакет в Production mode. Для текущей конфигурации функций удобно выбрать `us-central1` для обоих сервисов, если подходит размещение в США. Определитесь с [регионом базы](https://firebase.google.com/docs/projects/locations) до создания.
+5. Нажмите Add app → Web в Project overview. После создания бакета откройте Project settings → General → Your apps → SDK setup and configuration → Config. Скопируйте поля [веб-конфигурации](https://firebase.google.com/docs/web/setup) в локальный файл `.local/firebase-web.json`. Ниже показан формат для передачи интегратору. Файл игнорируется Git и сам по себе не переключает приложение на облако.
+
+```json
+{
+  "apiKey": "...",
+  "authDomain": "...",
+  "projectId": "...",
+  "storageBucket": "...",
+  "appId": "..."
+}
+```
+
+Имя бакета должно совпадать с именем в консоли без префикса `gs://`. Для этого шага не нужны сервисные аккаунты, пароли, ручное добавление пользователей или загрузка PDF. Не запускайте `firebase init` поверх готовой конфигурации.
+
 ## Подготовка отдельного окружения
 
 1. Создать Firebase-проект и веб-приложение. Для варианта со Storage и Cloud Functions предусмотреть Blaze, уведомления о бюджете и мониторинг чтений и трафика. Уведомления не ограничивают расходы. См. [тарифы Firebase](https://firebase.google.com/pricing) и [контроль расходов](https://firebase.google.com/docs/projects/billing/avoid-surprise-bills).
