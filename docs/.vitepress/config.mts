@@ -20,6 +20,7 @@ export default defineConfig({
           { text: 'FSRS', link: '/decisions/fsrs' },
           { text: 'HSK и скиллы', link: '/decisions/reuse' },
           { text: 'Проверки', link: '/testing/' },
+          { text: 'GitHub Actions', link: '/testing/github-actions' },
         ],
       },
     ],

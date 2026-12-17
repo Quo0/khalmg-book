@@ -21,6 +21,10 @@ npm run preview
 
 Для [сборки с Firebase](docs/architecture/firebase.md) используйте `npm run build:cloud` и `npm run test:cloud-build`. Локальная версия на порту 4370 останется доступна без учётной записи.
 
+## GitHub Actions
+
+[Проверки и публикация](https://github.com/Quo0/khalmg-book/actions/workflows/ci.yml) запускают тесты при push и для pull request в `main`. Первый выпуск Firebase Hosting запускается вручную после подготовки серверной части. [Как проверить доступ и включить автопубликацию](docs/testing/github-actions.md).
+
 ## Первое занятие
 
 1. В «Учебнике» откройте фонетику или урок 1. В «Загрузках» сохраните нужные разделы. Перед отключением сети дождитесь надписи «Приложение готово к работе без сети».

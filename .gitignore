@@ -50,6 +50,8 @@ Thumbs.db
 firebase-debug*
 *-debug.log
 .firebase/
+gha-creds-*.json
+/firebase.hosting.json
 playwright-report/
 test-results/
 docs/.vitepress/dist
