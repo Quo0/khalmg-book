@@ -1,4 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
+import { DatePipe } from '@angular/common';
+import { ClassroomService } from '../../../core/application/classroom.service';
+import { Invitations } from './invitations';
 import { RouterLink, ActivatedRoute } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { StudyService } from '../../../core/application/study.service';
@@ -7,12 +10,12 @@ import { lessons, catalog } from '../../books/domain/book';
 import { Direction } from '../../training/domain/study';
 import { Player } from '../../materials/application/player';
 @Component({
-  imports: [RouterLink, FormsModule],
+  imports: [RouterLink, FormsModule, Invitations, DatePipe],
   template: `
     <div class="heading">
       <h1>Моя группа</h1>
       @if (!user.local) {
-        <button class="outline" (click)="study.sync()">Обновить</button>
+        <button class="outline" (click)="reload()">Обновить</button>
       }
     </div>
     @if (user.local) {
@@ -25,25 +28,30 @@ import { Player } from '../../materials/application/player';
       </section>
     } @else {
       <section class="box stack">
-        <div class="bar wrap">
-          <input class="grow" placeholder="Код приглашения" [(ngModel)]="token" /><button
-            class="outline"
-            [disabled]="!token"
-            (click)="join()"
-          >
-            Вступить
-          </button>
-        </div>
         @if (user.teacher || user.admin) {
-          <div class="bar wrap">
-            <input class="grow" placeholder="Название группы" [(ngModel)]="title" /><button
-              class="primary"
-              [disabled]="!title.trim()"
-              (click)="create()"
-            >
-              Создать группу
+          <div class="tabs">
+            <button [class.active]="mode() === 'teach'" (click)="mode.set('teach')">
+              Преподаю
             </button>
+            <button [class.active]="mode() === 'learn'" (click)="mode.set('learn')">Учусь</button>
+            @if (user.admin) {
+              <button [class.active]="mode() === 'all'" (click)="mode.set('all')">
+                Все группы
+              </button>
+              <a routerLink="/admin" class="link">Управление →</a>
+            }
           </div>
+          @if (mode() !== 'learn') {
+            <div class="bar wrap">
+              <input class="grow" placeholder="Название группы" [(ngModel)]="title" /><button
+                class="primary"
+                [disabled]="!title.trim()"
+                (click)="create()"
+              >
+                Создать группу
+              </button>
+            </div>
+          }
         }
         @if (groups().length) {
           <select [(ngModel)]="selected" aria-label="Группа">
@@ -52,27 +60,73 @@ import { Player } from '../../materials/application/player';
             }
           </select>
         }
-        @if (teacher()) {
-          <button class="link" (click)="invite()">Создать приглашение на 24 часа</button>
-          @if (invitation(); as url) {
-            <input [value]="url" readonly (focus)="$any($event.target).select()" />
+        @if (current(); as g) {
+          <small>Преподаватель · {{ g.teacherName || '—' }}</small>
+          @if (user.admin && !student() && g.teacher !== user.id) {
+            <button class="outline" (click)="enrol(g.id)">Записаться учеником</button>
           }
+          @if (teacher()) {
+            <details>
+              <summary>Приглашения</summary>
+              @for (single of [g]; track single.id) {
+                <kb-invitations [group]="single.id" />
+              }
+            </details>
+          }
+        } @else {
+          <p>
+            {{
+              mode() === 'learn'
+                ? 'У вас пока нет групп. Откройте ссылку от преподавателя.'
+                : 'Создайте первую группу, чтобы пригласить учеников.'
+            }}
+          </p>
+        }
+      </section>
+    }
+    @if (teacher() && current(); as g) {
+      <section class="box stack">
+        <h2>Ученики · {{ g.members.length }}</h2>
+        @for (m of g.members; track m.id) {
+          <details>
+            <summary>{{ m.name }} · Выполнено {{ completed(m.id) }} из {{ work().length }}</summary>
+            <div class="stack">
+              @if (m.invitedBy) {
+                <small
+                  >Пригласил(а) {{ m.invitedBy.name }} ·
+                  {{ m.joinedAt | date: 'dd.MM.yyyy' }}</small
+                >
+              }
+              @for (r of classroom.results(g, m.id); track r.a.id) {
+                <div>
+                  <div class="bar wrap">
+                    <b>{{ r.a.title }}</b
+                    ><span [class.link]="r.status === 'Просрочено'">{{ r.status }}</span>
+                  </div>
+                  <p>
+                    {{ r.score?.count || 0 }} / {{ r.a.words.length }} слов ·
+                    {{ r.score?.tasks?.length || 0 }} / {{ r.a.tasks.length }} пунктов
+                  </p>
+                  @for (t of r.a.tasks; track $index) {
+                    <p>{{ r.score?.tasks?.includes($index) ? '✓' : '○' }} {{ t }}</p>
+                  }
+                  @if (r.score?.updatedAt) {
+                    <small>Изменено {{ r.score?.updatedAt | date: 'dd.MM.yyyy HH:mm' }}</small>
+                  }
+                </div>
+              }
+              <button class="link" (click)="remove(g.id, m.id, m.name)">Исключить из группы</button>
+            </div>
+          </details>
+        } @empty {
+          <small>Здесь появятся результаты после вступления учеников.</small>
         }
       </section>
     }
     @if (user.admin) {
       <details class="box">
-        <summary>Участники и публикация книги</summary>
+        <summary>Публикация книги</summary>
         <div class="stack">
-          <input placeholder="Имя" [(ngModel)]="name" /><input
-            type="email"
-            placeholder="Электронная почта"
-            [(ngModel)]="email"
-          />
-          <label><input type="checkbox" [(ngModel)]="inGroup" /> Добавить в выбранную группу</label>
-          <label><input type="checkbox" [(ngModel)]="isTeacher" /> Назначить преподавателем</label>
-          <button class="outline" (click)="member()">Создать или добавить</button>
-          <small>Новый участник устанавливает пароль через форму входа.</small>
           <label class="outline"
             >Загрузить ПККЯ в библиотеку<input
               type="file"
@@ -168,7 +222,7 @@ import { Player } from '../../materials/application/player';
           }}
           · {{ describe(a) }}
         </p>
-        @if (user.local || student()) {
+        @if (user.local || (student() && !teacher())) {
           @if (a.words.length) {
             <b>Вспомнили {{ study.progress(a).count }} из {{ a.words.length }}</b>
             <progress [max]="a.words.length" [value]="study.progress(a).count"></progress>
@@ -192,10 +246,11 @@ import { Player } from '../../materials/application/player';
         }
         @if (teacher()) {
           @for (m of current()?.members; track m.id) {
-            <div class="row">
+            <div class="bar wrap">
               <b>{{ m.name }}</b><span
-                >{{ score(a, m.id)?.count || 0 }} / {{ a.words.length }} слов ·
-                {{ score(a, m.id)?.tasks?.length || 0 }} / {{ a.tasks.length }} пунктов</span
+                >{{ classroom.score(a, m.id)?.count || 0 }} / {{ a.words.length }} слов ·
+                {{ classroom.score(a, m.id)?.tasks?.length || 0 }} /
+                {{ a.tasks.length }} пунктов</span
               >
             </div>
           }
@@ -226,10 +281,60 @@ export class GroupPage {
   private store = inject(FileStorage);
   private player = inject(Player);
   user = this.study.user()!;
-  groups = computed(() => this.study.classroom().groups);
-  selected = signal(this.groups()[0]?.id || '');
+  classroom = inject(ClassroomService);
+  params = inject(ActivatedRoute).snapshot.queryParams;
+  mode = signal(
+    this.params['learn']
+      ? 'learn'
+      : this.params['group'] && this.user.admin
+        ? 'all'
+        : this.user.teacher || this.user.admin
+          ? 'teach'
+          : 'learn',
+  );
+  groups = computed(() =>
+    this.classroom
+      .groups()
+      .filter(
+        (g) =>
+          this.mode() === 'all' ||
+          (this.mode() === 'teach'
+            ? g.teacher === this.user.id
+            : g.members.some((m) => m.id === this.user.id)),
+      ),
+  );
+  constructor() {
+    void this.study.run(() => this.classroom.refresh());
+  }
+  reload() {
+    void this.study.run(async () => {
+      await this.study.sync();
+      await this.classroom.refresh();
+    });
+  }
+  completed(student: string) {
+    return this.classroom.results(this.current()!, student).filter((r) => r.status === 'Выполнено')
+      .length;
+  }
+  remove(group: string, id: string, name: string) {
+    if (confirm('Исключить ' + name + ' из группы? Личный прогресс сохранится.'))
+      void this.study.run(() => this.classroom.change({ action: 'remove', group, id }));
+  }
+  enrol(group: string) {
+    void this.study.run(async () => {
+      await this.classroom.change({ action: 'enrol', group });
+      this.mode.set('learn');
+      this.selected.set(group);
+    });
+  }
+  selected = signal<string>(this.params['group'] || this.groups()[0]?.id || '');
   current = computed(() => this.groups().find((g) => g.id === this.selected()) ?? this.groups()[0]);
-  teacher = computed(() => this.current()?.teacher === this.user.id);
+  teacher = computed(
+    () =>
+      !!this.current() &&
+      this.mode() !== 'learn' &&
+      (this.user.admin || this.current()?.teacher === this.user.id),
+  );
   student = computed(() => this.current()?.members.some((m) => m.id === this.user.id));
   work = computed(() =>
     this.user.local
@@ -237,13 +342,6 @@ export class GroupPage {
       : this.study.classroom().work.filter((a) => a.group === this.current()?.id),
   );
   title = '';
-  token: string = inject(ActivatedRoute).snapshot.queryParams['invite'] ?? '';
-  private invitations = signal(new Map<string, string>());
-  invitation = computed(() => this.invitations().get(this.current()?.id ?? ''));
-  name = '';
-  email = '';
-  isTeacher = false;
-  inGroup = false;
   lesson = 1;
   lessons = lessons;
   choices = new Set<string>();
@@ -278,29 +376,11 @@ export class GroupPage {
       this.study.flash('Сохранено');
     });
   }
-  join() {
-    this.run(() => this.study.groups.join(this.token.split('invite=').pop()!.trim()));
-  }
   create() {
-    this.run(() => this.study.groups.create(this.title));
-  }
-  member() {
-    this.run(() =>
-      this.study.auth.createMember(
-        this.email,
-        this.name,
-        this.isTeacher,
-        this.inGroup ? this.current()?.id || '' : '',
-      ),
-    );
-  }
-  invite() {
-    const group = this.current()!.id;
     this.run(async () => {
-      const token = await this.study.groups.invite(group);
-      this.invitations.update((entries) =>
-        new Map(entries).set(group, location.origin + '/group?invite=' + token),
-      );
+      await this.study.groups.create(this.title);
+      this.title = '';
+      this.mode.set('teach');
     });
   }
   book(e: Event) {
@@ -339,11 +419,6 @@ export class GroupPage {
   }
   check(a: Assignment, i: number) {
     void this.study.put(taskKey(a, i), this.study.progress(a).tasks.includes(i) ? '' : '1');
-  }
-  score(a: Assignment, student: string) {
-    return this.study
-      .classroom()
-      .scores.find((s) => s.group === a.group && s.assignment === a.id && s.student === student);
   }
   attach() {
     const file = this.file,
