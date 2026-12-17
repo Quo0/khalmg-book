@@ -1,0 +1,242 @@
+<dialog #panel aria-labelledby="prefs-title" (close)="closed.emit()" (click)="panel.close()">
+  <div class="page" (click)="$event.stopPropagation()">
+    <div class="bar head">
+      <h2 id="prefs-title">Настройки</h2>
+      <button class="icon" aria-label="Закрыть" (click)="panel.close()">
+        <i class="pi pi-times" aria-hidden="true"></i>
+      </button>
+    </div>
+    @if (study.user(); as u) {
+      <div class="body">
+        <section>
+          <h3>Приложение</h3>
+          <div class="card version" [class.ready]="updates.available()">
+            <div class="bar">
+              <span class="tile mint"><i class="pi pi-cloud-download" aria-hidden="true"></i></span>
+              <div class="grow">
+                <b role="status">
+                  @if (!updates.build) {
+                    Режим разработки
+                  } @else if (!study.online()) {
+                    Вы офлайн
+                  } @else {
+                    @switch (updates.phase()) {
+                      @case ('current') {
+                        Установлена последняя версия
+                      }
+                      @case ('failed') {
+                        Не удалось проверить обновления
+                      }
+                      @case ('checking') {
+                        Проверяем обновления…
+                      }
+                      @case ('downloading') {
+                        Загружаем обновление…
+                      }
+                      @case ('ready') {
+                        Доступна новая версия
+                      }
+                      @case ('unrecoverable') {
+                        Нужен перезапуск
+                      }
+                      @default {
+                        Хальмг book
+                      }
+                    }
+                  }
+                </b>
+                @if (updates.build) {
+                  <small
+                    >Сборка {{ updates.builtAt | date: 'dd.MM.yyyy, HH:mm' }} ·
+                    <code>{{ updates.commit }}</code></small
+                  >
+                }
+              </div>
+            </div>
+            @if (updates.build && study.online()) {
+              @if (updates.available()) {
+                <button class="action" (click)="updates.apply()">
+                  <i class="pi pi-refresh" aria-hidden="true"></i>Обновить приложение
+                </button>
+                <small>Приложение перезапустится. Сохраните открытые черновики.</small>
+              } @else {
+                <button class="outline" [disabled]="updates.busy()" (click)="updates.check()">
+                  <i class="pi pi-refresh" [class.pi-spin]="updates.busy()" aria-hidden="true"></i>
+                  Проверить обновления
+                </button>
+              }
+              <a class="link repair" href="/update.html?ngsw-bypass=1">Очистить кэш и обновить</a>
+            } @else if (!study.online()) {
+              <small>Проверим обновления, когда появится интернет.</small>
+            }
+          </div>
+        </section>
+
+        <section>
+          <h3>Аккаунт</h3>
+          <div class="card">
+            <div class="bar">
+              <span class="tile"><i class="pi pi-user" aria-hidden="true"></i></span>
+              <div class="grow">
+                <b>{{ u.name }}</b>
+                @if (u.local) {
+                  <small>Прогресс хранится в этом браузере</small>
+                } @else {
+                  <small>{{
+                    u.admin ? 'Администратор' : u.teacher ? 'Преподаватель' : 'Ученик'
+                  }}</small>
+                  <small>{{ u.email }}</small>
+                }
+              </div>
+              @if (!u.local) {
+                <button class="outline signout" (click)="logout()">Выйти</button>
+              }
+            </div>
+            @if (!u.local) {
+              <details>
+                <summary>Профиль и группы</summary>
+                <div class="stack">
+                  @if (u.createdAt) {
+                    <small>Регистрация · {{ u.createdAt | date: 'dd.MM.yyyy' }}</small>
+                  }
+                  @if (u.invitedBy; as by) {
+                    <p>Пригласил(а) {{ by.name }} · {{ by.role }}</p>
+                  }
+                  @for (g of classroom.groups(); track g.id) {
+                    @if (classroom.canTeach() && g.teacher === u.id) {
+                      <small>{{ g.title }} · Преподаю</small>
+                    }
+                    @for (m of g.members; track m.id) {
+                      @if (m.id === u.id) {
+                        <small
+                          >{{ g.title }} · Учусь у {{ g.teacherName }}
+                          @if (m.invitedBy) {
+                            · Пригласил(а) {{ m.invitedBy.name }}
+                          }
+                        </small>
+                      }
+                    }
+                  }
+                  <label
+                    >Изменить имя
+                    <input [(ngModel)]="displayName" maxlength="100" placeholder="Ваше имя" />
+                  </label>
+                  <button class="outline" [disabled]="!displayName.trim()" (click)="rename()">
+                    Сохранить имя
+                  </button>
+                  <button class="link" (click)="verifyEmail()">Подтвердить почту</button>
+                </div>
+              </details>
+              <div class="bar wrap">
+                <a class="link" routerLink="/group" (click)="panel.close()">Мои группы →</a>
+                @if (u.admin) {
+                  <a class="link" routerLink="/admin" (click)="panel.close()">Управление →</a>
+                }
+              </div>
+            }
+          </div>
+        </section>
+
+        <section>
+          <h3 id="theme-title">Тема</h3>
+          <div class="modes" role="group" aria-labelledby="theme-title">
+            @for (option of themes; track option.key) {
+              <button [attr.aria-pressed]="theme() === option.key" (click)="theme.set(option.key)">
+                <i [class]="'pi pi-' + option.icon" aria-hidden="true"></i>{{ option.name }}
+              </button>
+            }
+          </div>
+        </section>
+
+        <section>
+          <h3>Тренировка</h3>
+          <div class="card training">
+            <label class="bar"
+              >Новых слов в день
+              <input
+                type="number"
+                min="1"
+                max="50"
+                [value]="study.limit()"
+                #limit
+                (change)="
+                  study.put('limit', limit.validity.valid && limit.value ? limit.value : '5')
+                "
+              />
+            </label>
+            <label
+              >Желаемое удержание FSRS
+              <select [value]="study.retention()" #ret (change)="study.put('retention', ret.value)">
+                <option value="0.85">85 % · реже</option>
+                <option value="0.9">90 % · стандарт</option>
+                <option value="0.95">95 % · чаще</option>
+              </select>
+            </label>
+          </div>
+        </section>
+
+        <section>
+          <h3>Загрузки</h3>
+          <div class="card">
+            <a class="bar" routerLink="/downloads" (click)="panel.close()">
+              <span class="tile mint"><i class="pi pi-download" aria-hidden="true"></i></span>
+              <div class="grow">
+                <b>Учебник</b>
+                <small>Скачать или удалить разделы</small>
+              </div>
+              <i class="pi pi-chevron-right" aria-hidden="true"></i>
+            </a>
+            <a class="bar" routerLink="/mine" [queryParams]="{ tab: 2 }" (click)="panel.close()">
+              <span class="tile sand"><i class="pi pi-volume-up" aria-hidden="true"></i></span>
+              <b class="grow">Аудио на устройстве</b>
+              <i class="pi pi-chevron-right" aria-hidden="true"></i>
+            </a>
+            @if (size.hasValue() && size.value()) {
+              <small>Занято учебником и аудио · {{ size.value() }}</small>
+            }
+          </div>
+        </section>
+
+        <section>
+          <h3>Прогресс и данные</h3>
+          <div class="card">
+            @if (!u.local) {
+              <small>{{
+                study.syncIssue() ||
+                  (study.todo()
+                    ? 'Ожидают отправки · ' + study.todo()
+                    : 'Нет неотправленных изменений')
+              }}</small>
+              <button
+                class="outline"
+                (click)="study.sync()"
+                [disabled]="study.syncing() || !study.online()"
+              >
+                <i class="pi pi-sync" [class.pi-spin]="study.syncing()" aria-hidden="true"></i
+                >Синхронизировать
+              </button>
+            }
+            <small
+              >Резервная копия содержит прогресс и заметки. Учебник и аудио хранятся
+              отдельно.</small
+            >
+            <div class="backup">
+              <button class="outline" (click)="study.backup()">Экспорт прогресса</button>
+              <button class="outline" (click)="file.click()">Импорт прогресса</button>
+              <input
+                #file
+                hidden
+                type="file"
+                accept=".json"
+                (change)="restore($event); file.value = ''"
+              />
+            </div>
+          </div>
+        </section>
+      </div>
+    }
+    @if (study.message()) {
+      <div class="toast" role="status">{{ study.message() }}</div>
+    }
+  </div>
+</dialog>

@@ -186,7 +186,7 @@ test('book download and local theme survive reload', async ({ page }) => {
   await page.getByText('Скачать книгу').click();
   await expect(page.getByText('33 из 33 разделов на устройстве')).toBeVisible({ timeout: 30000 });
   await page.getByRole('button', { name: 'Настройки' }).click();
-  await page.getByLabel('Тема').selectOption('dark');
+  await page.getByRole('button', { name: 'Тёмная', exact: true }).click();
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await expect(page.getByText('33 из 33 разделов на устройстве')).toBeVisible();

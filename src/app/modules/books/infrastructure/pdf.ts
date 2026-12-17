@@ -9,6 +9,7 @@ import {
   sections,
 } from '../domain/book';
 
+import { bookCache } from '../../../core/domain/device-files';
 import { ActiveProfile, FileStorage } from '../../../core/domain/cloud';
 import checksums from '../../../../../content/pkkya-1/checksums.json';
 const sourceDigest = '9826681d92ce6b4a2400c9628900b5835f4140a08a5626f68ae5d6de3bc28d67';
@@ -29,7 +30,7 @@ export class CachedBookRepository implements BookRepository {
   private session = inject(ActiveProfile);
   private storage = inject(FileStorage);
   private open() {
-    return caches.open('khalmg-pkkya1-v1-' + this.session.require().id);
+    return caches.open(bookCache(this.session.require().id));
   }
   private url(id: string) {
     return new URL('/book/' + id + '.pdf', location.origin).href;

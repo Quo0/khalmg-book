@@ -14,6 +14,10 @@ test('Hosting serves the intended web app and the worker caches that configurati
   const expected = cloudConfig(
     JSON.parse(readFileSync('.local/firebase-web.json', 'utf8').replace(/^\uFEFF/, '')),
   );
+  const html = readFileSync(root + '/index.html', 'utf8');
+  assert.match(manifest.appData.build, /^\d{13}-(?:[a-f0-9]{7,40}|local)$/);
+  assert(html.includes('name="kb-build" content="' + manifest.appData.build + '"'));
+  assert(readFileSync(root + '/update.html', 'utf8').includes('ngsw-bypass'));
   const config = readFileSync(root + '/config.json');
   // Avoid printing the SDK config in assertion output.
   assert(JSON.stringify(JSON.parse(config)) === JSON.stringify(expected));

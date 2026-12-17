@@ -16,6 +16,8 @@ import {
   RemoteReviewsRepository,
 } from './core/domain/cloud';
 import { Journal, StudyScheduler } from './modules/training/domain/study';
+import { UpdateDriver } from './core/domain/pwa';
+import { AngularUpdates } from './infrastructure/updates';
 import { AngularOfflineShell } from './modules/books/infrastructure/offline';
 import { BookRepository, DocumentRenderer, OfflineShell } from './modules/books/domain/book';
 import { AttachmentPdf } from './modules/materials/domain/attachment-pdf';
@@ -50,10 +52,12 @@ export async function appConfig(): Promise<ApplicationConfig> {
       provideServiceWorker('ngsw-worker.js', {
         enabled: !isDevMode(),
         registrationStrategy: 'registerImmediately',
+        updateViaCache: 'none',
       }),
       { provide: StudyScheduler, useClass: FsrsScheduler },
       { provide: Journal, useClass: DexieJournal },
       { provide: BookRepository, useClass: CachedBookRepository },
+      { provide: UpdateDriver, useClass: AngularUpdates },
       { provide: OfflineShell, useClass: AngularOfflineShell },
       { provide: DocumentRenderer, useClass: PdfRenderer },
       { provide: AttachmentPdf, useClass: AttachmentPdfRenderer },

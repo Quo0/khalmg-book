@@ -1,5 +1,6 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { StudyService } from '../../../core/application/study.service';
+import { audioCache } from '../../../core/domain/device-files';
 import { FileStorage, Material } from '../../../core/domain/cloud';
 @Injectable({ providedIn: 'root' })
 export class Player {
@@ -31,7 +32,7 @@ export class Player {
     };
   }
   private cache() {
-    return caches.open('khalmg-audio-' + this.study.user()!.id);
+    return caches.open(audioCache(this.study.user()!.id));
   }
   async refresh() {
     this.names.set(

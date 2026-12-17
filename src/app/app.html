@@ -31,6 +31,20 @@
     }
   </div>
 </header>
+@if (updates.showBanner() && study.online() && !token) {
+  <div class="update-notice" role="status">
+    <i class="pi pi-cloud-download" aria-hidden="true"></i>
+    <b>{{
+      updates.phase() === 'unrecoverable' ? 'Нужен перезапуск приложения' : 'Доступна новая версия'
+    }}</b>
+    <button class="action" aria-label="Обновить приложение" (click)="updates.apply()">
+      Обновить
+    </button>
+    <button class="icon" aria-label="Напомнить позже" (click)="updates.dismiss()">
+      <i class="pi pi-times" aria-hidden="true"></i>
+    </button>
+  </div>
+}
 <main>
   @if (!study.ready()) {
     <p role="status">Открываем Хальмг book…</p>
@@ -43,112 +57,7 @@
   }
 </main>
 @if (settings && study.user()) {
-  <div class="overlay" (click)="settings = false">
-    <section
-      class="box dialog stack"
-      role="dialog"
-      aria-modal="true"
-      aria-label="Настройки"
-      (click)="$event.stopPropagation()"
-    >
-      <div class="bar">
-        <h2>Настройки</h2>
-        <button class="icon" (click)="settings = false" aria-label="Закрыть">
-          <i class="pi pi-times"></i>
-        </button>
-      </div>
-      <b>{{ study.user()?.name }}</b>
-      @if (study.user()?.local) {
-        <small
-          >Данные хранятся в этом браузере. Скачайте резервную копию для переноса истории.</small
-        >
-      } @else {
-        @if (study.user(); as u) {
-          <p>
-            {{ u.admin ? 'Администратор' : u.teacher ? 'Преподаватель' : 'Ученик'
-            }}{{ u.email ? ' · ' + u.email : '' }}
-          </p>
-          @if (u.createdAt) {
-            <small>Регистрация · {{ u.createdAt | date: 'dd.MM.yyyy' }}</small>
-          }
-          @if (u.invitedBy; as by) {
-            <p>Пригласил(а) {{ by.name }} · {{ by.role }}</p>
-          }
-          <details>
-            <summary>Изменить имя</summary>
-            <div class="stack">
-              <input [(ngModel)]="displayName" maxlength="100" placeholder="Ваше имя" />
-              <button class="outline" [disabled]="!displayName.trim()" (click)="rename()">
-                Сохранить имя
-              </button>
-            </div>
-          </details>
-          @if (u.admin) {
-            <a class="action" routerLink="/admin" (click)="settings = false">Управление</a>
-          }
-          <a class="link" routerLink="/group" (click)="settings = false">Мои группы</a>
-          @for (g of classroom.groups(); track g.id) {
-            @if (classroom.canTeach() && g.teacher === u.id) {
-              <small>{{ g.title }} · Преподаю</small>
-            }
-            @for (m of g.members; track m.id) {
-              @if (m.id === u.id) {
-                <small
-                  >{{ g.title }} · Учусь у {{ g.teacherName }}
-                  @if (m.invitedBy) {
-                    · Пригласил(а) {{ m.invitedBy.name }}
-                  }
-                </small>
-              }
-            }
-          }
-        }
-        <small>{{ study.syncIssue() || 'Ожидают отправки — ' + study.todo() }}</small><button
-          class="outline"
-          (click)="study.sync()"
-          [disabled]="study.syncing()"
-        >
-          Синхронизировать
-        </button>
-      }
-      <label
-        >Тема<select [(ngModel)]="theme">
-          <option value="system">Системная</option>
-          <option value="light">Светлая</option>
-          <option value="dark">Тёмная</option>
-        </select></label
-      >
-      <label
-        >Новых слов в день<input
-          type="number"
-          min="1"
-          max="50"
-          [value]="study.limit()"
-          #limit
-          (change)="study.put('limit', limit.validity.valid && limit.value ? limit.value : '5')"
-      /></label>
-      <label
-        >Желаемое удержание FSRS<select
-          [value]="study.retention()"
-          #ret
-          (change)="study.put('retention', ret.value)"
-        >
-          <option value="0.85">85 % · реже</option>
-          <option value="0.9">90 % · стандарт</option>
-          <option value="0.95">95 % · чаще</option>
-        </select></label
-      >
-      <button class="outline" (click)="study.backup()">Экспорт прогресса</button>
-      <label class="outline"
-        >Импорт прогресса<input hidden type="file" accept=".json" (change)="restore($event)"
-      /></label>
-      @if (!study.user()?.local) {
-        <button class="outline" (click)="verifyEmail()">Подтвердить почту</button>
-        <button class="link" (click)="logout()">Выйти</button>
-      }
-    </section>
-  </div>
-}
-@if (study.message()) {
+  <kb-settings [theme]="theme" (themeChange)="changeTheme($event)" (closed)="settings = false" />
+} @else if (study.message()) {
   <div class="toast" role="status">{{ study.message() }}</div>
 }

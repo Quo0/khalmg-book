@@ -16,7 +16,11 @@ const types = {
 };
 export function createPreview(cloud, emulatorConfig) {
   const root = cloud ? 'dist/khalmg-book-cloud/browser' : 'dist/khalmg-book/browser';
-  return createServer(async (req, res) => {
+  return createServer(previewHandler(root, cloud, emulatorConfig));
+}
+
+export function previewHandler(root, cloud = false, emulatorConfig) {
+  return async (req, res) => {
     const port = req.socket.localPort;
     if (!['127.0.0.1:' + port, 'localhost:' + port].includes(req.headers.host))
       return res.writeHead(403).end();
@@ -45,7 +49,7 @@ export function createPreview(cloud, emulatorConfig) {
     } catch {
       res.writeHead(404).end();
     }
-  });
+  };
 }
 
 if (import.meta.main) {
