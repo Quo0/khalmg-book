@@ -1,0 +1,156 @@
+import { Component, computed, inject, signal } from '@angular/core';
+import { DatePipe } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
+import { StudyService } from '../../../core/application/study.service';
+import { ClassroomService } from '../../../core/application/classroom.service';
+import { Profile, Group } from '../../../core/domain/cloud';
+import { Invitations } from './invitations';
+@Component({
+  imports: [FormsModule, RouterLink, DatePipe, Invitations],
+  templateUrl: './admin.html',
+  styles: [
+    `
+      :host {
+        display: grid;
+        min-width: 0;
+        gap: 16px;
+        overflow-wrap: anywhere;
+      }
+      .stats {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
+        gap: 10px;
+      }
+      .stat {
+        padding: 18px;
+        border-radius: var(--radius);
+        background: var(--mint);
+        color: var(--green);
+        text-align: left;
+      }
+      .stat:last-child {
+        grid-column: 1/-1;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      .stat b {
+        display: block;
+        font:
+          bold 32px Georgia,
+          serif;
+      }
+      .late {
+        background: var(--soft);
+        color: var(--accent);
+      }
+      .directory > details,
+      article {
+        border-bottom: 1px solid var(--line);
+        padding-block: 14px;
+      }
+      .directory > details:last-child,
+      article:last-child {
+        border: 0;
+      }
+      summary small {
+        display: block;
+        font-weight: 400;
+      }
+      .filter {
+        display: grid;
+        gap: 8px;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    `,
+  ],
+})
+export class AdminPage {
+  study = inject(StudyService);
+  service = inject(ClassroomService);
+  tabs = ['Обзор', 'Пользователи', 'Группы', 'Приглашения', 'Журнал'];
+  tab = signal('Обзор');
+  search = signal('');
+  role = signal('');
+  status = signal('');
+  users = computed(() => this.service.directory().users);
+  teachers = computed(() => this.users().filter((u) => u.teacher && !u.admin));
+  people = computed(() =>
+    this.users().filter(
+      (u) =>
+        (!this.role() || this.role() === this.label(u)) &&
+        (!this.status() || this.status() === u.status) &&
+        (u.name + ' ' + (u.email || '')).toLowerCase().includes(this.search().toLowerCase().trim()),
+    ),
+  );
+  overdue = computed(() =>
+    this.service
+      .groups()
+      .reduce(
+        (n, g) =>
+          n +
+          g.members.reduce(
+            (m, user) =>
+              m + this.service.results(g, user.id).filter((r) => r.status === 'Просрочено').length,
+            0,
+          ),
+        0,
+      ),
+  );
+  stats = computed(
+    () =>
+      [
+        ['Пользователи', this.users().length, 'Пользователи'],
+        ['Преподаватели', this.teachers().length, 'Пользователи'],
+        ['Группы', this.service.groups().length, 'Группы'],
+        ['Приглашения', this.service.pending().length, 'Приглашения'],
+        ['Просрочки', this.overdue(), 'Группы'],
+      ] as const,
+  );
+  loading = signal(false);
+  constructor() {
+    if (this.study.user()?.admin) this.refresh();
+  }
+  refresh() {
+    this.loading.set(true);
+    void this.study.run(async () => {
+      try {
+        await Promise.all([this.study.sync(), this.service.refresh()]);
+      } finally {
+        this.loading.set(false);
+      }
+    });
+  }
+  open(label: string, tab: string) {
+    this.search.set('');
+    this.status.set('');
+    this.role.set(label === 'Преподаватели' ? 'Преподаватель' : '');
+    this.tab.set(tab);
+  }
+  label(u: Profile) {
+    return u.admin ? 'Администратор' : u.teacher ? 'Преподаватель' : 'Ученик';
+  }
+  enrolled(g: Group, id: string) {
+    return g.members.some((m) => m.id === id);
+  }
+  groupName(id: string) {
+    return this.service.groups().find((g) => g.id === id)?.title;
+  }
+  block(u: Profile, blocked: boolean) {
+    if (
+      confirm(
+        (blocked ? 'Заблокировать во всём приложении' : 'Разблокировать') + ' · ' + u.name + '?',
+      )
+    )
+      void this.study.run(() => this.service.change({ action: 'block', blocked, id: u.id }));
+  }
+  transfer(group: string, id: string) {
+    if (
+      confirm(
+        'Передать группу другому преподавателю? Его место ученика и открытые приглашения в группу будут сняты.',
+      )
+    )
+      void this.study.run(() => this.service.change({ action: 'transfer', group, id }));
+  }
+}

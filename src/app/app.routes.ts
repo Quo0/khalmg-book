@@ -32,5 +32,9 @@ export const routes: Routes = [
     path: 'group',
     loadComponent: () => import('./modules/groups/ui/group').then((m) => m.GroupPage),
   },
+  {
+    path: 'admin',
+    loadComponent: () => import('./modules/groups/ui/admin').then((m) => m.AdminPage),
+  },
   { path: '**', redirectTo: '' },
 ];

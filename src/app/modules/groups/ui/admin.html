@@ -1,0 +1,166 @@
+@if (study.user()?.admin) {
+  <div class="bar wrap">
+    <h1>Управление</h1>
+    <button class="outline" [disabled]="loading() || !study.online()" (click)="refresh()">
+      Обновить
+    </button>
+  </div>
+  <div class="tabs">
+    @for (t of tabs; track t) {
+      <button [class.active]="t === tab()" [attr.aria-pressed]="t === tab()" (click)="open(t, t)">
+        {{ t }}
+      </button>
+    }
+  </div>
+  @if (!study.online()) {
+    <p>Для управления подключитесь к сети.</p>
+  } @else {
+    @if (loading()) {
+      <p role="status">Обновляем данные…</p>
+    }
+    @switch (tab()) {
+      @case ('Обзор') {
+        <div class="stats">
+          @for (item of stats(); track item[0]) {
+            <button
+              class="stat"
+              [class.late]="item[0] === 'Просрочки' && item[1] > 0"
+              (click)="open(item[0], item[2])"
+            >
+              <b>{{ item[1] }}</b
+              >{{ item[0] }}
+            </button>
+          }
+        </div>
+        <div class="box stack">
+          <h2>Начать занятие</h2>
+          <p>
+            Создайте персональную ссылку и передайте её преподавателю. Когда он создаст группу,
+            откройте её и запишитесь учеником.
+          </p>
+          <button class="primary" (click)="tab.set('Приглашения')">Пригласить преподавателя</button>
+          <a class="outline" routerLink="/group">Мои группы</a>
+        </div>
+      }
+      @case ('Пользователи') {
+        <section class="box stack">
+          <input type="search" placeholder="Поиск по имени или почте" [(ngModel)]="search" />
+          <div class="filter">
+            <select aria-label="Роль" [(ngModel)]="role">
+              <option value="">Все роли</option>
+              <option>Администратор</option>
+              <option>Преподаватель</option>
+              <option>Ученик</option>
+            </select>
+            <select aria-label="Статус" [(ngModel)]="status">
+              <option value="">Все статусы</option>
+              <option value="active">Активные</option>
+              <option value="blocked">Заблокированные</option>
+              <option value="pending">Ожидающие</option>
+            </select>
+          </div>
+          <div class="directory">
+            @for (u of people(); track u.id) {
+              <details>
+                <summary>
+                  {{ u.name
+                  }}<small
+                    >{{ label(u) }} ·
+                    {{
+                      u.status === 'blocked'
+                        ? 'Заблокирован'
+                        : u.status === 'active'
+                          ? 'Активен'
+                          : 'Ожидает приглашения'
+                    }}</small
+                  >
+                </summary>
+                <div class="stack">
+                  <p>
+                    {{ u.email }}
+                    @if (u.createdAt) {
+                      · {{ u.createdAt | date: 'dd.MM.yyyy' }}
+                    }
+                  </p>
+                  @if (u.invitedBy; as by) {
+                    <p>Пригласил(а) {{ by.name }} · {{ by.role }}</p>
+                  }
+                  @for (g of service.groups(); track g.id) {
+                    @if (g.teacher === u.id || enrolled(g, u.id)) {
+                      <a class="link" routerLink="/group" [queryParams]="{ group: g.id }"
+                        >{{ g.title }} · {{ g.teacher === u.id ? 'Преподаёт' : 'Учится' }} →</a
+                      >
+                    }
+                  }
+                  @if (!u.admin && u.status !== 'pending') {
+                    @if (u.authPending) {
+                      <button class="outline" (click)="block(u, true)">Повторить блокировку</button>
+                    }
+                    <button class="outline" (click)="block(u, u.status !== 'blocked')">
+                      {{ u.status === 'blocked' ? 'Разблокировать' : 'Заблокировать' }}
+                    </button>
+                  }
+                </div>
+              </details>
+            } @empty {
+              <p>Никого не найдено</p>
+            }
+          </div>
+        </section>
+      }
+      @case ('Группы') {
+        <a class="outline" routerLink="/group">Создать группу</a>
+        @for (g of service.groups(); track g.id) {
+          <section class="box stack">
+            <h2>{{ g.title }}</h2>
+            <p>{{ g.teacherName }} · Учеников {{ g.members.length }}</p>
+            <a class="action" routerLink="/group" [queryParams]="{ group: g.id }"
+              >Ученики и задания →</a
+            >
+            <details>
+              <summary>Сменить преподавателя</summary>
+              <div class="stack">
+                <select #to aria-label="Новый преподаватель">
+                  <option value="">Выбрать</option>
+                  @for (u of users(); track u.id) {
+                    @if (u.id !== g.teacher && (u.teacher || u.admin) && u.status === 'active') {
+                      <option [value]="u.id">{{ u.name }}</option>
+                    }
+                  }
+                </select>
+                <button class="outline" (click)="to.value && transfer(g.id, to.value)">
+                  Передать группу
+                </button>
+              </div>
+            </details>
+          </section>
+        } @empty {
+          <p>Групп пока нет.</p>
+        }
+      }
+      @case ('Приглашения') {
+        <section class="box"><kb-invitations /></section>
+      }
+      @case ('Журнал') {
+        <section class="box">
+          <h2>Последние действия</h2>
+          @for (e of service.directory().events; track $index) {
+            <article>
+              <small>{{ e.at | date: 'dd.MM.yyyy HH:mm' }} · {{ e.actor.name }}</small>
+              <p>
+                <b>{{ e.action }}</b> · {{ e.target }}
+              </p>
+              @if (e.group) {
+                <small>{{ groupName(e.group) }}</small>
+              }
+            </article>
+          } @empty {
+            <p>Событий пока нет.</p>
+          }
+        </section>
+      }
+    }
+  }
+} @else {
+  <p>Нет доступа к управлению.</p>
+}
