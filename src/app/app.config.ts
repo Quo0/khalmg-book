@@ -24,6 +24,8 @@ import { AttachmentPdf } from './modules/materials/domain/attachment-pdf';
 import { AttachmentPdfRenderer } from './modules/materials/infrastructure/attachment-pdf';
 import { FsrsScheduler } from './modules/training/infrastructure/fsrs';
 import { DexieJournal } from './infrastructure/local';
+import { QuestionOutbox } from './core/domain/questions';
+import { DexieQuestionOutbox } from './infrastructure/question-outbox';
 import { CachedBookRepository, PdfRenderer } from './modules/books/infrastructure/pdf';
 import { LocalProfile, DisabledCloud } from './infrastructure/standalone';
 export async function appConfig(): Promise<ApplicationConfig> {
@@ -56,6 +58,7 @@ export async function appConfig(): Promise<ApplicationConfig> {
       }),
       { provide: StudyScheduler, useClass: FsrsScheduler },
       { provide: Journal, useClass: DexieJournal },
+      { provide: QuestionOutbox, useFactory: () => new DexieQuestionOutbox() },
       { provide: BookRepository, useClass: CachedBookRepository },
       { provide: UpdateDriver, useClass: AngularUpdates },
       { provide: OfflineShell, useClass: AngularOfflineShell },
