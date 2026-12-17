@@ -17,6 +17,7 @@ export interface Crop {
   top: number;
   bottom: number;
   word: number;
+  wordStart?: number;
   translation: number;
 }
 export interface Entry {
@@ -52,7 +53,14 @@ export const catalog: Entry[] = lessons.flatMap((s) => {
           ipa,
           pos,
           ru,
-          crop: { top: r.rows[i], bottom, word: r.word, translation: r.translation },
+          // The printed number column is wider from row 10 onwards.
+          crop: {
+            top: r.rows[i],
+            bottom,
+            wordStart: r.wordStart?.[number < 10 ? 0 : 1],
+            word: r.word,
+            translation: r.translation,
+          },
         };
       }),
     );

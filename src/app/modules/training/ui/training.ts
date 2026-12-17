@@ -3,6 +3,7 @@ import { RouterLink, ActivatedRoute } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { StudyService } from '../../../core/application/study.service';
 import { Player } from '../../materials/application/player';
+import { ChoiceQuiz } from './choice-quiz';
 import { Scan } from '../../books/ui/scan';
 import { Direction } from '../domain/study';
 import { lessons, Entry } from '../../books/domain/book';
@@ -16,15 +17,43 @@ function interval(ms: number) {
 }
 
 @Component({
-  imports: [RouterLink, FormsModule, Scan],
+  imports: [RouterLink, FormsModule, Scan, ChoiceQuiz],
   template: `
-    <div class="heading">
-      <h1>Тренировка</h1>
-      @if (started()) {
-        <button class="outline" (click)="finish()">Завершить</button>
+    @if (!quizActive()) {
+      <div class="heading">
+        <h1>Тренировка</h1>
+        @if (started()) {
+          <button class="outline" (click)="finish()">Завершить</button>
+        }
+      </div>
+      @if (!started()) {
+        <div class="compact tabs" role="group" aria-label="Режим тренировки">
+          <button
+            class="grow"
+            [class.active]="!quiz()"
+            [attr.aria-pressed]="!quiz()"
+            (click)="quiz.set(false)"
+          >
+            <i class="pi pi-clone"></i> Карточки
+          </button>
+          <button
+            class="grow"
+            [class.active]="quiz()"
+            [attr.aria-pressed]="quiz()"
+            (click)="quiz.set(true)"
+          >
+            <i class="pi pi-list-check"></i> Выбор ответа
+          </button>
+        </div>
       }
-    </div>
-    @if (!started()) {
+    }
+    @if (quiz()) {
+      <kb-choice-quiz
+        [initialLesson]="lesson()"
+        [assignment]="assignment"
+        [(active)]="quizActive"
+      />
+    } @else if (!started()) {
       <div class="box stack compact">
         <h2>{{ assignment?.title || 'Выберите слова' }}</h2>
         @if (!assignment) {
@@ -174,6 +203,8 @@ export class Training {
   lessons = lessons;
   labels = labels;
   free = signal(false);
+  quiz = signal(this.params['mode'] === 'quiz');
+  quizActive = signal(false);
   started = signal(false);
   revealed = signal(false);
   busy = signal(false);

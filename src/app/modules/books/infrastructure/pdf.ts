@@ -165,7 +165,7 @@ export class PdfRenderer implements DocumentRenderer {
         }
         return stack.toDataURL();
       }
-      const x = side === 'r' ? crop.translation : 210;
+      const x = side === 'r' ? crop.translation : (crop.wordStart ?? 210);
       const end = side === 'k' ? crop.word : 1335;
       const cut = document.createElement('canvas');
       cut.width = (end - x) * scale;

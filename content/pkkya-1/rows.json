@@ -239,6 +239,7 @@
   },
   {
     "page": 60,
+    "wordStart": [294, 309],
     "word": 435,
     "translation": 900,
     "rows": [
@@ -281,6 +282,7 @@
   },
   {
     "page": 61,
+    "wordStart": [292, 292],
     "word": 435,
     "translation": 900,
     "rows": [
@@ -308,6 +310,7 @@
   },
   {
     "page": 69,
+    "wordStart": [275, 289],
     "word": 435,
     "translation": 941,
     "rows": [
@@ -349,6 +352,7 @@
   },
   {
     "page": 70,
+    "wordStart": [316, 316],
     "word": 435,
     "translation": 941,
     "rows": [
@@ -377,6 +381,7 @@
   },
   {
     "page": 78,
+    "wordStart": [276, 292],
     "word": 445,
     "translation": 898,
     "rows": [
@@ -411,6 +416,7 @@
   },
   {
     "page": 79,
+    "wordStart": [273, 273],
     "word": 445,
     "translation": 898,
     "rows": [
@@ -443,6 +449,7 @@
   },
   {
     "page": 88,
+    "wordStart": [268, 283],
     "word": 434,
     "translation": 877,
     "rows": [
@@ -491,6 +498,7 @@
   },
   {
     "page": 89,
+    "wordStart": [260, 260],
     "word": 412,
     "translation": 877,
     "rows": [
@@ -511,6 +519,7 @@
   },
   {
     "page": 98,
+    "wordStart": [277, 277],
     "word": 432,
     "translation": 866,
     "rows": [
@@ -520,6 +529,7 @@
   },
   {
     "page": 99,
+    "wordStart": [281, 297],
     "word": 432,
     "translation": 866,
     "rows": [
@@ -572,6 +582,7 @@
   },
   {
     "page": 100,
+    "wordStart": [281, 281],
     "word": 432,
     "translation": 866,
     "rows": [
@@ -588,6 +599,7 @@
   },
   {
     "page": 107,
+    "wordStart": [270, 286],
     "word": 439,
     "translation": 921,
     "rows": [
@@ -629,6 +641,7 @@
   },
   {
     "page": 108,
+    "wordStart": [280, 280],
     "word": 439,
     "translation": 921,
     "rows": [
@@ -651,6 +664,7 @@
   },
   {
     "page": 116,
+    "wordStart": [256, 270],
     "word": 458,
     "translation": 928,
     "rows": [
@@ -695,6 +709,7 @@
   },
   {
     "page": 117,
+    "wordStart": [269, 269],
     "word": 458,
     "translation": 928,
     "rows": [
@@ -720,6 +735,7 @@
   },
   {
     "page": 126,
+    "wordStart": [269, 290],
     "word": 428,
     "translation": 900,
     "rows": [
@@ -759,6 +775,7 @@
   },
   {
     "page": 127,
+    "wordStart": [279, 279],
     "word": 428,
     "translation": 900,
     "rows": [
@@ -786,6 +803,7 @@
   },
   {
     "page": 136,
+    "wordStart": [259, 279],
     "word": 454,
     "translation": 891,
     "rows": [
@@ -825,6 +843,7 @@
   },
   {
     "page": 137,
+    "wordStart": [276, 276],
     "word": 454,
     "translation": 891,
     "rows": [
@@ -856,6 +875,7 @@
   },
   {
     "page": 146,
+    "wordStart": [259, 275],
     "word": 428,
     "translation": 890,
     "rows": [
@@ -898,6 +918,7 @@
   },
   {
     "page": 147,
+    "wordStart": [274, 274],
     "word": 428,
     "translation": 890,
     "rows": [
@@ -918,6 +939,7 @@
   },
   {
     "page": 153,
+    "wordStart": [270, 270],
     "word": 420,
     "translation": 876,
     "rows": [
@@ -931,6 +953,7 @@
   },
   {
     "page": 154,
+    "wordStart": [261, 279],
     "word": 420,
     "translation": 876,
     "rows": [
@@ -980,6 +1003,7 @@
   },
   {
     "page": 155,
+    "wordStart": [270, 270],
     "word": 420,
     "translation": 876,
     "rows": [
@@ -993,6 +1017,7 @@
   },
   {
     "page": 167,
+    "wordStart": [255, 272],
     "word": 432,
     "translation": 883,
     "rows": [
@@ -1038,6 +1063,7 @@
   },
   {
     "page": 168,
+    "wordStart": [277, 277],
     "word": 432,
     "translation": 883,
     "rows": [
@@ -1051,6 +1077,7 @@
   },
   {
     "page": 178,
+    "wordStart": [274, 289],
     "word": 454,
     "translation": 976,
     "rows": [
@@ -1084,6 +1111,7 @@
   },
   {
     "page": 179,
+    "wordStart": [269, 269],
     "word": 454,
     "translation": 976,
     "rows": [
@@ -1120,6 +1148,7 @@
   },
   {
     "page": 187,
+    "wordStart": [267, 281],
     "word": 426,
     "translation": 909,
     "rows": [
@@ -1144,6 +1173,7 @@
   },
   {
     "page": 188,
+    "wordStart": [277, 277],
     "word": 426,
     "translation": 909,
     "rows": [
@@ -1187,6 +1217,7 @@
   },
   {
     "page": 194,
+    "wordStart": [276, 276],
     "word": 465,
     "translation": 942,
     "rows": [
@@ -1197,6 +1228,7 @@
   },
   {
     "page": 195,
+    "wordStart": [266, 283],
     "word": 465,
     "translation": 942,
     "rows": [
@@ -1246,6 +1278,7 @@
   },
   {
     "page": 196,
+    "wordStart": [276, 276],
     "word": 465,
     "translation": 942,
     "rows": [
@@ -1262,6 +1295,7 @@
   },
   {
     "page": 205,
+    "wordStart": [269, 285],
     "word": 467,
     "translation": 965,
     "rows": [
@@ -1299,6 +1333,7 @@
   },
   {
     "page": 206,
+    "wordStart": [283, 283],
     "word": 467,
     "translation": 965,
     "rows": [
@@ -1326,6 +1361,7 @@
   },
   {
     "page": 213,
+    "wordStart": [269, 285],
     "word": 480,
     "translation": 989,
     "rows": [
@@ -1370,6 +1406,7 @@
   },
   {
     "page": 214,
+    "wordStart": [287, 287],
     "word": 480,
     "translation": 989,
     "rows": [
@@ -1388,6 +1425,7 @@
   },
   {
     "page": 221,
+    "wordStart": [261, 277],
     "word": 432,
     "translation": 893,
     "rows": [
@@ -1424,6 +1462,7 @@
   },
   {
     "page": 222,
+    "wordStart": [272, 272],
     "word": 432,
     "translation": 893,
     "rows": [
@@ -1455,6 +1494,7 @@
   },
   {
     "page": 229,
+    "wordStart": [262, 280],
     "word": 443,
     "translation": 913,
     "rows": [
@@ -1481,6 +1521,7 @@
   },
   {
     "page": 230,
+    "wordStart": [269, 269],
     "word": 443,
     "translation": 913,
     "rows": [
@@ -1513,6 +1554,7 @@
   },
   {
     "page": 237,
+    "wordStart": [256, 270],
     "word": 510,
     "translation": 1000,
     "rows": [
@@ -1545,6 +1587,7 @@
   },
   {
     "page": 238,
+    "wordStart": [268, 268],
     "word": 510,
     "translation": 1000,
     "rows": [
@@ -1576,6 +1619,7 @@
   },
   {
     "page": 245,
+    "wordStart": [251, 265],
     "word": 488,
     "translation": 1050,
     "rows": [
@@ -1613,6 +1657,7 @@
   },
   {
     "page": 246,
+    "wordStart": [279, 279],
     "word": 488,
     "translation": 1050,
     "rows": [

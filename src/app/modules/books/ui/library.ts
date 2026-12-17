@@ -136,6 +136,9 @@ export class Library {
       <progress [value]="count()" [max]="words.length"></progress>
       <div class="bar wrap">
         <a class="primary" routerLink="/train" [queryParams]="{ lesson }">Тренировать</a>
+        <a class="action" routerLink="/train" [queryParams]="{ lesson, mode: 'quiz' }"
+          ><i class="pi pi-list-check"></i> Выбор ответа</a
+        >
         <a class="outline" routerLink="/words" [queryParams]="{ lesson }">Все слова</a>
         @if (lesson !== 1) {
           <button class="link" (click)="study.put('learn:' + lesson, enabled() ? '' : '1')">
