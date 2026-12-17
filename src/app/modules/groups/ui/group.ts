@@ -5,7 +5,7 @@ import { Invitations } from './invitations';
 import { RouterLink, ActivatedRoute } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { StudyService } from '../../../core/application/study.service';
-import { FileStorage, Assignment, Material, taskKey } from '../../../core/domain/cloud';
+import { FileStorage, Assignment, Material, taskKey, canTeach } from '../../../core/domain/cloud';
 import { lessons, catalog } from '../../books/domain/book';
 import { Direction } from '../../training/domain/study';
 import { Player } from '../../materials/application/player';
@@ -28,7 +28,7 @@ import { Player } from '../../materials/application/player';
       </section>
     } @else {
       <section class="box stack">
-        @if (user.teacher || user.admin) {
+        @if (classroom.canTeach()) {
           <div class="tabs">
             <button [class.active]="mode() === 'teach'" (click)="mode.set('teach')">
               Преподаю
@@ -288,14 +288,12 @@ export class GroupPage {
   user = this.study.user()!;
   classroom = inject(ClassroomService);
   params = inject(ActivatedRoute).snapshot.queryParams;
-  mode = signal(
-    this.params['learn']
+  mode = signal<'learn' | 'teach' | 'all'>(
+    !this.classroom.canTeach() || this.params['learn']
       ? 'learn'
       : this.params['group'] && this.user.admin
         ? 'all'
-        : this.user.teacher || this.user.admin
-          ? 'teach'
-          : 'learn',
+        : 'teach',
   );
   groups = computed(() =>
     this.classroom
@@ -334,12 +332,10 @@ export class GroupPage {
   }
   selected = signal<string>(this.params['group'] || this.groups()[0]?.id || '');
   current = computed(() => this.groups().find((g) => g.id === this.selected()) ?? this.groups()[0]);
-  teacher = computed(
-    () =>
-      !!this.current() &&
-      this.mode() !== 'learn' &&
-      (this.user.admin || this.current()?.teacher === this.user.id),
-  );
+  teacher = computed(() => {
+    const group = this.current();
+    return !!group && this.mode() !== 'learn' && canTeach(this.study.user(), group);
+  });
   student = computed(() => this.current()?.members.some((m) => m.id === this.user.id));
   work = computed(() =>
     this.user.local

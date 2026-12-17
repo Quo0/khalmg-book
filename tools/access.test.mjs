@@ -93,6 +93,7 @@ try {
   const other = await invoke(b, 'createGroup', { title: 'Другая группа' });
   await denied(invite(a, s, other));
   await denied(invite(s, a, group));
+  await denied(invoke(s, 'createGroup', { title: 'Группа ученика' }));
   const expired = await invite(a, s, group);
   await ref(expired).update({ expires: 0 });
   await denied(join(s, expired));

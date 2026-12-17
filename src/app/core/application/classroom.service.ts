@@ -2,6 +2,7 @@ import { computed, inject, Injectable, signal } from '@angular/core';
 import {
   AdministrationRepository,
   Assignment,
+  canTeach,
   Directory,
   Group,
   Invitation,
@@ -26,6 +27,7 @@ export class ClassroomService {
   readonly directory = signal<Directory>({ users: [], events: [] });
   readonly invitations = signal<Invitation[]>([]);
   readonly issuing = signal(false);
+  readonly canTeach = computed(() => canTeach(this.study.user()));
   readonly groups = computed(() => this.study.classroom().groups);
   readonly pending = computed(() =>
     this.invitations().filter((i) => i.status === 'pending' && i.expires > this.study.now()),
@@ -33,7 +35,7 @@ export class ClassroomService {
   private sequence = 0;
   async refresh() {
     const user = this.study.user();
-    if (!this.study.online() || !(user?.admin || user?.teacher)) return;
+    if (!user || !this.study.online() || !this.canTeach()) return;
     const seq = ++this.sequence;
     const [list, directory] = await Promise.all([
       this.invites!.list(),

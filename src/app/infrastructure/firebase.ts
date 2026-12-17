@@ -48,6 +48,7 @@ import {
   Assignment,
   Summary,
   Profile,
+  canTeach,
   emptyClass,
 } from '../core/domain/cloud';
 import { Change } from '../modules/training/domain/study';
@@ -294,7 +295,7 @@ export function firebaseProviders(config: {
         result.work.push(...(await read<Assignment>('work')));
         result.materials.push(...(await read<Material>('materials')));
         result.scores.push(
-          ...(await read<Summary>('scores', !u.admin && g.teacher !== u.id)).map((score) => ({
+          ...(await read<Summary>('scores', !canTeach(u, g))).map((score) => ({
             ...score,
             group: g.id,
           })),

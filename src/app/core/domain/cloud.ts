@@ -31,6 +31,10 @@ export interface Group {
   teacherName?: string;
   members: Membership[];
 }
+export function canTeach(user: Profile | null, group?: Group): boolean {
+  if (!user || user.local || user.status !== 'active') return false;
+  return user.admin === true || (user.teacher === true && (!group || group.teacher === user.id));
+}
 export interface Assignment {
   id: string;
   group: string;

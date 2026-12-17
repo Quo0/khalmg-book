@@ -124,10 +124,25 @@ async function browser(user, link = '', existing = false, newDevice = false) {
   await p.getByRole('heading', { name: 'Моя группа' }).waitFor();
   return p;
 }
+async function checkGroupControls(page, role) {
+  const teaching = role !== 'student';
+  const admin = role === 'admin';
+  for (const name of ['Преподаю', 'Учусь', 'Создать группу']) {
+    await expect(page.getByRole('button', { name, exact: true })).toHaveCount(teaching ? 1 : 0);
+  }
+  await expect(page.getByText('Все группы', { exact: true })).toHaveCount(admin ? 1 : 0);
+  await expect(page.getByText('Управление →', { exact: true })).toHaveCount(admin ? 1 : 0);
+  if (!teaching) {
+    await expect(page.getByPlaceholder('Название группы')).toHaveCount(0);
+    await expect(page.getByText('Приглашения', { exact: true })).toHaveCount(0);
+    await expect(page.getByText('Новое задание', { exact: true })).toHaveCount(0);
+  }
+}
 try {
   const owner = await account(false, true);
   const admin = await browser(owner);
   await admin.setViewportSize({ width: 390, height: 844 });
+  await checkGroupControls(admin, 'admin');
   await admin.getByText('Управление →').click();
   await admin.getByRole('button', { name: 'Пригласить преподавателя' }).click();
   async function send(p, name, email) {
@@ -147,6 +162,7 @@ try {
   const teacherLink = await send(admin, 'Анна', teacherEmail);
   const { page: t, user: teacher } = await receive(teacherLink, teacherEmail);
   expect(teacher).toMatchObject({ teacher: true, admin: false, invitedBy: { id: owner.id } });
+  await checkGroupControls(t, 'teacher');
   await t.getByPlaceholder('Название группы').fill('Группа A');
   await t.getByText('Создать группу', { exact: true }).click();
   await t.getByText('Приглашения', { exact: true }).click();
@@ -163,6 +179,7 @@ try {
   await expect(s.getByLabel('Группа', { exact: true }).locator('option:checked')).toHaveText(
     'Группа A',
   );
+  await checkGroupControls(s, 'student');
   await t.getByText('Новое задание').click();
   await t.getByPlaceholder('Название задания').fill('К пятнице');
   await t.locator('input[type=date]').fill('2027-01-15');
@@ -285,9 +302,23 @@ try {
     .collection('work')
     .doc(w.id)
     .set({ ...w.data(), group: b.id, title: 'Четверг', words: ['p1-1-2'], tasks: ['Пункт B'] });
-  await pc.goto(url + '/group');
+  // A stale teacher ID in group data must not grant a student teaching controls or access to all scores.
+  const stale = db.collection('groups').doc(randomUUID());
+  await stale.set({
+    id: stale.id,
+    title: 'Старая группа',
+    teacher: student.id,
+    access: [student.id],
+    members: [],
+  });
+  await pc.goto(url + '/group?group=' + a.id + '&mode=teach');
   const selector = pc.getByLabel('Группа', { exact: true });
   await expect(selector).toContainText('Группа B');
+  await expect(selector).not.toContainText('Старая группа');
+  await checkGroupControls(pc, 'student');
+  await pc.getByRole('button', { name: 'Настройки' }).click();
+  await expect(pc.getByRole('dialog')).not.toContainText('Преподаю');
+  await pc.getByLabel('Закрыть').click();
   await selector.selectOption({ label: 'Группа A' });
   await pc.getByLabel('Пункт A').check();
   await expect

@@ -88,7 +88,7 @@
           }
           <a class="link" routerLink="/group" (click)="settings = false">Мои группы</a>
           @for (g of classroom.groups(); track g.id) {
-            @if (g.teacher === u.id) {
+            @if (classroom.canTeach() && g.teacher === u.id) {
               <small>{{ g.title }} · Преподаю</small>
             }
             @for (m of g.members; track m.id) {
