@@ -52,8 +52,9 @@ export class ChoiceQuiz {
       ).length,
   );
   count = computed(() => Math.min(this.size(), this.total()));
+  double = computed(() => this.assignment()?.direction === 'both');
   questionLabel = computed(() => {
-    const n = this.count();
+    const n = this.count() * (this.double() ? 2 : 1);
     if (n % 100 >= 11 && n % 100 <= 14) return 'вопросов';
     if (n % 10 === 1) return 'вопрос';
     return n % 10 >= 2 && n % 10 <= 4 ? 'вопроса' : 'вопросов';
@@ -71,15 +72,20 @@ export class ChoiceQuiz {
   });
 
   start() {
-    this.begin(
-      buildRound(
-        this.pool(),
-        this.lesson(),
-        this.direction(),
-        this.count(),
-        this.assignment()?.words,
-      ),
+    const round = buildRound(
+      this.pool(),
+      this.lesson(),
+      this.direction(),
+      this.count(),
+      this.assignment()?.words,
     );
+    if (this.double()) {
+      const reverse = round
+        .map((q) => makeQuestion(q.target, q.side === 'k' ? 'r' : 'k', this.pool()))
+        .filter((q): q is Question => !!q);
+      round.push(...reverse);
+    }
+    this.begin(round);
   }
   retry() {
     const missed = this.mistakes().map((q) => makeQuestion(q.target, q.side, this.pool()) ?? q);
@@ -102,6 +108,8 @@ export class ChoiceQuiz {
     if (!q || this.selected()) return;
     this.selected.set(option);
     if (option.id !== q.target.id) this.mistakes.update((items) => [...items, q]);
+    else if (this.assignment())
+      void this.study.run(() => this.study.correctChoice(this.assignment()!, q.target.id, q.side));
   }
   next() {
     if (!this.selected()) return;

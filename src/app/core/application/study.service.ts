@@ -4,6 +4,7 @@ import {
   AuthRepository,
   RemoteReviewsRepository,
   GroupsRepository,
+  ProgressRepository,
   Profile,
   Classroom,
   Assignment,
@@ -18,6 +19,7 @@ import {
   Direction,
   buildQueue,
   credited,
+  creditedIn,
   project,
   parseBackup,
 } from '../../modules/training/domain/study';
@@ -45,6 +47,7 @@ export class StudyService {
   readonly auth = inject(AuthRepository);
   private remote = inject(RemoteReviewsRepository);
   readonly groups = inject(GroupsRepository);
+  private reports = inject(ProgressRepository, { optional: true });
   readonly user = signal<Profile | null>(null);
   readonly classroom = signal<Classroom>(emptyClass());
   readonly ready = signal(false);
@@ -213,10 +216,24 @@ export class StudyService {
     await this.put(key, JSON.stringify(note));
     this.flash('Заметка сохранена');
   }
-  async grade(key: string, grade: number, at: number) {
+  async grade(key: string, grade: number, at: number, work?: Assignment) {
     const eventId = id();
-    await this.save([{ id: eventId, type: 'review', key, grade, at, retention: this.retention() }]);
+    await this.save([
+      {
+        id: eventId,
+        type: 'review',
+        key,
+        grade,
+        at,
+        retention: this.retention(),
+        ...(work ? { assignment: work.group + ':' + work.id } : {}),
+      },
+    ]);
     return eventId;
+  }
+  async correctChoice(a: Assignment, word: string, side: string) {
+    const key = 'quiz:' + a.group + ':' + a.id + ':' + word + ':' + side;
+    if (!this.fields()[key]) await this.put(key, '1');
   }
   async undo(eventId: string) {
     await this.save([{ id: id(), type: 'undo', key: eventId, at: Date.now() }]);
@@ -228,7 +245,11 @@ export class StudyService {
     return {
       assignment: a.id,
       student: this.user()!.id,
-      count: a.words.filter((w) => credited(this.state(), w, a.direction)).length,
+      count: a.words.filter(
+        (w) =>
+          (a.group === 'local' && credited(this.state(), w, a.direction)) ||
+          creditedIn(this.state(), a.group + ':' + a.id, w, a.direction),
+      ).length,
       tasks: a.tasks.map((_, i) => i).filter((i) => this.fields()[taskKey(a, i)] === '1'),
     };
   }
@@ -262,11 +283,18 @@ export class StudyService {
             (r) => r.group === a.group && r.assignment === a.id && r.student === u.id,
           );
         if (!prev || prev.count !== p.count || prev.tasks.join() !== p.tasks.join())
-          await this.groups.report(a.group, p);
+          await this.reports!.report(a.group, p);
       }
       this.online.set(true);
       this.syncIssue.set('');
-    } catch {
+    } catch (e) {
+      const code = String((e as { code?: string })?.code || '');
+      if (/permission-denied|unauthenticated|user-disabled|user-token-expired/.test(code)) {
+        localStorage.removeItem('class:' + u.id);
+        this.classroom.set(emptyClass());
+        await this.auth.logout();
+        return;
+      }
       this.syncIssue.set('Изменения на устройстве. Проверьте подключение и доступ.');
     } finally {
       this.syncing.set(false);

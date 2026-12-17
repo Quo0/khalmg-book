@@ -289,7 +289,7 @@ export class Training {
     this.busy.set(true);
     try {
       if (this.listening()) this.player.stop();
-      this.last.set(await this.study.grade(this.key(), grade, Date.now()));
+      this.last.set(await this.study.grade(this.key(), grade, Date.now(), this.assignment));
       this.index.update((i) => i + 1);
       this.revealed.set(false);
     } catch (e) {

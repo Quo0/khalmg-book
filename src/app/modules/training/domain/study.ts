@@ -7,6 +7,7 @@ export type Rating = {
   type: 'review';
   grade: number;
   retention?: number;
+  assignment?: string;
 };
 export type Change =
   | Rating
@@ -50,12 +51,22 @@ export function project(changes: Change[], scheduler: StudyScheduler): StudyStat
     if (e.type !== 'review' || removed.has(e.id)) continue;
     cards[e.key] = scheduler.next(e.key, cards[e.key], e.at, e.grade, e.retention);
     history.push(e);
-    if (e.grade >= 3) success.add(e.key);
+    if (e.grade >= 3) {
+      success.add(e.key);
+      if (e.assignment) success.add(e.assignment + ':' + e.key);
+    }
   }
   return { cards, success, history, fields };
 }
 export function credited(s: StudyState, id: string, d: Direction) {
   return (d === 'r' || s.success.has(id + ':k')) && (d === 'k' || s.success.has(id + ':r'));
+}
+export function creditedIn(s: StudyState, scope: string, id: string, d: Direction) {
+  const has = (side: string) => {
+    const key = scope + ':' + id + ':' + side;
+    return s.success.has(key) || s.fields['quiz:' + key] === '1';
+  };
+  return (d === 'r' || has('k')) && (d === 'k' || has('r'));
 }
 export function buildQueue(
   ids: string[],
@@ -154,6 +165,8 @@ export function parseBackup(text: string): Change[] {
         !(
           (e.type === 'review' &&
             [1, 2, 3, 4].includes(e.grade) &&
+            (e.assignment === undefined ||
+              (typeof e.assignment === 'string' && /^[\w-]+:[\w-]+$/.test(e.assignment))) &&
             (e.retention === undefined || [0.85, 0.9, 0.95].includes(e.retention)) &&
             /^[\w-]+:[kr]$/.test(e.key)) ||
           e.type === 'undo' ||
