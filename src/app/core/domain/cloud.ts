@@ -1,13 +1,26 @@
 import { Change, Direction } from '../../modules/training/domain/study';
 
+export type AccountStatus = 'active' | 'blocked' | 'pending';
+export interface Inviter {
+  id: string;
+  name: string;
+  role: string;
+}
 export interface Profile {
+  status?: AccountStatus;
+  createdAt?: number;
+  email?: string;
+  invitedBy?: Inviter;
+  authPending?: boolean;
   id: string;
   name: string;
   admin: boolean;
   teacher: boolean;
   local: boolean;
 }
-export interface Member {
+export interface Membership {
+  invitedBy?: Inviter;
+  joinedAt?: number;
   id: string;
   name: string;
 }
@@ -15,7 +28,8 @@ export interface Group {
   id: string;
   title: string;
   teacher: string;
-  members: Member[];
+  teacherName?: string;
+  members: Membership[];
 }
 export interface Assignment {
   id: string;
@@ -31,11 +45,57 @@ export function taskKey(assignment: Assignment, index: number) {
   const prefix = assignment.group === 'local' ? '' : assignment.group + ':';
   return 'task:' + prefix + assignment.id + ':' + index;
 }
-export interface Summary {
+export interface AssignmentProgress {
+  updatedAt?: number;
   assignment: string;
   student: string;
   count: number;
   tasks: number[];
+}
+export type Summary = AssignmentProgress;
+export interface InviteRequest {
+  role: 'teacher' | 'student';
+  email: string;
+  name: string;
+  group: string;
+}
+export interface Invitation extends InviteRequest {
+  id: string;
+  invitedBy: Inviter;
+  title: string;
+  expires: number;
+  createdAt: number;
+  status: 'pending' | 'revoked' | 'accepted' | 'expired';
+}
+export interface AuditEntry {
+  actor: Inviter;
+  action: string;
+  target: string;
+  group: string;
+  at: number;
+}
+export interface Directory {
+  users: Profile[];
+  events: AuditEntry[];
+}
+export type ManagementAction =
+  | { action: 'remove' | 'transfer'; id: string; group: string }
+  | { action: 'enrol'; group: string }
+  | { action: 'block'; id: string; blocked: boolean }
+  | { action: 'rename'; name: string };
+export abstract class InvitationsRepository {
+  abstract create(d: InviteRequest): Promise<string>;
+  abstract list(): Promise<Invitation[]>;
+  abstract accept(token: string): Promise<void>;
+  abstract preview(token: string): Promise<Pick<Invitation, 'title' | 'role' | 'invitedBy'>>;
+  abstract revoke(id: string): Promise<void>;
+}
+export abstract class AdministrationRepository {
+  abstract list(): Promise<Directory>;
+  abstract change(action: ManagementAction): Promise<void>;
+}
+export abstract class ProgressRepository {
+  abstract report(group: string, data: Summary): Promise<void>;
 }
 export interface Material {
   id: string;
@@ -66,15 +126,10 @@ export class ActiveProfile {
 export abstract class AuthRepository {
   abstract current(onSessionEnd: () => void): Promise<Profile | null>;
   abstract verifyEmail(): Promise<void>;
-  abstract login(email: string, pass: string, register?: boolean): Promise<void>;
+  abstract login(email: string, pass: string): Promise<void>;
   abstract reset(email: string): Promise<void>;
   abstract logout(): Promise<void>;
-  abstract createMember(
-    email: string,
-    name: string,
-    teacher: boolean,
-    group: string,
-  ): Promise<void>;
+  abstract signedIn(): boolean;
 }
 export abstract class RemoteReviewsRepository {
   abstract exchange(
@@ -85,10 +140,7 @@ export abstract class RemoteReviewsRepository {
 export abstract class GroupsRepository {
   abstract load(user: Profile): Promise<Classroom>;
   abstract create(title: string): Promise<void>;
-  abstract invite(group: string): Promise<string>;
-  abstract join(token: string): Promise<void>;
   abstract publish(work: Assignment): Promise<void>;
-  abstract report(group: string, data: Summary): Promise<void>;
   abstract attach(data: Material, file?: File): Promise<void>;
 }
 export abstract class FileStorage {
