@@ -70,23 +70,17 @@ test(
     await expect(invite.locator('input')).toHaveCount(1);
     await invite.locator('.brand').click();
     await expect(invite.getByRole('heading', { name: 'Войти' })).toBeVisible();
-    // Only a password reset for our own invitation may enter the custom UI.
-    const handler = url + '/account/action.html';
-    const fallback = url + '/__/auth/action';
-    await context.route(fallback + '*', (r) => r.fulfill({ body: 'Firebase' }));
-    for (const [mode, domain] of [
-      ['verifyEmail', url],
-      ['resetPassword', 'https://untrusted.invalid'],
-    ]) {
-      const params = new URLSearchParams({
-        mode,
-        oobCode: 'preview',
-        continueUrl: domain + '/group?setup=' + 'a'.repeat(64),
-      });
-      await invite.goto(handler + '?' + params);
-      await invite.waitForURL(fallback + '*', { timeout: 5000 });
-      assert.equal(new URL(invite.url()).searchParams.get('mode'), mode);
-    }
+    const params = new URLSearchParams({
+      setup: 'a'.repeat(64),
+      mode: 'signIn',
+      oobCode: 'example',
+      apiKey: 'demo',
+      email: 'external@example.test',
+    });
+    await invite.goto(url + '/group?' + params);
+    await expect(invite.getByLabel('Новый пароль')).toBeVisible();
+    await expect(invite.getByLabel('Почта')).toHaveValue('');
+    assert(!invite.url().includes('oobCode'));
     await invite.close();
     await context.setOffline(true);
     const second = await context.newPage();

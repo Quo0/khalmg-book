@@ -85,7 +85,8 @@ export class Access implements OnInit {
   private study = inject(StudyService);
   private classroom = inject(ClassroomService);
   private router = inject(Router);
-  private code = '';
+  private link = '';
+  askEmail = false;
   email = '';
   pass = '';
   step = signal<Step>('login');
@@ -104,20 +105,23 @@ export class Access implements OnInit {
       this.step.set('email');
       return;
     }
-    this.code = new URLSearchParams(location.hash.slice(1)).get('code') || '';
-    // Keep the one-time password code out of history and storage.
-    const cleaned = this.router.navigateByUrl(
-      '/group#setup=' + encodeURIComponent(this.token().slice(6)),
-      { replaceUrl: true },
-    );
-    if (this.code) {
-      this.step.set('invalid');
-      void this.run(async () => {
-        await cleaned;
-        this.email = await this.classroom.setupEmail(this.code, this.token());
-        this.step.set('password');
+    this.link = location.href;
+    // Keep the one-time link in memory while the person chooses a password.
+    this.step.set('invalid');
+    void this.run(async () => {
+      await this.router.navigateByUrl('/group#setup=' + encodeURIComponent(this.token().slice(6)), {
+        replaceUrl: true,
       });
-    }
+      const email = await this.classroom.setupEmail(this.link, this.token());
+      if (email === null) {
+        this.link = '';
+        this.step.set('login');
+        return;
+      }
+      this.email = email;
+      this.askEmail = !email;
+      this.step.set('password');
+    });
   }
   private async run(action: () => Promise<void>) {
     if (this.working()) return;
@@ -154,16 +158,22 @@ export class Access implements OnInit {
     void this.run(async () => {
       if (this.step() === 'password') {
         try {
-          await this.classroom.setPassword(this.code, this.pass);
+          await this.classroom.completeSetup(this.token(), this.link, this.email, this.pass);
         } catch (e) {
-          if (/(expired|invalid)-action-code/.test((e as { code?: string }).code || ''))
+          if (
+            /(expired|invalid)-action-code/.test((e as { code?: string }).code || '') ||
+            (e instanceof Error && !('code' in e))
+          ) {
+            this.link = '';
+            this.pass = '';
             this.step.set('invalid');
+          }
           throw e;
         }
-        this.code = '';
-        this.step.set('login');
+        this.link = '';
+      } else {
+        await this.study.auth.login(this.email.trim(), this.pass);
       }
-      await this.study.auth.login(this.email.trim(), this.pass);
       this.pass = '';
       if (!this.token()) {
         location.reload();

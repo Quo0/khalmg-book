@@ -36,7 +36,7 @@ async function account(teacher, admin = false, verified = true) {
   });
   return { id, email, uid: u.uid };
 }
-async function browser(user, link = '', existing = false) {
+async function browser(user, link = '', existing = false, newDevice = false) {
   const client = await context.newContext({ serviceWorkers: 'block' });
   await client.route('**/*', (r) =>
     new URL(r.request().url()).hostname === '127.0.0.1' ? r.continue() : r.abort(),
@@ -82,22 +82,36 @@ async function browser(user, link = '', existing = false) {
       await fetch(host + '/emulator/v1/projects/' + projectId + '/oobCodes')
     ).json();
     const message = inbox.oobCodes.find(
-      (m) => m.email === user.email && m.requestType === 'PASSWORD_RESET',
+      (m) => m.email === user.email && m.requestType === 'EMAIL_SIGNIN',
     );
     expect(message).toBeTruthy();
     const action = new URL(message.oobLink);
-    expect(action.searchParams.get('continueUrl')).toMatch(/\/group\?setup=[a-f0-9]{64}$/);
-    expect(action.href.includes(link.split('=')[1])).toBe(false);
-    // Follow the Firebase email in a separate tab through our deployed action handler.
-    const handler = url + '/account/action.html' + action.search;
-    await p.goto(handler.replace(message.oobCode, 'expired'));
+    const next = new URL(action.searchParams.get('continueUrl'));
+    expect(next.origin).toBe(url);
+    expect(next.pathname).toBe('/group');
+    expect(next.searchParams.get('setup')).toMatch(/^[a-f0-9]{64}$/);
+    expect(next.href.includes(user.email) || action.href.includes(link.split('=')[1])).toBe(false);
+    // The emulator doesn't implement handleCodeInApp. Reproduce the hosted Firebase redirect.
+    for (const key of ['apiKey', 'mode', 'oobCode', 'lang'])
+      next.searchParams.set(key, action.searchParams.get(key));
+    await p.goto(next.href.replace(message.oobCode, 'expired'));
+    await p.locator('[autocomplete=new-password]').fill(password);
+    await p.getByText('Установить пароль и войти').click();
     await expect(p.getByRole('alert')).toContainText('устарела');
+    if (newDevice) await p.evaluate(() => localStorage.clear());
     const mail = await client.newPage();
     await mail.setViewportSize({ width: 390, height: 844 });
-    await mail.goto(handler);
+    await mail.goto(next.href);
     await mail.getByRole('heading', { name: 'Придумайте пароль' }).waitFor({ timeout: 15000 });
     expect(mail.url().includes(message.oobCode)).toBe(false);
-    await expect(mail.locator('input')).toHaveCount(1);
+    await expect(mail.locator('input')).toHaveCount(newDevice ? 2 : 1);
+    if (newDevice) {
+      await mail.locator('[name=email]').fill('wrong@example.test');
+      await mail.locator('[autocomplete=new-password]').fill(password);
+      await mail.getByText('Установить пароль и войти').click();
+      await expect(mail.getByRole('alert')).toContainText('Проверьте');
+      await mail.locator('[name=email]').fill(user.email);
+    }
     await mail.locator('[autocomplete=new-password]').fill(password);
     await mail.getByText('Установить пароль и войти').click();
     await mail.getByRole('heading', { name: 'Моя группа' }).waitFor({ timeout: 18000 });
@@ -122,11 +136,11 @@ try {
     await p.getByText('Создать приглашение на 24 часа').click();
     return p.getByLabel('Ссылка на приглашение').inputValue();
   }
-  async function receive(invite, email) {
+  async function receive(invite, email, newDevice = false) {
     expect(invite).toContain('/group#invite=');
     const { uid } = await auth.getUserByEmail(email);
     expect((await db.doc('profiles/' + uid).get()).exists).toBe(false);
-    const page = await browser({ email }, invite);
+    const page = await browser({ email }, invite, false, newDevice);
     return { page, user: { uid, email, ...(await db.doc('profiles/' + uid).get()).data() } };
   }
   const teacherEmail = randomUUID() + '@example.test';
@@ -138,7 +152,7 @@ try {
   await t.getByText('Приглашения', { exact: true }).click();
   const email = randomUUID() + '@example.test';
   const link = await send(t, 'Мария', email);
-  const { page: s, user: student } = await receive(link, email);
+  const { page: s, user: student } = await receive(link, email, true);
   expect(student).toMatchObject({
     admin: false,
     teacher: false,

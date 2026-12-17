@@ -2,8 +2,10 @@ import { Provider } from '@angular/core';
 import { initializeApp, FirebaseOptions } from 'firebase/app';
 import {
   sendPasswordResetEmail,
-  verifyPasswordResetCode,
-  confirmPasswordReset,
+  sendSignInLinkToEmail,
+  signInWithEmailLink,
+  isSignInWithEmailLink,
+  updatePassword,
   sendEmailVerification,
   onAuthStateChanged,
   getAuth,
@@ -141,22 +143,54 @@ export function firebaseProviders(config: {
       await signOut(auth);
     }
   }
+  // Match a remembered address only to the same invitation. Never derive it from a URL.
+  const setupKey = 'kb-last-setup';
+  async function fingerprint(token: string) {
+    const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token));
+    return Array.from(new Uint8Array(bytes), (b) => b.toString(16).padStart(2, '0')).join('');
+  }
   class FirebaseInvitations implements InvitationsRepository {
     async sendSetup(token: string, email: string) {
       const setup = await call<string>('join', { action: 'prepare', token, email });
       if (!/^[a-f0-9]{64}$/.test(setup)) throw Error('Ссылка недействительна');
       const target = new URL('/group', location.origin);
       target.searchParams.set('setup', setup);
+      target.searchParams.set('ngsw-bypass', '1');
       auth.languageCode = 'ru';
-      await sendPasswordResetEmail(auth, email, { url: target.href });
+      await sendSignInLinkToEmail(auth, email, { url: target.href, handleCodeInApp: true });
+      try {
+        const id = await fingerprint('setup.' + setup);
+        localStorage.setItem(setupKey, JSON.stringify({ id, email, until: Date.now() + 3600000 }));
+      } catch {
+        /* A new browser or unavailable storage only requires re-entering the address. */
+      }
     }
-    async setupEmail(code: string, token: string) {
-      const email = await verifyPasswordResetCode(auth, code);
+    async setupEmail(link: string, token: string) {
+      if (!isSignInWithEmailLink(auth, link)) return null;
+      try {
+        const record = JSON.parse(localStorage.getItem(setupKey) || 'null');
+        if (record?.until <= Date.now()) localStorage.removeItem(setupKey);
+        if (
+          record?.until > Date.now() &&
+          record.id === (await fingerprint(token)) &&
+          typeof record.email === 'string'
+        )
+          return record.email as string;
+      } catch {
+        /* Ask the recipient to enter their own address. */
+      }
+      return '';
+    }
+    async completeSetup(token: string, link: string, email: string, password: string) {
       await call('join', { action: 'prepare', token, email });
-      return email;
-    }
-    setPassword(code: string, password: string) {
-      return confirmPasswordReset(auth, code, password);
+      const { user } = await signInWithEmailLink(auth, email, link);
+      try {
+        await updatePassword(user, password);
+      } catch {
+        await signOut(auth);
+        throw Error('Не удалось установить пароль. Запросите новое письмо и попробуйте ещё раз.');
+      }
+      localStorage.removeItem(setupKey);
     }
     create(d: InviteRequest) {
       return call<string>('invite', { ...d, action: 'create' });

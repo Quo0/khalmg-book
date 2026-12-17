@@ -70,11 +70,11 @@ export class ClassroomService {
   sendSetup(token: string, email: string) {
     return this.invites!.sendSetup(token, email.trim());
   }
-  setupEmail(code: string, token: string) {
-    return this.invites!.setupEmail(code, token);
+  setupEmail(link: string, token: string) {
+    return this.invites!.setupEmail(link, token);
   }
-  setPassword(code: string, password: string) {
-    return this.invites!.setPassword(code, password);
+  completeSetup(token: string, link: string, email: string, password: string) {
+    return this.invites!.completeSetup(token, link, email.trim(), password);
   }
   preview(token: string) {
     return this.invites!.preview(token);

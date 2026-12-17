@@ -46,10 +46,25 @@
     }
     @case ('password') {
       <h1>Придумайте пароль</h1>
-      <p>
-        Вы примете приглашение для <strong>{{ email }}</strong>.
-      </p>
+      @if (askEmail) {
+        <p>Чтобы принять приглашение в этом браузере, укажите почту, на которую пришло письмо.</p>
+      } @else {
+        <p>
+          Вы примете приглашение для <strong>{{ email }}</strong>.
+        </p>
+      }
       <form class="stack" ngNativeValidate (ngSubmit)="enter()">
+        @if (askEmail) {
+          <label
+            >Почта<input
+              type="email"
+              name="email"
+              autocomplete="username"
+              required
+              [(ngModel)]="email"
+              [readOnly]="working()"
+          /></label>
+        }
         <label
           >Новый пароль<input
             type="password"
