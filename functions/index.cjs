@@ -4,7 +4,14 @@ const { initializeApp } = require('firebase-admin/app');
 const { getAuth } = require('firebase-admin/auth');
 const { getFirestore } = require('firebase-admin/firestore');
 const { randomUUID, createHash } = require('node:crypto');
-setGlobalOptions(require('./region.json'));
+setGlobalOptions({
+  ...require('./region.json'),
+  serviceAccount: `khalmg-runtime@${process.env.GCLOUD_PROJECT}.iam.gserviceaccount.com`,
+  minInstances: 0,
+  maxInstances: 1,
+  concurrency: 10,
+  timeoutSeconds: 30,
+});
 initializeApp();
 const db = getFirestore(),
   auth = getAuth();

@@ -40,10 +40,14 @@ npm run preview:cloud
 
 ## Перед публикацией
 
+В проекте `khalmg-book` серверные функции выполняются от имени `khalmg-runtime`. При переносе создайте одноимённый сервисный аккаунт в новом проекте до публикации функций. Роль проекта `KhalmgFunctionsRuntime` содержит `datastore.databases.get`, `datastore.entities.get/create/update/delete` и `firebaseauth.users.get/create`. Для проверки членства через правила Storage сервисному агенту Firebase Storage нужна роль `roles/firebaserules.firestoreServiceAgent`.
+
+Для пилота у каждой функции задано от нуля до одного экземпляра, до десяти одновременных запросов на экземпляр и тайм-аут 30 секунд. Проверка параметров входит в `npm run test:cloud`. Ограничение количества экземпляров не задаёт потолок расходов проекта. В региональном репозитории `gcf-artifacts` настроена [автоматическая очистка образов функций](https://firebase.google.com/docs/functions/manage-functions) старше суток.
+
 1. Проверить бюджет, уведомления и мониторинг чтений и трафика. Уведомления не ограничивают расходы. См. [тарифы Firebase](https://firebase.google.com/pricing) и [контроль расходов](https://firebase.google.com/docs/projects/billing/avoid-surprise-bills).
 2. Проверить домены входа, доступ правил Storage к Firestore и [CORS для getBlob](https://firebase.google.com/docs/storage/web/download-files#cors_configuration). Для чтения с Hosting разрешить GET с конкретного адреса приложения вида `https://PROJECT_ID.web.app`. Сохранить действующие настройки бакета перед изменением.
 3. Выполнить `npm run verify`, `npm run test:cloud`, затем сборку и проверку облачной версии выше. Сверить назначения правил и функций с целевым проектом.
-4. Только после согласования публикации выполнить `firebase deploy --project PROJECT_ID --only "firestore:rules,storage,functions,hosting"`. Перед публикацией Hosting запускается `npm run build:cloud` с проверкой совпадения Project ID из CLI и веб-конфигурации. Не публикуйте локальный preview.
+4. После согласования публикации выпустить серверную часть командой `firebase deploy --project PROJECT_ID --only "firestore:rules,storage,functions"`. Проверить регион и состояние функций. Для [выпуска сайта через GitHub Actions](../testing/github-actions) используется отдельный аккаунт. Не публикуйте локальный preview.
 5. Зарегистрировать первую учётную запись в приложении. На доверенной стороне проверить UID администратора и в его документе `profiles/{uid}` установить `admin=true`. Выйти и войти заново. Поле `id` не изменять. Остальным участникам назначать только необходимые права.
 
 ## Сценарий группы
