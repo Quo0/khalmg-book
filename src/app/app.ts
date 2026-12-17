@@ -4,6 +4,7 @@ import { Access, invitationToken } from './modules/groups/ui/access';
 import { Component, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { StudyService } from './core/application/study.service';
+import { QuestionsService } from './core/application/questions.service';
 import { AudioPanel } from './modules/materials/ui/audio';
 @Component({
   selector: 'app-root',
@@ -13,6 +14,7 @@ import { AudioPanel } from './modules/materials/ui/audio';
 })
 export class App {
   study = inject(StudyService);
+  questions = inject(QuestionsService);
   theme = localStorage.getItem('kb-theme') || 'system';
   settings = false;
   updates = inject(AppUpdates);
