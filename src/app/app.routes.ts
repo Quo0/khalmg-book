@@ -1,0 +1,36 @@
+import { Routes } from '@angular/router';
+import { Home } from './modules/dashboard/ui/home';
+export const routes: Routes = [
+  { path: '', component: Home },
+  {
+    path: 'book',
+    loadComponent: () => import('./modules/books/ui/library').then((m) => m.Library),
+  },
+  {
+    path: 'lesson/:id',
+    loadComponent: () => import('./modules/books/ui/library').then((m) => m.Lesson),
+  },
+  {
+    path: 'downloads',
+    loadComponent: () => import('./modules/books/ui/library').then((m) => m.DownloadPage),
+  },
+  {
+    path: 'read/:page',
+    loadComponent: () => import('./modules/books/ui/reader').then((m) => m.Reader),
+  },
+  { path: 'words', loadComponent: () => import('./modules/books/ui/words').then((m) => m.Words) },
+  {
+    path: 'exercise',
+    loadComponent: () => import('./modules/books/ui/exercise').then((m) => m.Exercise),
+  },
+  {
+    path: 'train',
+    loadComponent: () => import('./modules/training/ui/training').then((m) => m.Training),
+  },
+  { path: 'mine', loadComponent: () => import('./modules/materials/ui/mine').then((m) => m.Mine) },
+  {
+    path: 'group',
+    loadComponent: () => import('./modules/groups/ui/group').then((m) => m.GroupPage),
+  },
+  { path: '**', redirectTo: '' },
+];

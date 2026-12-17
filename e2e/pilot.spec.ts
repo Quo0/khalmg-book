@@ -1,0 +1,168 @@
+import { test, expect } from '@playwright/test';
+import { existsSync } from 'node:fs';
+const book = existsSync('.local/book/checksums.json');
+test('reader includes PDF cover and final page without phantom pages', async ({ page }) => {
+  test.skip(!book, 'Подготовьте учебник командой npm run book');
+  await page.goto('/read/0');
+  await expect(page.getByAltText('Страница 0')).toBeVisible();
+  await expect(page.getByLabel('Предыдущая страница')).toBeDisabled({ timeout: 1500 });
+  await page.goto('/read/328');
+  await expect(page.getByAltText('Страница 328')).toBeVisible();
+  await expect(page.getByLabel('Следующая страница')).toBeDisabled();
+});
+test('page, note, saved page and offline startup', async ({ page, context }) => {
+  test.skip(!book, 'Подготовьте учебник командой npm run book');
+  await page.goto('/');
+  await page.getByText('Продолжить чтение').click();
+  await expect(page.getByAltText('Страница 24')).toBeVisible();
+  await page.getByLabel('Следующая страница').click();
+  await expect(page.getByAltText('Страница 25')).toBeVisible();
+  await page.getByLabel('Избранное').click();
+  await page.getByLabel('Заметка').click();
+  await page.locator('textarea').fill('Почему здесь ө?');
+  await page.getByText('Вопрос преподавателю').click();
+  await page.getByText('Сохранить', { exact: true }).click();
+  await expect(page.getByText('Заметка сохранена')).toBeVisible();
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.ready;
+  });
+  const second = await context.newPage();
+  await context.setOffline(true);
+  await second.goto('/read/25');
+  await expect(second.getByAltText('Страница 25')).toBeVisible();
+  await second.getByRole('link', { name: 'Моё' }).click();
+  await expect(second.getByText('Страница 25')).toBeVisible();
+  await second.getByText('Заметки').click();
+  await expect(second.getByText('Почему здесь ө?')).toBeVisible();
+  await second.goto('/train');
+  await second.getByText(/Начать ·/).click();
+  await second.getByText('Показать ответ').click();
+  await second.getByText('Хорошо').click();
+  await expect(second.getByText('1 / 10')).toBeVisible();
+});
+test('FSRS undo, reload and no records during practice', async ({ page }) => {
+  await page.goto('/train');
+  await page.getByText(/Начать ·/).click();
+  await page.getByText('Показать ответ').click();
+  await page.getByText('Хорошо').click();
+  await page.getByText(/Отменить ответ/).click();
+  await expect(page.getByText('0 / 10')).toBeVisible();
+  await page.getByText('Показать ответ').click();
+  await page.getByText('Легко').click();
+  await expect(page.getByText('1 / 10')).toBeVisible();
+  await page.reload();
+  await page.getByText('Практика').click();
+  await page.getByText(/Начать ·/).click();
+  await page.getByText('Показать ответ').click();
+  await page.getByText(/Дальше/).click();
+  await page.getByRole('link', { name: 'Моё' }).click();
+  await page.getByText('Прогресс').click();
+  await expect(page.getByText('Ответов · 1')).toBeVisible();
+});
+test('local assignment credits earlier answers and both directions independently', async ({
+  page,
+}) => {
+  await page.goto('/train');
+  await page.getByText(/Начать ·/).click();
+  await page.getByText('Показать ответ').click();
+  await page.getByText('Хорошо').click();
+  await expect(page.getByText('1 / 10')).toBeVisible();
+  await page.goto('/group');
+  await page.getByPlaceholder('Название задания').fill('Домашнее задание');
+  await page.locator('input[type=date]').fill('2027-01-15');
+  await page.getByRole('button', { name: 'эн', exact: true }).click();
+  await page.getByPlaceholder(/Каждый пункт/).fill('Стр. 27');
+  await page.getByText('Сохранить задание').click();
+  await expect(page.getByText('Вспомнили 1 из 1')).toBeVisible();
+  await page.getByLabel('Стр. 27').check();
+  await page.reload();
+  await expect(page.getByLabel('Стр. 27')).toBeChecked();
+});
+test('scanned vocabulary and navigation', async ({ page }) => {
+  test.skip(!book, 'Подготовьте учебник командой npm run book');
+  await page.goto('/train?lesson=6');
+  await page.getByText(/Начать ·/).click();
+  await expect(page.locator('.scan').first()).toBeVisible();
+  await page.getByText('Показать ответ').click();
+  await expect(page.locator('.scan').last()).toBeVisible();
+  await page.getByText('Снова', { exact: true }).click();
+  await expect(page.getByText('1 / 10')).toBeVisible();
+  for (const path of [
+    '/',
+    '/book',
+    '/lesson/25',
+    '/read/9',
+    '/words',
+    '/group',
+    '/mine',
+    '/downloads',
+    '/book?tab=1',
+  ]) {
+    await page.goto(path);
+    await expect(page.locator('main h1, main h3').first()).toBeVisible();
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1),
+      path,
+    ).toBe(true);
+  }
+});
+test('audio on personal card and backup restore', async ({ page }) => {
+  await page.goto('/train');
+  await page.getByText(/Начать ·/).click();
+  await page.getByText('Показать ответ').click();
+  await page
+    .locator('input[type=file]')
+    .setInputFiles({ name: 'one.wav', mimeType: 'audio/wav', buffer: Buffer.from('test') });
+  await expect(page.getByText('▶ Запись')).toBeVisible();
+  await page.getByText('Хорошо').click();
+  await expect(page.getByText('1 / 10')).toBeVisible();
+  await page.getByText('Завершить').click();
+  await page.getByText(/Аудирование/).click();
+  await page.getByText('Практика').click();
+  await expect(page.getByText('Начать · 1 карт.')).toBeVisible();
+  await page.getByRole('button', { name: 'Настройки' }).click();
+  const saved = page.waitForEvent('download');
+  await page.getByText('Экспорт прогресса').click();
+  const file = await (await saved).path();
+  await page.locator('input[type=file]').setInputFiles(file!);
+  await expect(page.getByText('История объединена')).toBeVisible();
+  await page.getByLabel('Закрыть', { exact: true }).click();
+  await page.getByRole('link', { name: 'Моё' }).click();
+  await page.getByText('Прогресс').click();
+  await expect(page.getByText('Ответов · 1')).toBeVisible();
+});
+test.describe('mocked responses', () => {
+  test.use({ serviceWorkers: 'block' });
+  test('corrupt PDF cannot be cached as a lesson', async ({ page }) => {
+    await page.route('**/book/lesson-1.pdf', (route) =>
+      route.fulfill({ body: '%PDF-broken', contentType: 'application/pdf' }),
+    );
+    await page.goto('/downloads');
+    await page.getByText('Урок 1 · Эн и тер').click();
+    await expect(page.getByText(/Раздел повреждён/)).toBeVisible({ timeout: 3000 });
+    await expect(page.getByText('0 из 33 разделов на устройстве')).toBeVisible();
+  });
+});
+test('grammar and the next lesson', async ({ page }) => {
+  await page.goto('/lesson/1');
+  await page.getByText(/Самопроверка/).click();
+  await page.getByText('Эн', { exact: true }).click();
+  await expect(page.getByText(/Верно!/)).toBeVisible();
+  await page.goto('/words?lesson=2');
+  await page.getByLabel('Поиск').fill('дедушка');
+  await expect(page.getByText('аав', { exact: true })).toBeVisible();
+  await page.goto('/words?lesson=5');
+  await page.getByLabel('Поиск').fill('лошадь');
+  await expect(page.getByText('мөрн', { exact: true })).toBeVisible();
+});
+test('book download and local theme survive reload', async ({ page }) => {
+  test.skip(!book, 'Подготовьте учебник командой npm run book');
+  await page.goto('/downloads');
+  await page.getByText('Скачать книгу').click();
+  await expect(page.getByText('33 из 33 разделов на устройстве')).toBeVisible({ timeout: 30000 });
+  await page.getByRole('button', { name: 'Настройки' }).click();
+  await page.getByLabel('Тема').selectOption('dark');
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await expect(page.getByText('33 из 33 разделов на устройстве')).toBeVisible();
+});

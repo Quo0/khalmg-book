@@ -1,0 +1,12 @@
+{
+  "name": "khalmg-admin",
+  "private": true,
+  "main": "index.cjs",
+  "engines": {
+    "node": "22"
+  },
+  "dependencies": {
+    "firebase-admin": "^13",
+    "firebase-functions": "^7"
+  }
+}

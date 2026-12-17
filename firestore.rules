@@ -1,0 +1,43 @@
+rules_version = '2';
+service cloud.firestore {
+ match /databases/{database}/documents {
+ function me(){return get(/databases/$(database)/documents/profiles/$(request.auth.uid)).data.id;}
+ function classroom(g){return get(/databases/$(database)/documents/groups/$(g)).data;}
+ function member(g){return me() in classroom(g).access;}
+ function teacher(g){return me()==classroom(g).teacher;}
+ match /profiles/{uid}{allow get: if request.auth!=null && uid==request.auth.uid;}
+ match /users/{owner}/events/{event}{
+ allow read: if owner==me();
+ function validEvent(e){
+   return owner==me() && e.id==event && e.receivedAt==request.time &&
+     e.at is int && e.at>=0 && e.at<=8640000000000000 && e.key is string &&
+     ((e.type=='review' && e.grade in [1,2,3,4] && e.key.matches('[a-zA-Z0-9_-]+:[kr]') &&
+        (!('retention' in e) || e.retention in [0.85,0.9,0.95])) ||
+       (e.type=='put' && e.value is string) || e.type=='undo');
+ }
+ allow create: if validEvent(request.resource.data);
+ allow update: if validEvent(request.resource.data) &&
+    request.resource.data.diff(resource.data).affectedKeys().hasOnly(['receivedAt']);
+ }
+ match /groups/{g}{
+ allow read: if me() in resource.data.access;
+ match /work/{id}{
+ allow read: if member(g);
+ allow create,update: if teacher(g) && request.resource.data.group==g && request.resource.data.id==id;
+ }
+ match /materials/{id}{
+ allow read: if member(g);
+ allow create: if teacher(g) && request.resource.data.group==g && request.resource.data.id==id &&
+ (request.resource.data.path=='groups/'+g+'/'+id || (request.resource.data.path=='' && request.resource.data.url.matches('https://.*')));
+ }
+ match /scores/{id}{
+ allow read: if teacher(g) || (member(g)&&resource.data.student==me());
+ allow create,update: if member(g) && request.resource.data.student==me() &&
+ request.resource.data.keys().hasOnly(['assignment','student','count','tasks']) &&
+ id==request.resource.data.assignment+'_'+me() && request.resource.data.tasks is list &&
+ request.resource.data.count is int && request.resource.data.count>=0 &&
+ request.resource.data.count<=get(/databases/$(database)/documents/groups/$(g)/work/$(request.resource.data.assignment)).data.words.size();
+ }
+ }
+ }
+}

@@ -1,0 +1,174 @@
+import { Component, inject, computed, signal } from '@angular/core';
+import { RouterLink, ActivatedRoute } from '@angular/router';
+import { FormsModule } from '@angular/forms';
+import { StudyService } from '../../../core/application/study.service';
+import { lessons, specialLetters, Entry } from '../domain/book';
+import { Scan } from './scan';
+
+@Component({
+  imports: [FormsModule, RouterLink, Scan],
+  template: `
+    <div class="heading">
+      <h1>Словарь</h1>
+      <button class="outline" (click)="adding = !adding">
+        {{ adding ? 'Закрыть' : '+ Слово' }}
+      </button>
+    </div>
+    @if (adding) {
+      <form class="box stack" (submit)="$event.preventDefault(); add()">
+        <label>Калмыцкое слово<input required [(ngModel)]="word" name="word" /></label>
+        <div class="letters">
+          @for (c of letters; track c) {
+            <button type="button" (click)="word += c">{{ c }}</button>
+          }
+        </div>
+        <label>Перевод<input required [(ngModel)]="ru" name="ru" /></label>
+        <label>Транскрипция<input [(ngModel)]="ipa" name="ipa" /></label>
+        <button class="primary">Добавить в обучение</button>
+      </form>
+    }
+    <div class="bar wrap">
+      <select
+        aria-label="Урок"
+        [(ngModel)]="lesson"
+        (ngModelChange)="q.set(''); idx.set(0)"
+        class="grow"
+      >
+        <option value="0">Текстовые карточки</option>
+        <option value="-1">Мои слова</option>
+        @for (s of lessons; track s.id) {
+          <option [value]="s.lesson">Урок {{ s.lesson }} · {{ s.title }}</option>
+        }
+      </select>
+      <a
+        class="primary"
+        routerLink="/train"
+        [queryParams]="{ lesson: +lesson() === -1 ? 'custom' : lesson() === '0' ? '' : lesson() }"
+        >Тренировать</a
+      >
+    </div>
+    @if (scans()) {
+      @if (words()[idx()]; as w) {
+        <div class="box stack">
+          <div class="bar">
+            <b>Фрагмент {{ idx() + 1 }} из {{ words().length }}</b
+            ><button aria-label="Избранное" class="icon" (click)="study.toggle(w.id)">
+              <i [class]="star(w)"></i>
+            </button>
+          </div>
+          <kb-scan [entry]="w" />
+          <div class="bar">
+            <button class="outline" [disabled]="idx() === 0" (click)="idx.set(idx() - 1)">←</button
+            ><a class="link" [routerLink]="['/read', w.page]">Стр. {{ w.page }}</a
+            ><button
+              class="outline"
+              [disabled]="idx() >= words().length - 1"
+              (click)="idx.set(idx() + 1)"
+            >
+              →
+            </button>
+          </div>
+          <small>Оригинал из учебника. Текстовая расшифровка этого урока ещё не проверена.</small>
+        </div>
+      }
+    } @else {
+      <div class="stack">
+        <input
+          type="search"
+          aria-label="Поиск"
+          placeholder="Поиск по слову или переводу"
+          [(ngModel)]="q"
+        />
+        <div class="letters">
+          @for (c of letters; track c) {
+            <button (click)="q.set(q() + c)">{{ c }}</button>
+          }
+          <a class="link" routerLink="/read/254">Словарь в книге ↗</a>
+        </div>
+      </div>
+      <div class="box list">
+        @for (w of words(); track w.id) {
+          <div class="row">
+            <button class="grow left" (click)="open = open === w.id ? '' : w.id">
+              <b class="term">{{ w.word }}</b>
+              <span class="muted">{{ w.ipa ? '[' + w.ipa + ']' : '' }}</span><small>{{
+                w.ru
+              }}</small>
+            </button>
+            @if (study.state().success.has(w.id + ':k')) {
+              <i class="pi pi-check"></i>
+            }
+            <button class="icon" aria-label="Избранное" (click)="study.toggle(w.id)">
+              <i [class]="star(w)"></i>
+            </button>
+          </div>
+          @if (open === w.id) {
+            <div class="stack inset">
+              <span>{{ w.pos }}</span
+              ><a class="link" [routerLink]="['/read', w.page]">Открыть стр. {{ w.page }} →</a>
+              @if (w.crop) {
+                <kb-scan [entry]="w" />
+              }
+              <input placeholder="Моя заметка" [(ngModel)]="memo" /><button
+                class="outline"
+                (click)="
+                  study.addNote({ page: w.page, word: w.word, text: memo, question: false });
+                  memo = '';
+                  open = ''
+                "
+              >
+                Сохранить
+              </button>
+            </div>
+          }
+        } @empty {
+          <p class="inset">Слов не найдено</p>
+        }
+      </div>
+    }
+  `,
+})
+export class Words {
+  study = inject(StudyService);
+  private params = inject(ActivatedRoute).snapshot.queryParams;
+  lessons = lessons;
+  letters = specialLetters;
+  adding = false;
+  word = '';
+  ru = '';
+  ipa = '';
+  open = '';
+  memo = '';
+  q = signal<string>(this.params['q'] ?? '');
+  idx = signal(Number(this.params['row'] ?? 0));
+  lesson = signal<string>(this.params['lesson'] ?? '0');
+  words = computed(() =>
+    this.study
+      .words()
+      .filter((w) => (this.lesson() === '0' ? !!w.word : w.lesson === Math.max(0, +this.lesson())))
+      .filter((w) => (w.word + ' ' + w.ru).toLowerCase().includes(this.q().trim().toLowerCase())),
+  );
+  scans = computed(() => this.words().some((w) => !w.word));
+  star(w: Entry) {
+    return this.study.favorites().includes(w.id) ? 'pi pi-star-fill' : 'pi pi-star';
+  }
+  async add() {
+    if (!this.word.trim() || !this.ru.trim()) return;
+    const id = crypto.randomUUID();
+    const w: Entry = {
+      id,
+      word: this.word.trim(),
+      ru: this.ru.trim(),
+      ipa: this.ipa,
+      pos: '',
+      lesson: 0,
+      page: this.study.page(),
+      number: 0,
+    };
+    await this.study.put('custom:' + id, JSON.stringify(w));
+    this.adding = false;
+    this.lesson.set('-1');
+    this.q.set('');
+    this.word = this.ru = this.ipa = '';
+  }
+}

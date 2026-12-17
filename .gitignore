@@ -56,3 +56,4 @@ docs/.vitepress/dist
 docs/.vitepress/cache
 **/node_modules/
 **/__pycache__/
+/content/pkkya-1/decks.ts

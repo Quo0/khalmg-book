@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 420" fill="none">
+<defs>
+ <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#f8eaca"/><stop offset="1" stop-color="#f3c58f"/></linearGradient>
+ <g id="tulip"><path d="M0 0 Q0 -14 -6 -27 M-1 -5 Q-11 -7 -12 -16 M-2 -2 Q11 -12 9 -20" stroke="#264942" stroke-width="2.7"/><path d="M-6 -23Q-14 -23 -16 -37L-9 -34L-7 -41L-3 -35L2 -38Q2 -24 -6 -23" fill="#dc542e"/><path d="M-16 -37 Q-8 -25 -3 -28L-6 -23Q-14 -24 -16 -37" fill="#ac3821"/></g>
+ <pattern id="band" width="22" height="14" patternUnits="userSpaceOnUse"><path d="M-1 7L5 1L11 7L5 13L-1 7M11 7L17 1L23 7L17 13Z" stroke="#ffdb9a" stroke-width="2"/></pattern>
+</defs>
+<path fill="url(#sky)" d="M0 0h920v420H0z"/>
+<circle cx="726" cy="142" r="95" fill="#ec8b49"/>
+<path d="M536 81Q582 77 592 75Q615 55 638 68Q657 60 678 78L710 81M694 116L758 108Q790 91 817 107Q845 101 874 116" fill="#fff5db" opacity=".9"/>
+<path d="M0 275Q185 257 361 255L492 225L570 221L661 189L711 204L822 160L920 182V420H0Z" fill="#d9a171"/>
+<path d="M0 307L255 290L463 244L535 244L673 221L775 240L920 194V420H0Z" fill="#a5a171"/>
+<path d="M0 312C210 334 360 254 620 266Q708 266 920 221V420H0Z" fill="#cfaa5a"/>
+<path d="M0 332Q210 276 404 289T920 260V420H0Z" fill="#718862"/>
+<path d="M0 347C241 308 495 354 701 301Q836 262 920 286V420H0Z" fill="#e1b45c"/>
+<path d="M0 367Q170 311 424 357C680 402 835 260 920 292V420H0Z" fill="#4a7662"/>
+<path d="M0 364Q201 330 442 374T920 355V420H0Z" fill="#29584f"/>
+<path d="M440 314Q573 278 819 298Q761 333 440 314Z" fill="#86562f" opacity=".5"/>
+<g transform="translate(480 135)">
+<path d="M33 95Q30 146 37 168Q139 194 268 165L266 94" fill="#f3dbac" stroke="#754331" stroke-width="3"/>
+<path d="M176 111V174Q229 177 268 165L266 94" fill="#cfa77e"/>
+<path d="M31 92Q77 39 134 34L183 34Q240 51 272 90Q154 116 31 92Z" fill="#fff5d6" stroke="#965737" stroke-width="3"/>
+<path d="M170 35Q214 63 226 98L272 90Q234 48 183 34Z" fill="#e9c79d"/>
+<path d="M130 32L29 90M165 36L191 102M147 38L99 100M173 38L255 95" stroke="#b1744d" stroke-width="2"/>
+<path d="M116 37L126 24L183 24L196 38Q166 46 116 37Z" fill="#85503d"/>
+<path d="M28 85Q146 106 275 85L274 106Q147 126 26 105Z" fill="#ad432b"/>
+<path d="M30 90Q139 109 271 90L270 101Q149 119 30 101Z" fill="url(#band)"/>
+<path d="M34 123Q149 143 269 122M36 156Q154 178 269 152" stroke="#8d513a" stroke-width="5"/>
+<path d="M52 111L53 170M92 116L92 176M200 116L200 176M245 110L245 169" stroke="#916444" stroke-width="2"/>
+<path d="M109 182V110H172V182Z" fill="#8c3d25"/><path d="M116 182V117H165V182Z" fill="#203f3c"/>
+<path d="M135 179V121L164 117V182Z" fill="#cd5f34" stroke="#f1af64" stroke-width="2"/>
+<path d="M141 126H158V146H141ZM141 153H158V173H141Z" stroke="#ffbe74" stroke-width="2"/>
+<path d="M139 135L150 129L158 135L150 143ZM140 163L150 155L158 163L150 170Z" fill="#8b3828"/>
+<path d="M152 25V-13" stroke="#754331" stroke-width="3"/><path d="M154 -13Q169 -22 199 -9Q180 -11 154 1Z" fill="#b3422b"/>
+</g>
+<path d="M487 113q13 -4 23 5q5 -12 17 -13M539 90q13 -2 17 4q6 -10 14 -11M461 143q8 -1 13 4q3 -7 11 -9" stroke="#513d2b" stroke-width="3" stroke-linecap="round"/>
+<use href="#tulip" transform="translate(0 316) scale(0.45) rotate(-22)"/><use href="#tulip" transform="translate(211 353) scale(0.55) rotate(7)"/><use href="#tulip" transform="translate(422 390) scale(0.65) rotate(-8)"/><use href="#tulip" transform="translate(633 318) scale(0.75) rotate(21)"/><use href="#tulip" transform="translate(844 355) scale(0.8500000000000001) rotate(6)"/><use href="#tulip" transform="translate(145 392) scale(0.95) rotate(-9)"/><use href="#tulip" transform="translate(356 320) scale(0.45) rotate(20)"/><use href="#tulip" transform="translate(567 357) scale(0.55) rotate(5)"/><use href="#tulip" transform="translate(778 394) scale(0.65) rotate(-10)"/><use href="#tulip" transform="translate(79 322) scale(0.75) rotate(19)"/><use href="#tulip" transform="translate(290 359) scale(0.8500000000000001) rotate(4)"/><use href="#tulip" transform="translate(501 396) scale(0.95) rotate(-11)"/><use href="#tulip" transform="translate(712 324) scale(0.45) rotate(18)"/><use href="#tulip" transform="translate(13 361) scale(0.55) rotate(3)"/><use href="#tulip" transform="translate(224 398) scale(0.65) rotate(-12)"/><use href="#tulip" transform="translate(435 326) scale(0.75) rotate(17)"/><use href="#tulip" transform="translate(646 363) scale(0.8500000000000001) rotate(2)"/><use href="#tulip" transform="translate(857 400) scale(0.95) rotate(-13)"/><use href="#tulip" transform="translate(158 328) scale(0.45) rotate(16)"/><use href="#tulip" transform="translate(369 365) scale(0.55) rotate(1)"/><use href="#tulip" transform="translate(580 402) scale(0.65) rotate(-14)"/><use href="#tulip" transform="translate(791 330) scale(0.75) rotate(15)"/><use href="#tulip" transform="translate(92 367) scale(0.8500000000000001) rotate(0)"/><use href="#tulip" transform="translate(303 404) scale(0.95) rotate(-15)"/><use href="#tulip" transform="translate(514 332) scale(0.45) rotate(14)"/><use href="#tulip" transform="translate(725 369) scale(0.55) rotate(-1)"/><use href="#tulip" transform="translate(26 406) scale(0.65) rotate(-16)"/><use href="#tulip" transform="translate(237 334) scale(0.75) rotate(13)"/><use href="#tulip" transform="translate(448 371) scale(0.8500000000000001) rotate(-2)"/><use href="#tulip" transform="translate(659 408) scale(0.95) rotate(-17)"/><use href="#tulip" transform="translate(870 336) scale(0.45) rotate(12)"/><use href="#tulip" transform="translate(171 373) scale(0.55) rotate(-3)"/><use href="#tulip" transform="translate(382 410) scale(0.65) rotate(-18)"/><use href="#tulip" transform="translate(593 338) scale(0.75) rotate(11)"/><use href="#tulip" transform="translate(804 375) scale(0.8500000000000001) rotate(-4)"/><use href="#tulip" transform="translate(105 412) scale(0.95) rotate(-19)"/><use href="#tulip" transform="translate(316 340) scale(0.45) rotate(10)"/><use href="#tulip" transform="translate(527 377) scale(0.55) rotate(-5)"/><use href="#tulip" transform="translate(738 414) scale(0.65) rotate(-20)"/><use href="#tulip" transform="translate(39 342) scale(0.75) rotate(9)"/><use href="#tulip" transform="translate(250 379) scale(0.8500000000000001) rotate(-6)"/><use href="#tulip" transform="translate(461 416) scale(0.95) rotate(-21)"/><use href="#tulip" transform="translate(672 344) scale(0.45) rotate(8)"/><use href="#tulip" transform="translate(883 381) scale(0.55) rotate(-7)"/>
+</svg>

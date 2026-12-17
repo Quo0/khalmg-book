@@ -1,0 +1,16 @@
+rules_version = '2';
+service firebase.storage {
+ match /b/{bucket}/o {
+ function profile(){return firestore.get(/databases/(default)/documents/profiles/$(request.auth.uid)).data;}
+ function group(g){return firestore.get(/databases/(default)/documents/groups/$(g)).data;}
+ match /library/pkkya1.pdf {
+ allow read: if request.auth!=null && (profile().admin==true||profile().teacher==true||profile().enrolled==true);
+ allow write: if profile().admin==true && request.resource.size==17815571 && request.resource.contentType=='application/pdf';
+ }
+ match /groups/{g}/{id}{
+ allow read: if profile().id in group(g).access;
+ allow create: if profile().id==group(g).teacher && request.resource.size<32*1024*1024 &&
+ request.resource.contentType.matches('(audio/.*|image/(jpeg|png|webp)|application/pdf)');
+ }
+ }
+}

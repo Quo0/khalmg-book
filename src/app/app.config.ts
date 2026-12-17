@@ -1,0 +1,58 @@
+import {
+  ApplicationConfig,
+  provideBrowserGlobalErrorListeners,
+  isDevMode,
+  Provider,
+  provideZonelessChangeDetection,
+} from '@angular/core';
+import { provideRouter, withInMemoryScrolling, withRouterConfig } from '@angular/router';
+import { provideServiceWorker } from '@angular/service-worker';
+import { routes } from './app.routes';
+import {
+  ActiveProfile,
+  AuthRepository,
+  FileStorage,
+  GroupsRepository,
+  RemoteReviewsRepository,
+} from './core/domain/cloud';
+import { Journal, StudyScheduler } from './modules/training/domain/study';
+import { BookRepository, DocumentRenderer } from './modules/books/domain/book';
+import { FsrsScheduler } from './modules/training/infrastructure/fsrs';
+import { DexieJournal } from './infrastructure/local';
+import { CachedBookRepository, PdfRenderer } from './modules/books/infrastructure/pdf';
+import { LocalProfile, DisabledCloud } from './infrastructure/standalone';
+export async function appConfig(): Promise<ApplicationConfig> {
+  const response = await fetch('/config.json');
+  if (!response.ok) throw Error('Отсутствует config.json');
+  const config = await response.json();
+  const services: Provider[] = config.firebase
+    ? (await import('./infrastructure/firebase')).firebaseProviders(config)
+    : [
+        { provide: AuthRepository, useClass: LocalProfile },
+        ...[RemoteReviewsRepository, GroupsRepository, FileStorage].map((provide) => ({
+          provide,
+          useClass: DisabledCloud,
+        })),
+      ];
+  return {
+    providers: [
+      provideBrowserGlobalErrorListeners(),
+      provideZonelessChangeDetection(),
+      ActiveProfile,
+      provideRouter(
+        routes,
+        withInMemoryScrolling({ scrollPositionRestoration: 'enabled' }),
+        withRouterConfig({ onSameUrlNavigation: 'reload' }),
+      ),
+      provideServiceWorker('ngsw-worker.js', {
+        enabled: !isDevMode(),
+        registrationStrategy: 'registerImmediately',
+      }),
+      { provide: StudyScheduler, useClass: FsrsScheduler },
+      { provide: Journal, useClass: DexieJournal },
+      { provide: BookRepository, useClass: CachedBookRepository },
+      { provide: DocumentRenderer, useClass: PdfRenderer },
+      ...services,
+    ],
+  };
+}
