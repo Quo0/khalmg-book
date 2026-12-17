@@ -9,70 +9,6 @@
     @if (study.user(); as u) {
       <div class="body">
         <section>
-          <h3>Приложение</h3>
-          <div class="card version" [class.ready]="updates.available()">
-            <div class="bar">
-              <span class="tile mint"><i class="pi pi-cloud-download" aria-hidden="true"></i></span>
-              <div class="grow">
-                <b role="status">
-                  @if (!updates.build) {
-                    Режим разработки
-                  } @else if (!study.online()) {
-                    Вы офлайн
-                  } @else {
-                    @switch (updates.phase()) {
-                      @case ('current') {
-                        Установлена последняя версия
-                      }
-                      @case ('failed') {
-                        Не удалось проверить обновления
-                      }
-                      @case ('checking') {
-                        Проверяем обновления…
-                      }
-                      @case ('downloading') {
-                        Загружаем обновление…
-                      }
-                      @case ('ready') {
-                        Доступна новая версия
-                      }
-                      @case ('unrecoverable') {
-                        Нужен перезапуск
-                      }
-                      @default {
-                        Хальмг book
-                      }
-                    }
-                  }
-                </b>
-                @if (updates.build) {
-                  <small
-                    >Сборка {{ updates.builtAt | date: 'dd.MM.yyyy, HH:mm' }} ·
-                    <code>{{ updates.commit }}</code></small
-                  >
-                }
-              </div>
-            </div>
-            @if (updates.build && study.online()) {
-              @if (updates.available()) {
-                <button class="action" (click)="updates.apply()">
-                  <i class="pi pi-refresh" aria-hidden="true"></i>Обновить приложение
-                </button>
-                <small>Приложение перезапустится. Сохраните открытые черновики.</small>
-              } @else {
-                <button class="outline" [disabled]="updates.busy()" (click)="updates.check()">
-                  <i class="pi pi-refresh" [class.pi-spin]="updates.busy()" aria-hidden="true"></i>
-                  Проверить обновления
-                </button>
-              }
-              <a class="link repair" href="/update.html?ngsw-bypass=1">Очистить кэш и обновить</a>
-            } @else if (!study.online()) {
-              <small>Проверим обновления, когда появится интернет.</small>
-            }
-          </div>
-        </section>
-
-        <section>
           <h3>Аккаунт</h3>
           <div class="card">
             <div class="bar">
@@ -231,6 +167,70 @@
                 (change)="restore($event); file.value = ''"
               />
             </div>
+          </div>
+        </section>
+
+        <section>
+          <h3>Приложение</h3>
+          <div class="card version" [class.ready]="updates.available()">
+            <div class="bar">
+              <span class="tile mint"><i class="pi pi-cloud-download" aria-hidden="true"></i></span>
+              <div class="grow">
+                <b role="status">
+                  @if (!updates.build) {
+                    Режим разработки
+                  } @else if (!study.online()) {
+                    Вы офлайн
+                  } @else {
+                    @switch (updates.phase()) {
+                      @case ('current') {
+                        Установлена последняя версия
+                      }
+                      @case ('failed') {
+                        Не удалось проверить обновления
+                      }
+                      @case ('checking') {
+                        Проверяем обновления…
+                      }
+                      @case ('downloading') {
+                        Загружаем обновление…
+                      }
+                      @case ('ready') {
+                        Доступна новая версия
+                      }
+                      @case ('unrecoverable') {
+                        Нужен перезапуск
+                      }
+                      @default {
+                        Хальмг book
+                      }
+                    }
+                  }
+                </b>
+                @if (updates.build) {
+                  <small
+                    >Сборка {{ updates.builtAt | date: 'dd.MM.yyyy, HH:mm' }} ·
+                    <code>{{ updates.commit }}</code></small
+                  >
+                }
+              </div>
+            </div>
+            @if (updates.build && study.online()) {
+              @if (updates.available()) {
+                <button class="action" (click)="updates.apply()">
+                  <i class="pi pi-refresh" aria-hidden="true"></i>Обновить приложение
+                </button>
+                <small>Приложение перезапустится. Сохраните открытые черновики.</small>
+              } @else {
+                <button class="outline" [disabled]="updates.busy()" (click)="updates.check()">
+                  <i class="pi pi-refresh" [class.pi-spin]="updates.busy()" aria-hidden="true"></i>
+                  Проверить обновления
+                </button>
+              }
+              <a class="link repair" href="/update.html?ngsw-bypass=1">Очистить кэш и обновить</a>
+            } @else if (!study.online()) {
+              <small>Проверим обновления, когда появится интернет.</small>
+            }
           </div>
         </section>
       </div>

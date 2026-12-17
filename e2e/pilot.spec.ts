@@ -180,6 +180,14 @@ test('grammar and the next lesson', async ({ page }) => {
   await page.getByLabel('Поиск').fill('лошадь');
   await expect(page.getByText('мөрн', { exact: true })).toBeVisible();
 });
+test('settings start with account and end with app updates', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Настройки' }).click();
+  const sections = page.getByRole('dialog').getByRole('heading', { level: 3 });
+  await expect(sections.first()).toHaveText('Аккаунт');
+  await expect(sections.first()).toBeInViewport();
+  await expect(sections.last()).toHaveText('Приложение');
+});
 test('book download and local theme survive reload', async ({ page }) => {
   test.skip(!book, 'Подготовьте учебник командой npm run book');
   await page.goto('/downloads');
