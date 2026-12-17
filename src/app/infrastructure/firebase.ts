@@ -8,7 +8,7 @@ import {
   connectAuthEmulator,
   signInWithEmailAndPassword,
   signOut,
-  createUserWithEmailAndPassword,
+  getIdTokenResult,
 } from 'firebase/auth';
 import {
   getFirestore,
@@ -29,6 +29,13 @@ import { connectFunctionsEmulator, getFunctions, httpsCallable } from 'firebase/
 import { region } from '../../../functions/region.json';
 import {
   AuthRepository,
+  AdministrationRepository,
+  InvitationsRepository,
+  ProgressRepository,
+  Directory,
+  Invitation,
+  InviteRequest,
+  ManagementAction,
   FileStorage,
   GroupsRepository,
   RemoteReviewsRepository,
@@ -75,25 +82,36 @@ export function firebaseProviders(config: {
       });
       const key = 'profile:' + u.uid;
       const cached = localStorage.getItem(key);
-      if (cached && !navigator.onLine) return JSON.parse(cached) as Profile;
+      const offline = () => (cached ? (JSON.parse(cached) as Profile) : null);
+      if (!navigator.onLine) return offline();
       try {
         const snap = await getDocFromServer(doc(db, 'profiles', u.uid));
-        const p = snap.exists()
-          ? (snap.data() as Profile)
-          : await call<Profile>('registerProfile', {});
+        const p = snap.data() as (Profile & { sessionCutoff?: number }) | undefined;
+        if (!p || !p.status || p.status === 'pending') {
+          localStorage.removeItem(key);
+          return null;
+        }
+        const claims = (await getIdTokenResult(u)).claims;
+        if (p.status !== 'active' || Number(claims.auth_time) <= (p.sessionCutoff || 0)) {
+          localStorage.removeItem(key);
+          localStorage.removeItem('class:' + p.id);
+          await signOut(auth);
+          return null;
+        }
+        if (!claims['email_verified']) return null;
         localStorage.setItem(key, JSON.stringify(p));
         return p;
       } catch (e) {
-        if (cached) return JSON.parse(cached) as Profile;
+        if ((e as { code: string }).code === 'unavailable') return offline();
+        localStorage.removeItem(key);
         throw e;
       }
     }
-    async login(email: string, password: string, register = false) {
-      await (register ? createUserWithEmailAndPassword : signInWithEmailAndPassword)(
-        auth,
-        email,
-        password,
-      );
+    signedIn() {
+      return !!auth.currentUser;
+    }
+    async login(email: string, password: string) {
+      await signInWithEmailAndPassword(auth, email, password);
     }
     async verifyEmail() {
       const user = auth.currentUser;
@@ -106,10 +124,58 @@ export function firebaseProviders(config: {
       await sendPasswordResetEmail(auth, email);
     }
     async logout() {
+      if (auth.currentUser) {
+        const key = 'profile:' + auth.currentUser.uid;
+        const cached = localStorage.getItem(key);
+        localStorage.removeItem(key);
+        if (cached) {
+          try {
+            localStorage.removeItem('class:' + JSON.parse(cached).id);
+          } catch {
+            /* Ignore invalid cache. */
+          }
+        }
+      }
       await signOut(auth);
     }
-    async createMember(email: string, name: string, teacher: boolean, group: string) {
-      await call('addMember', { email, name, teacher, group });
+  }
+  class FirebaseInvitations implements InvitationsRepository {
+    create(d: InviteRequest) {
+      return call<string>('invite', { ...d, action: 'create' });
+    }
+    list() {
+      return call<Invitation[]>('invite', { action: 'list' });
+    }
+    revoke(id: string) {
+      return call<void>('invite', { action: 'revoke', id });
+    }
+    async accept(token: string) {
+      await this.join(token, false);
+    }
+    preview(token: string) {
+      return this.join(token, true);
+    }
+    private async join(token: string, preview: boolean) {
+      const u = auth.currentUser;
+      if (!u) throw Error('Сначала войдите в аккаунт');
+      await u.reload();
+      if (!u.emailVerified)
+        throw Error('Подтвердите почту по ссылке из письма и повторите попытку.');
+      await u.getIdToken(true);
+      return call<Pick<Invitation, 'title' | 'role' | 'invitedBy'>>('join', { token, preview });
+    }
+  }
+  class FirebaseAdmin implements AdministrationRepository {
+    list() {
+      return call<Directory>('addMember', { action: 'list' });
+    }
+    change(d: ManagementAction) {
+      return call<void>('addMember', d);
+    }
+  }
+  class FirebaseProgress implements ProgressRepository {
+    report(group: string, data: Summary) {
+      return call<void>('report', { group, ...data });
     }
   }
   class FirebaseReviews implements RemoteReviewsRepository {
@@ -156,7 +222,9 @@ export function firebaseProviders(config: {
     async load(u: Profile) {
       const result = emptyClass();
       const groups = await getDocsFromServer(
-        query(collection(db, 'groups'), where('access', 'array-contains', u.id)),
+        u.admin
+          ? collection(db, 'groups')
+          : query(collection(db, 'groups'), where('access', 'array-contains', u.id)),
       );
       for (const group of groups.docs) {
         const g = group.data() as Group;
@@ -170,7 +238,7 @@ export function firebaseProviders(config: {
         result.work.push(...(await read<Assignment>('work')));
         result.materials.push(...(await read<Material>('materials')));
         result.scores.push(
-          ...(await read<Summary>('scores', g.teacher !== u.id)).map((score) => ({
+          ...(await read<Summary>('scores', !u.admin && g.teacher !== u.id)).map((score) => ({
             ...score,
             group: g.id,
           })),
@@ -181,17 +249,8 @@ export function firebaseProviders(config: {
     async create(title: string) {
       await call('createGroup', { title });
     }
-    invite(group: string) {
-      return call<string>('invite', { group });
-    }
-    async join(token: string) {
-      await call('join', { token });
-    }
     async publish(work: Assignment) {
       await setDoc(doc(db, 'groups', work.group, 'work', work.id), work);
-    }
-    async report(g: string, data: Summary) {
-      await setDoc(doc(db, 'groups', g, 'scores', data.assignment + '_' + data.student), data);
     }
     async attach(m: Material, file?: File) {
       if (file) await files.put(m.path, file);
@@ -199,6 +258,9 @@ export function firebaseProviders(config: {
     }
   }
   return [
+    { provide: InvitationsRepository, useClass: FirebaseInvitations },
+    { provide: AdministrationRepository, useClass: FirebaseAdmin },
+    { provide: ProgressRepository, useClass: FirebaseProgress },
     { provide: AuthRepository, useClass: FirebaseAuthRepository },
     { provide: FileStorage, useClass: FirebaseFiles },
     { provide: RemoteReviewsRepository, useClass: FirebaseReviews },

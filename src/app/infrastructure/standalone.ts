@@ -15,8 +15,8 @@ export class LocalProfile implements AuthRepository {
   async login() {
     throw Error('Для этой сборки выбран локальный режим');
   }
-  async createMember() {
-    throw Error('Подключите Firebase');
+  signedIn() {
+    return true;
   }
 }
 export class DisabledCloud implements RemoteReviewsRepository, GroupsRepository, FileStorage {
@@ -35,16 +35,7 @@ export class DisabledCloud implements RemoteReviewsRepository, GroupsRepository,
   async load(): Promise<never> {
     return this.unavailable();
   }
-  async invite(): Promise<never> {
-    return this.unavailable();
-  }
-  async join(): Promise<never> {
-    return this.unavailable();
-  }
   async create(): Promise<never> {
-    return this.unavailable();
-  }
-  async report(): Promise<never> {
     return this.unavailable();
   }
   async publish(): Promise<never> {
