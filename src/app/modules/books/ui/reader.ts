@@ -13,7 +13,23 @@ import { StudyService } from '../../../core/application/study.service';
 import { DocumentRenderer, sectionAt } from '../domain/book';
 @Component({
   imports: [RouterLink, NoteEditor],
-  styles: ['kb-note-editor {max-height: 65%; overflow: auto; flex: none;}'],
+  styles: [
+    `
+      .reader:has(kb-note-editor):not(.focus) {
+        height: auto;
+        min-height: calc(100dvh - 177px);
+      }
+      .reader:has(kb-note-editor) .paper {
+        min-height: 160px;
+      }
+      .reader.focus {
+        overflow-y: auto;
+      }
+      kb-note-editor {
+        flex: none;
+      }
+    `,
+  ],
   template: ` <div class="reader" [class.focus]="focus()">
     <header class="bar">
       <a

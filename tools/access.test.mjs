@@ -274,6 +274,14 @@ try {
     id: randomUUID(),
     target: { ...fromAdmin.target, visibility: 'group' },
   });
+  await ask(a, {
+    ...fromAdmin,
+    owner: a.id,
+    id: randomUUID(),
+    thread: continued,
+    text: 'Первый ответ',
+    target: { ...fromAdmin.target, visibility: 'group' },
+  });
   await denied(open(b, archive));
   await adminAction(owner, { action: 'transfer', group, id: b.id });
   await denied(open(a, archive));
@@ -289,6 +297,12 @@ try {
     target: moved.target,
     text: 'Продолжим',
   });
+  const history = (await open(owner, continued)).messages;
+  assert.deepEqual(
+    history.slice(1).map((m) => m.teacherEpoch),
+    [0, 1],
+  );
+  assert.equal(history[0].teacherName, undefined);
   await denied(ask(owner, { ...fromAdmin, id: randomUUID() }));
   await adminAction(owner, { action: 'transfer', group, id: a.id });
   await denied(open(a, archive));

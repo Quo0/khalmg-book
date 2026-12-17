@@ -45,6 +45,8 @@ export interface QuestionThread {
 
 export interface QuestionMessage {
   role: QuestionRole;
+  teacherName?: string;
+  teacherEpoch?: number;
   text: string;
   at: number;
   seq: number;

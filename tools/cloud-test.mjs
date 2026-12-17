@@ -1,4 +1,5 @@
 import { checkMaterials } from './check-materials.mjs';
+import { checkQuestions } from './check-questions.mjs';
 import { createRequire } from 'node:module';
 import { chromium, expect } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
@@ -268,6 +269,7 @@ try {
   const pc = await browser(student);
   await pc.getByLabel('Группа', { exact: true }).selectOption({ label: 'Группа A' });
   await pc.getByText('Вспомнили 1 из 1').waitFor();
+  await checkQuestions(t, s, pc, url);
   // Grade the very same card independently offline. The server must retain both IDs.
   const devices = [s, pc];
   for (const p of devices) {

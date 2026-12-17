@@ -146,7 +146,13 @@ module.exports = ({ db, transaction, requireAccess, field, key, byId, hash }) =>
         readEpoch: epoch(g),
         ...update,
       });
-    tx.create(ref.collection('messages').doc(), { seq, role, text, at });
+    tx.create(ref.collection('messages').doc(), {
+      seq,
+      role,
+      text,
+      at,
+      ...(role === 'teacher' && { teacherName: p.name, teacherEpoch: epoch(g) }),
+    });
     tx.create(receipt, { fingerprint, thread: ref.id });
     return ref.id;
   }

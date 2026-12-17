@@ -44,16 +44,14 @@
       }
     </div>
     @for (m of discussion.messages; track m.seq) {
-      <div
-        class="bubble"
-        [class.mine]="q.role === m.role || (q.role === 'archive' && m.role === 'student')"
-      >
+      @let mine = isMine(q, m);
+      <div class="bubble" [class.mine]="mine">
         <small
           >{{
-            q.role === m.role || (q.role === 'archive' && m.role === 'student')
+            mine
               ? 'Вы'
               : m.role === 'teacher'
-                ? 'Преподаватель'
+                ? m.teacherName || 'Преподаватель'
                 : q.studentName || 'Ученик'
           }}
           · {{ m.at | date: 'dd.MM.yyyy HH:mm' }}</small

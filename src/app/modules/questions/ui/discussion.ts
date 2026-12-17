@@ -4,7 +4,7 @@ import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { QuestionsService } from '../../../core/application/questions.service';
 import { StudyService } from '../../../core/application/study.service';
-import type { QuestionThread } from '../../../core/domain/questions';
+import type { QuestionMessage, QuestionThread } from '../../../core/domain/questions';
 import { sectionAt } from '../../books/domain/book';
 
 @Component({
@@ -27,6 +27,10 @@ export class QuestionDiscussion implements OnDestroy {
   ngOnDestroy() {
     this.subscription.unsubscribe();
     this.questions.select('');
+  }
+  isMine(q: QuestionThread, m: QuestionMessage) {
+    if (m.role === 'student') return q.role === 'student' || q.role === 'archive';
+    return q.role === 'teacher' && q.target?.teacherEpoch === m.teacherEpoch;
   }
   async reply(q: QuestionThread) {
     if (!q.target || this.sending() || !this.text.trim()) return;

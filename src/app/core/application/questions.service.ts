@@ -95,15 +95,8 @@ export class QuestionsService {
     await this.outbox.add(item);
     if (this.study.user()?.id !== owner) return;
     this.queue.update((items) => [...items, item]);
-    this.study.flash('В очереди · отправим при подключении');
-    void this.refresh().then(() => {
-      if (this.study.user()?.id !== owner || !navigator.onLine) return;
-      const pending = this.queue().find((row) => row.id === item.id);
-      if (pending?.stopped)
-        this.study.flash('Отправка остановлена. Проверьте адресата в разделе «Вопросы»');
-      else if (!pending)
-        this.study.flash(data.thread ? 'Сообщение отправлено' : 'Вопрос отправлен');
-    });
+    this.study.flash(navigator.onLine ? 'Отправляем…' : 'В очереди · отправим при подключении');
+    void this.refresh();
   }
 
   async discard(item: QueuedQuestion) {
@@ -148,12 +141,27 @@ export class QuestionsService {
       if (!valid()) return;
       this.queue.set(queued);
       if (!navigator.onLine) return;
-      if (queued.some((row) => !row.stopped)) {
+      const sending = queued.filter((row) => !row.stopped);
+      if (sending.length) {
         try {
           await deliverQuestions(profile.id, this.outbox, this.remote, valid);
         } finally {
           const left = await this.outbox.list(profile.id);
-          if (valid()) this.queue.set(left);
+          if (valid()) {
+            this.queue.set(left);
+            const remaining = left.filter((row) => sending.some((item) => item.id === row.id));
+            if (remaining.some((row) => row.stopped))
+              this.study.flash('Отправка остановлена. Проверьте адресата в разделе «Вопросы»');
+            else if (remaining.length) this.study.flash('В очереди · отправим при подключении');
+            else
+              this.study.flash(
+                sending.length > 1
+                  ? 'Сообщения отправлены'
+                  : sending[0].thread
+                    ? 'Сообщение отправлено'
+                    : 'Вопрос отправлен',
+              );
+          }
         }
       }
       if (!valid()) return;

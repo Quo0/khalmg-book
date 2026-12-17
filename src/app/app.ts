@@ -11,6 +11,7 @@ import { AudioPanel } from './modules/materials/ui/audio';
   host: { '(window:hashchange)': 'openInvitation()' },
   imports: [RouterOutlet, RouterLink, RouterLinkActive, AudioPanel, Access, Settings],
   templateUrl: './app.html',
+  styleUrl: './app.scss',
 })
 export class App {
   study = inject(StudyService);
