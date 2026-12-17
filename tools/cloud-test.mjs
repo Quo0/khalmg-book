@@ -36,7 +36,7 @@ async function account(teacher, admin = false, verified = true) {
   });
   return { id, email, uid: u.uid };
 }
-async function browser(user, link = '') {
+async function browser(user, link = '', existing = false) {
   const client = await context.newContext({ serviceWorkers: 'block' });
   await client.route('**/*', (r) =>
     new URL(r.request().url()).hostname === '127.0.0.1' ? r.continue() : r.abort(),
@@ -49,10 +49,34 @@ async function browser(user, link = '') {
   });
   await client.route('**/config.json', (r) => r.fulfill({ json: cfg }));
   await p.goto(link || url + '/group');
-  await p.locator('input[name=email]').fill(user.email);
+  const email = p.locator('input[name=email]');
   if (link) {
-    await p.getByRole('button', { name: 'Установить или сбросить пароль' }).click();
-    await p.getByText('Если для адреса есть аккаунт', { exact: false }).waitFor();
+    await p.setViewportSize({ width: 390, height: 844 });
+    await email.waitFor();
+    await expect(p.locator('input')).toHaveCount(1);
+    expect(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    if (existing) await p.getByText('У меня уже есть пароль').click();
+  }
+  if (link && !existing) {
+    const send = p.getByRole('button', { name: 'Получить письмо', exact: true });
+    await email.fill('incorrect@example.test');
+    await send.click();
+    await expect(p.getByRole('alert')).toContainText('Проверьте', { timeout: 15000 });
+    await email.fill(user.email);
+    await p.route(
+      '**/accounts:sendOobCode*',
+      (r) =>
+        r.fulfill({
+          status: 504,
+          body: 'Gateway Timeout',
+          headers: { 'Access-Control-Allow-Origin': '*' },
+        }),
+      { times: 1 },
+    );
+    await send.click();
+    await expect(p.getByRole('alert')).toContainText('Сервис не ответил');
+    await send.click();
+    await p.getByRole('heading', { name: 'Проверьте почту' }).waitFor();
     const host = 'http://127.0.0.1:9099';
     const inbox = await (
       await fetch(host + '/emulator/v1/projects/' + projectId + '/oobCodes')
@@ -61,22 +85,28 @@ async function browser(user, link = '') {
       (m) => m.email === user.email && m.requestType === 'PASSWORD_RESET',
     );
     expect(message).toBeTruthy();
-    const result = await fetch(
-      host + '/identitytoolkit.googleapis.com/v1/accounts:resetPassword?key=demo',
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ newPassword: password, oobCode: message.oobCode }),
-      },
-    );
-    expect(result.ok).toBe(true);
+    const action = new URL(message.oobLink);
+    expect(action.searchParams.get('continueUrl')).toMatch(/\/group\?setup=[a-f0-9]{64}$/);
+    expect(action.href.includes(link.split('=')[1])).toBe(false);
+    // Follow the Firebase email in a separate tab through our deployed action handler.
+    const handler = url + '/account/action.html' + action.search;
+    await p.goto(handler.replace(message.oobCode, 'expired'));
+    await expect(p.getByRole('alert')).toContainText('устарела');
+    const mail = await client.newPage();
+    await mail.setViewportSize({ width: 390, height: 844 });
+    await mail.goto(handler);
+    await mail.getByRole('heading', { name: 'Придумайте пароль' }).waitFor({ timeout: 15000 });
+    expect(mail.url().includes(message.oobCode)).toBe(false);
+    await expect(mail.locator('input')).toHaveCount(1);
+    await mail.locator('[autocomplete=new-password]').fill(password);
+    await mail.getByText('Установить пароль и войти').click();
+    await mail.getByRole('heading', { name: 'Моя группа' }).waitFor({ timeout: 18000 });
+    await p.close();
+    return mail;
   }
+  await email.fill(user.email);
   await p.locator('input[name=pass]').fill(password);
-  await p.getByText('Продолжить', { exact: true }).click();
-  if (link) {
-    await p.getByText('Проверить приглашение', { exact: true }).click();
-    await p.getByText('Принять приглашение', { exact: true }).click();
-  }
+  await p.getByText(link ? 'Войти и принять приглашение' : 'Продолжить', { exact: true }).click();
   await p.getByRole('heading', { name: 'Моя группа' }).waitFor();
   return p;
 }
@@ -315,6 +345,21 @@ try {
 
     otherTabLoggedOut: true,
   });
+  const existing = await account(false);
+  await admin.goto(url + '/admin');
+  await admin.getByRole('button', { name: 'Пригласить преподавателя' }).click();
+  const anotherLink = await send(admin, 'Имя', existing.email);
+  // A different session must not consume the link. Switching accounts keeps it.
+  const wrongAccount = await admin.context().newPage();
+  await wrongAccount.goto(anotherLink);
+  await expect(wrongAccount.getByRole('alert')).toContainText('Проверьте');
+  await wrongAccount.getByText('Сменить аккаунт').click();
+  await expect(wrongAccount.getByText('Получить письмо', { exact: true })).toBeVisible();
+  expect(wrongAccount.url() === anotherLink).toBe(true);
+  await wrongAccount.close();
+  const another = await browser(existing, anotherLink, true);
+  expect((await db.doc('profiles/' + existing.uid).get()).get('teacher')).toBe(true);
+  await another.close();
   console.log('Two offline devices converged on three reviews');
   console.log('Teacher → invitation → student → assignment → review → summary → second device OK');
 } finally {

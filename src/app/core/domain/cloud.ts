@@ -86,6 +86,9 @@ export type ManagementAction =
 export abstract class InvitationsRepository {
   abstract create(d: InviteRequest): Promise<string>;
   abstract list(): Promise<Invitation[]>;
+  abstract sendSetup(token: string, email: string): Promise<void>;
+  abstract setupEmail(code: string, token: string): Promise<string>;
+  abstract setPassword(code: string, password: string): Promise<void>;
   abstract accept(token: string): Promise<string>;
   abstract preview(token: string): Promise<Pick<Invitation, 'title' | 'role' | 'invitedBy'>>;
   abstract revoke(id: string): Promise<void>;

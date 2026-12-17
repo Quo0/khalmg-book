@@ -139,7 +139,13 @@ export class StudyService {
         this.user.set(null);
         this.classroom.set(emptyClass());
         this.state.set(project([], this.scheduler));
-        location.replace('/');
+        // Keep a pending invitation when switching accounts.
+        if (
+          location.pathname === '/group' &&
+          /(?:^|[#?&])(invite|setup)=/.test(location.hash + location.search)
+        )
+          location.reload();
+        else location.replace('/');
       });
       this.user.set(user);
       if (user) {

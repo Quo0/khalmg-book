@@ -2,6 +2,8 @@ import { Provider } from '@angular/core';
 import { initializeApp, FirebaseOptions } from 'firebase/app';
 import {
   sendPasswordResetEmail,
+  verifyPasswordResetCode,
+  confirmPasswordReset,
   sendEmailVerification,
   onAuthStateChanged,
   getAuth,
@@ -140,6 +142,22 @@ export function firebaseProviders(config: {
     }
   }
   class FirebaseInvitations implements InvitationsRepository {
+    async sendSetup(token: string, email: string) {
+      const setup = await call<string>('join', { action: 'prepare', token, email });
+      if (!/^[a-f0-9]{64}$/.test(setup)) throw Error('Ссылка недействительна');
+      const target = new URL('/group', location.origin);
+      target.searchParams.set('setup', setup);
+      auth.languageCode = 'ru';
+      await sendPasswordResetEmail(auth, email, { url: target.href });
+    }
+    async setupEmail(code: string, token: string) {
+      const email = await verifyPasswordResetCode(auth, code);
+      await call('join', { action: 'prepare', token, email });
+      return email;
+    }
+    setPassword(code: string, password: string) {
+      return confirmPasswordReset(auth, code, password);
+    }
     create(d: InviteRequest) {
       return call<string>('invite', { ...d, action: 'create' });
     }

@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Вход · Хальмг book</title>
+  </head>
+  <body>
+    <p>Открываем Хальмг book…</p>
+    <script>
+      // Firebase uses one action handler for every email template.
+      // Forward only our invitation reset to the app, never navigate to user-supplied URLs.
+      const params = new URLSearchParams(location.search);
+      const code = params.get('oobCode');
+      let setup = null;
+      try {
+        const next = new URL(params.get('continueUrl'));
+        const domain = location.hostname.replace(/\.web\.app$/, '.firebaseapp.com');
+        if (
+          (next.origin === location.origin ||
+            (next.protocol === 'https:' && next.host === domain)) &&
+          next.pathname === '/group'
+        )
+          setup = next.searchParams.get('setup');
+      } catch {
+        /* No invitation in this email. */
+      }
+      if (params.get('mode') === 'resetPassword' && code && /^[a-f0-9]{64}$/.test(setup || '')) {
+        const fragment = new URLSearchParams({ setup, code });
+        location.replace('/group?ngsw-bypass=1#' + fragment);
+      } else {
+        location.replace('/__/auth/action' + location.search);
+      }
+    </script>
+  </body>
+</html>

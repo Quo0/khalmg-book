@@ -1,9 +1,9 @@
 <header class="top">
   <div class="topinner">
-    <a routerLink="/" class="brand"
+    <a routerLink="/" (click)="token = ''" class="brand"
       ><img src="icon.svg" width="38" height="38" alt="" />Хальмг <em>book</em></a
     >
-    @if (study.user()) {
+    @if (study.user() && (!token || study.user()?.local)) {
       <nav>
         @for (n of nav; track n[0]) {
           <a
@@ -34,56 +34,12 @@
 <main>
   @if (!study.ready()) {
     <p role="status">Открываем Хальмг book…</p>
-  } @else if (!study.user()?.local && (token || !study.user()) && study.auth.signedIn()) {
-    <section class="compact box stack">
-      <h1>Приглашение</h1>
-      @if (preview(); as info) {
-        <h2>{{ info.role === 'teacher' ? 'Стать преподавателем' : info.title }}</h2>
-        <p>Приглашает {{ info.invitedBy.name }} · {{ info.invitedBy.role }}</p>
-        <button class="primary" (click)="accept()">Принять приглашение</button>
-      } @else if (token) {
-        <p>
-          Проверьте приглашение для своего аккаунта. Подтвердите адрес, если ещё не сделали этого.
-        </p>
-        <button class="primary" (click)="review()">Проверить приглашение</button>
-      } @else {
-        <p>Откройте персональную ссылку от преподавателя или администратора.</p>
-      }
-      <button class="outline" (click)="verifyEmail()">Подтвердить почту</button>
-      @if (study.user()) {
-        <a href="/">Отмена</a>
-      }
-      <button class="link" (click)="logout()">Сменить аккаунт</button>
-    </section>
+  } @else if (token && !study.user()?.local) {
+    <kb-access [token]="token" />
   } @else if (study.user()) {
     <router-outlet /><kb-audio />
   } @else {
-    <form class="box compact stack" (submit)="$event.preventDefault(); login()">
-      <h1>{{ token ? 'Приглашение' : 'Войти' }}</h1>
-      @if (token) {
-        <p>
-          Впервые здесь? Введите приглашённый адрес и нажмите «Установить или сбросить пароль».
-          После установки пароля вернитесь к этой ссылке и войдите.
-        </p>
-      } @else {
-        <p>
-          Регистрация только по приглашению. Откройте ссылку от преподавателя или администратора.
-        </p>
-      }
-      <label
-        >Почта<input type="email" name="email" autocomplete="email" required [(ngModel)]="email"
-      /></label>
-      <label
-        >Пароль<input type="password" name="pass" required minlength="6" [(ngModel)]="pass"
-      /></label>
-      <button class="primary" [disabled]="working">Продолжить</button>
-      <button type="button" class="link" (click)="reset()">Установить или сбросить пароль</button>
-      @if (sent()) {
-        <p role="status">
-          Если для адреса есть аккаунт, придёт письмо со ссылкой. Проверьте также папку «Спам».
-        </p>
-      }
-    </form>
+    <kb-access token="" />
   }
 </main>
 @if (settings && study.user()) {

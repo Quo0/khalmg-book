@@ -1,0 +1,146 @@
+<section class="compact box stack" [attr.aria-busy]="working()">
+  @switch (step()) {
+    @case ('email') {
+      <h1>Приглашение</h1>
+      <p>Введите почту, на которую вас пригласили. Мы пришлём ссылку для установки пароля.</p>
+      <form class="stack" ngNativeValidate (ngSubmit)="requestEmail()">
+        <label
+          >Почта<input
+            type="email"
+            name="email"
+            autocomplete="email"
+            required
+            [(ngModel)]="email"
+            [readOnly]="working()"
+        /></label>
+        <button class="primary" [disabled]="working()">
+          {{ working() ? 'Отправляем…' : 'Получить письмо' }}
+        </button>
+      </form>
+      <button class="link" [disabled]="working()" (click)="show('login')">
+        У меня уже есть пароль
+      </button>
+    }
+    @case ('sent') {
+      <p class="eyebrow"><i class="pi pi-envelope" aria-hidden="true"></i>Хальмг book</p>
+      <h1>Проверьте почту</h1>
+      @if (token()) {
+        <p>
+          Мы отправили письмо на <strong>{{ email }}</strong>. Откройте ссылку и придумайте пароль.
+          После этого вы сразу войдёте в приложение.
+        </p>
+      } @else {
+        <p>
+          Если для адреса <strong>{{ email }}</strong> есть аккаунт, придёт письмо со ссылкой для
+          смены пароля.
+        </p>
+      }
+      <small>Письма нет? Проверьте папку «Спам».</small>
+      <button class="outline" [disabled]="working()" (click)="requestEmail()">
+        {{ working() ? 'Отправляем…' : 'Отправить ещё раз' }}
+      </button>
+      @if (token()) {
+        <button class="link" [disabled]="working()" (click)="show('email')">Изменить почту</button>
+      }
+      <button class="link" [disabled]="working()" (click)="show('login')">Войти с паролем</button>
+    }
+    @case ('password') {
+      <h1>Придумайте пароль</h1>
+      <p>
+        Вы примете приглашение для <strong>{{ email }}</strong>.
+      </p>
+      <form class="stack" ngNativeValidate (ngSubmit)="enter()">
+        <label
+          >Новый пароль<input
+            type="password"
+            name="pass"
+            autocomplete="new-password"
+            required
+            minlength="8"
+            [(ngModel)]="pass"
+            [readOnly]="working()"
+            aria-describedby="hint"
+        /></label>
+        <small id="hint">Не менее 8 символов</small>
+        <button class="primary" [disabled]="working()">
+          {{ working() ? 'Входим…' : 'Установить пароль и войти' }}
+        </button>
+      </form>
+    }
+    @case ('login') {
+      <h1>Войти</h1>
+      @if (!token()) {
+        <p>
+          Регистрация только по приглашению. Откройте ссылку от преподавателя или администратора.
+        </p>
+      }
+      <form class="stack" ngNativeValidate (ngSubmit)="enter()">
+        <label
+          >Почта<input
+            type="email"
+            name="email"
+            autocomplete="username"
+            required
+            [(ngModel)]="email"
+            [readOnly]="working()"
+        /></label>
+        <label
+          >Пароль<input
+            type="password"
+            name="pass"
+            autocomplete="current-password"
+            required
+            minlength="6"
+            [(ngModel)]="pass"
+            [readOnly]="working()"
+        /></label>
+        <button class="primary" [disabled]="working()">
+          {{ working() ? 'Входим…' : token() ? 'Войти и принять приглашение' : 'Продолжить' }}
+        </button>
+      </form>
+      @if (token()) {
+        <button class="link" [disabled]="working()" (click)="show('email')">
+          Получить письмо для установки пароля
+        </button>
+      } @else {
+        <button class="link" [disabled]="working()" (click)="requestEmail()">Забыли пароль?</button>
+      }
+    }
+    @case ('invalid') {
+      <h1>Приглашение</h1>
+      @if (working()) {
+        <p role="status">Проверяем ссылку…</p>
+      } @else {
+        <button class="primary" (click)="show('email')">Запросить новое письмо</button>
+        <button class="link" (click)="show('login')">Войти с паролем</button>
+      }
+    }
+    @case ('review') {
+      <h1>Приглашение</h1>
+      @if (preview(); as info) {
+        <h2>{{ info.role === 'teacher' ? 'Стать преподавателем' : info.title }}</h2>
+        <p>Приглашает {{ info.invitedBy.name }} · {{ info.invitedBy.role }}</p>
+        <button class="primary" [disabled]="working()" (click)="accept()">
+          Принять приглашение
+        </button>
+      } @else if (token()) {
+        <button class="primary" [disabled]="working()" (click)="review()">
+          {{ working() ? 'Проверяем приглашение…' : 'Проверить приглашение' }}
+        </button>
+      } @else {
+        <p>Откройте персональную ссылку от преподавателя или администратора.</p>
+      }
+      @if (!preview() && !working()) {
+        <button class="outline" (click)="verify()">Подтвердить почту</button>
+      }
+      <button class="link" [disabled]="working()" (click)="switchAccount()">Сменить аккаунт</button>
+      <a href="/">Отмена</a>
+    }
+  }
+  @if (error()) {
+    <p role="alert">{{ error() }}</p>
+  }
+  @if (notice()) {
+    <p role="status">{{ notice() }}</p>
+  }
+</section>

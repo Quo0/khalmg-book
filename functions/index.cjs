@@ -131,7 +131,7 @@ exports.invite = onCall(async (req) => {
         const source = p.admin ? invites : invites.where('invitedBy.id', '==', p.id);
         const snapshots = await tx.get(source);
         return snapshots.docs.flatMap((doc) => {
-          const { uid, issuerUid, ...inv } = doc.data();
+          const { uid, issuerUid, setupHash, ...inv } = doc.data();
           return uid && issuerUid
             ? [
                 {
@@ -193,23 +193,53 @@ exports.invite = onCall(async (req) => {
   });
   return token;
 });
+// Preparing the password email grants no membership or privilege. The emailed
+// reference cannot be used to recover the original chat link or another address.
+async function findInvitation(tx, token) {
+  if (!token.startsWith('setup.')) return tx.get(invites.doc(hash(token)));
+  const setup = token.slice(6);
+  requireAccess(/^[a-f0-9]{64}$/.test(setup));
+  const result = await tx.get(invites.where('setupHash', '==', hash(setup)).limit(2));
+  requireAccess(result.size === 1);
+  return result.docs[0];
+}
 exports.join = onCall(async (req) => {
-  const ref = signed(req),
-    token = field(req.data?.token);
-  const user = await auth.getUser(req.auth.uid);
-  requireAccess(!user.disabled && user.emailVerified && user.email === req.auth.token.email);
-  return db.runTransaction(async (tx) => {
-    const snap = await tx.get(invites.doc(hash(token))),
-      inv = snap.data();
+  const starting = req.data?.action === 'prepare';
+  const ref = starting ? null : signed(req);
+  const token = field(req.data?.token);
+  const email = starting ? field(req.data.email, 254).toLowerCase() : null;
+  if (starting) {
     requireAccess(
-      validInvite(inv) && inv.uid === user.uid && inv.email === user.email.toLowerCase(),
+      /^(?:[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}|setup\.[0-9a-f]{64})$/.test(token),
     );
+  }
+  const user = starting ? null : await auth.getUser(ref.id);
+  if (!starting)
+    requireAccess(!user.disabled && user.emailVerified && user.email === req.auth.token.email);
+  return db.runTransaction(async (tx) => {
+    const snap = await findInvitation(tx, token),
+      inv = snap.data();
+    requireAccess(validInvite(inv) && inv.uid && inv.issuerUid);
+    if (starting) requireAccess(inv.email === email);
+    else requireAccess(inv.uid === user.uid && inv.email === user.email.toLowerCase());
     const issuer = (await tx.get(profiles.doc(inv.issuerUid))).data();
     requireAccess(
       issuer?.status === 'active' &&
         issuer.id === inv.invitedBy.id &&
         (!issuer.inviteCutoff || inv.createdAt > issuer.inviteCutoff),
     );
+    if (starting) {
+      await invitationScope(tx, issuer, inv);
+      const target = (await tx.get(profiles.doc(inv.uid))).data();
+      requireAccess(
+        target?.status !== 'blocked' &&
+          (!target?.inviteCutoff || inv.createdAt > target.inviteCutoff),
+      );
+      // Re-sending keeps the same invitation valid. Never persist the clear reference.
+      const setup = token.startsWith('setup.') ? token.slice(6) : hash('invite-setup:' + token);
+      if (!inv.setupHash) tx.update(snap.ref, { setupHash: hash(setup) });
+      return setup;
+    }
     const old = (await tx.get(ref)).data();
     if (old?.status && old.status !== 'pending') active(old, req.auth.token);
     if (old?.inviteCutoff) requireAccess(inv.createdAt > old.inviteCutoff);

@@ -67,6 +67,15 @@ export class ClassroomService {
     await this.invites!.revoke(id);
     await this.refresh();
   }
+  sendSetup(token: string, email: string) {
+    return this.invites!.sendSetup(token, email.trim());
+  }
+  setupEmail(code: string, token: string) {
+    return this.invites!.setupEmail(code, token);
+  }
+  setPassword(code: string, password: string) {
+    return this.invites!.setPassword(code, password);
+  }
   preview(token: string) {
     return this.invites!.preview(token);
   }

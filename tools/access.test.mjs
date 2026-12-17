@@ -47,7 +47,10 @@ async function invoke(user, name, data) {
     'http://127.0.0.1:5001/' + projectId + '/' + deployment.region + '/' + name,
     {
       method: 'POST',
-      headers: { Authorization: 'Bearer ' + user.token, 'Content-Type': 'application/json' },
+      headers: {
+        ...(user && { Authorization: 'Bearer ' + user.token }),
+        'Content-Type': 'application/json',
+      },
       body: JSON.stringify({ data }),
     },
   );
@@ -58,6 +61,7 @@ async function invoke(user, name, data) {
 const denied = (promise) => assert.rejects(promise, /PERMISSION_DENIED/);
 const ref = (token) => db.doc('invites/' + createHash('sha256').update(token).digest('hex'));
 const join = (p, token) => invoke(p, 'join', { token });
+const prepare = (token, email) => invoke(null, 'join', { action: 'prepare', token, email });
 const adminAction = (p, data) => invoke(p, 'addMember', data);
 const invite = (p, target, group = '') =>
   invoke(p, 'invite', {
@@ -92,16 +96,33 @@ try {
   const expired = await invite(a, s, group);
   await ref(expired).update({ expires: 0 });
   await denied(join(s, expired));
+  await denied(prepare(expired, s.email));
   const revoked = await invite(a, s, group);
+  const invalidated = 'setup.' + (await prepare(revoked, s.email));
   await invoke(a, 'invite', { action: 'revoke', id: ref(revoked).id });
   await denied(join(s, revoked));
+  await denied(prepare(invalidated, s.email));
+  await denied(join(s, invalidated));
   await denied(join(unverified, await invite(owner, unverified)));
   const token = await invite(a, s, group);
   await denied(join(b, token));
+  await denied(prepare(token, b.email));
+  const setup = await prepare(token, s.email.toUpperCase());
+  assert.match(setup, /^[a-f0-9]{64}$/);
+  const resumed = 'setup.' + setup;
+  assert.equal(await prepare(token, s.email), setup);
+  assert.equal(await prepare(resumed, s.email), setup);
+  assert.notEqual((await ref(token).get()).get('setupHash'), setup);
+  assert.ok((await invoke(a, 'invite', { action: 'list' })).every((row) => !('setupHash' in row)));
+  await denied(join(null, resumed));
+  await denied(join(b, resumed));
+  await denied(prepare(resumed, b.email));
   assert.equal((await ref(token).get()).get('status'), 'pending');
-  const race = await Promise.allSettled([join(s, token), join(s, token)]);
+  const race = await Promise.allSettled([join(s, token), join(s, resumed)]);
   assert.equal(race.filter((r) => r.status === 'fulfilled').length, 1);
   await denied(join(s, token));
+  await denied(join(s, resumed));
+  await denied(prepare(resumed, s.email));
   const enroll = await invite(b, a, other);
   await join(a, enroll);
   assert.equal((await a.ref.get()).get('teacher'), true);
