@@ -99,6 +99,15 @@ function include(tx, snapshot, p, inviter) {
   return { groups: FieldValue.arrayUnion(g.id), enrolled: true };
 }
 const hash = (token) => createHash('sha256').update(token).digest('hex');
+exports.questions = require('./questions.cjs')({
+  db,
+  transaction,
+  requireAccess,
+  field,
+  key,
+  byId,
+  hash,
+});
 const validInvite = (inv) => inv?.status === 'pending' && inv.expires > Date.now();
 async function invitationScope(tx, p, d) {
   if (d.role === 'teacher') {
@@ -454,6 +463,7 @@ exports.addMember = onCall(async (req) => {
       members,
       access: [u.id, ...members.map((m) => m.id)],
       teacher: u.id,
+      teacherEpoch: (g.teacherEpoch ?? 0) + 1,
       teacherName: u.name,
     });
 
