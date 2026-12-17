@@ -1,0 +1,73 @@
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { once } from 'node:events';
+import { readFileSync, readdirSync } from 'node:fs';
+import test from 'node:test';
+import { chromium, expect } from '@playwright/test';
+import { createPreview } from './preview.mjs';
+import { cloudConfig } from './firebase-config.mjs';
+
+const root = JSON.parse(readFileSync('firebase.json')).hosting.public;
+const manifest = JSON.parse(readFileSync(root + '/ngsw.json'));
+
+test('Hosting serves the intended web app and the worker caches that configuration', () => {
+  const expected = cloudConfig(
+    JSON.parse(readFileSync('.local/firebase-web.json', 'utf8').replace(/^\uFEFF/, '')),
+  );
+  const config = readFileSync(root + '/config.json');
+  // Avoid printing the SDK config in assertion output.
+  assert(JSON.stringify(JSON.parse(config)) === JSON.stringify(expected));
+  assert.equal(manifest.hashTable['/config.json'], createHash('sha1').update(config).digest('hex'));
+  assert(
+    !readdirSync(root, { recursive: true }).some((name) =>
+      /\.pdf$|firebase-web\.json$|\.map$/i.test(name),
+    ),
+  );
+  assert(JSON.parse(readFileSync('public/config.json')).firebase === null);
+});
+
+test(
+  'mobile cloud preview opens offline without submitting credentials',
+  { timeout: 45000 },
+  async (t) => {
+    const server = createPreview(true).listen(0, '127.0.0.1');
+    t.after(() => server.close());
+    await once(server, 'listening');
+    const url = 'http://127.0.0.1:' + server.address().port;
+    const browser = await chromium.launch();
+    t.after(() => browser.close());
+    const context = await browser.newContext({
+      viewport: { width: 390, height: 844 },
+      isMobile: true,
+    });
+    await context.route(/^https?:\/\/(?!127\.0\.0\.1:)/, (r) => r.abort());
+    const page = await context.newPage();
+    await page.goto(url);
+    await expect(page.getByRole('heading', { name: 'Войти' })).toBeVisible();
+    await page.getByText('Создать аккаунт по приглашению').click();
+    await expect(page.getByRole('heading', { name: 'Регистрация' })).toBeVisible();
+    assert.equal((await context.request.get(url + '/book/cover.pdf')).status(), 404);
+    // Activation can precede the end of prefetch. Check the actual cached URLs.
+    const urls = manifest.assetGroups.find((g) => g.name === 'app').urls;
+    await expect
+      .poll(
+        () =>
+          page.evaluate(async (paths) => {
+            if (!navigator.serviceWorker.controller) return false;
+            const name = (await caches.keys()).find((n) => n.endsWith(':assets:app:cache'));
+            if (!name) return false;
+            const requests = await (await caches.open(name)).keys();
+            const cached = new Set(requests.map((r) => new URL(r.url).pathname));
+            return paths.every((path) => cached.has(path));
+          }, urls),
+        { timeout: 20000 },
+      )
+      .toBe(true);
+    await context.setOffline(true);
+    const second = await context.newPage();
+    assert((await second.goto(url)).fromServiceWorker());
+    await expect(second.getByRole('heading', { name: 'Войти' })).toBeVisible();
+    await page.reload();
+    await expect(page.getByRole('heading', { name: 'Войти' })).toBeVisible();
+  },
+);

@@ -26,6 +26,7 @@ import {
 } from 'firebase/firestore';
 import { getStorage, connectStorageEmulator, ref, getBlob, uploadBytes } from 'firebase/storage';
 import { connectFunctionsEmulator, getFunctions, httpsCallable } from 'firebase/functions';
+import { region } from '../../../functions/region.json';
 import {
   AuthRepository,
   FileStorage,
@@ -48,7 +49,7 @@ export function firebaseProviders(config: {
   const auth = getAuth(app),
     db = getFirestore(app),
     storage = getStorage(app),
-    fn = getFunctions(app);
+    fn = getFunctions(app, region);
   if (
     config.emulators &&
     ['127.0.0.1', 'localhost'].includes(location.hostname) &&

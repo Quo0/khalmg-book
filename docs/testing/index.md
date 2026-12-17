@@ -8,10 +8,12 @@
 | npm run lint | Статические ограничения зависимостей |
 | npm test | Очередь, оценки и отмена, профиль, идемпотентность, импорт |
 | npm run build | Строгая компиляция и production PWA |
+| npm run build:cloud | Отдельная PWA с [локальной веб-конфигурацией Firebase](../architecture/firebase) |
+| npm run test:cloud-build | После build:cloud проверяет состав сборки, форму входа и запуск без сети без отправки формы |
 | npm run e2e | Chromium 390×844 и 1280×900, приложение из dist |
-| npm run verify | Все перечисленные проверки плюс индекс задач и сборка VitePress |
+| npm run verify | Локальные проверки, сборка, e2e, индекс задач и сборка VitePress. Firebase не требуется |
 | npm run test:rules | Firestore и Storage на эмуляторах |
-| npm run test:cloud | Полный цикл с Auth, Firestore, Storage, Functions и браузером |
+| npm run test:cloud | Регистрация ученика через региональную функцию, права, группа и синхронизация на эмуляторах |
 
 Для тестов облака используйте Firebase CLI 16 и Java 25 в PATH. Нужна готовая production-сборка. Эмуляторы используют demo-khalmg и порты 9099, 8088, 9199, 5001, 4410. Для проверки браузером сервер открывает 4381. Не запускайте обе команды одновременно. Предупреждения PERMISSION_DENIED ожидаемы при проверке запретов.
 

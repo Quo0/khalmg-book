@@ -2,6 +2,7 @@ import { createRequire } from 'node:module';
 import { chromium, expect } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import { spawn } from 'node:child_process';
+import deployment from '../functions/region.json' with { type: 'json' };
 const require = createRequire(new URL('../functions/index.cjs', import.meta.url));
 process.env.FIREBASE_AUTH_EMULATOR_HOST = '127.0.0.1:9099';
 process.env.FIRESTORE_EMULATOR_HOST = '127.0.0.1:8088';
@@ -29,8 +30,11 @@ async function account(teacher) {
     .set({ id, name: teacher ? 'Teacher' : 'Student', teacher, admin: teacher, local: false });
   return { id, email, uid: u.uid };
 }
-async function browser(user) {
+async function browser(user, register = false) {
   const client = await context.newContext({ serviceWorkers: 'block' });
+  await client.route('**/*', (r) =>
+    new URL(r.request().url()).hostname === '127.0.0.1' ? r.continue() : r.abort(),
+  );
   const p = await client.newPage();
   p.setDefaultTimeout(18000);
   p.on('pageerror', (err) => console.log(err.message));
@@ -39,21 +43,35 @@ async function browser(user) {
   });
   await client.route('**/config.json', (r) => r.fulfill({ json: cfg }));
   await p.goto(url + '/group');
+  if (register) await p.getByText('Создать аккаунт по приглашению').click();
   await p.locator('input[name=email]').fill(user.email);
   await p.locator('input[name=pass]').fill(password);
+  const created = register
+    ? p.waitForResponse(
+        (r) =>
+          r.url() ===
+            'http://127.0.0.1:5001/' + projectId + '/' + deployment.region + '/registerProfile' &&
+          r.request().method() === 'POST',
+      )
+    : null;
   await p.getByText('Продолжить', { exact: true }).click();
+  if (created) expect((await created).ok()).toBe(true);
   await p.getByPlaceholder('Код приглашения').waitFor();
   return p;
 }
 try {
-  const teacher = await account(true),
-    student = await account(false);
+  const teacher = await account(true);
   const t = await browser(teacher);
   await t.getByPlaceholder('Название группы').fill('Группа A');
   await t.getByText('Создать группу', { exact: true }).click();
   await t.getByText(/Создать приглашение/).click();
   const link = await t.locator('input[readonly]').inputValue();
-  const s = await browser(student);
+  const email = randomUUID() + '@example.test';
+  const s = await browser({ email }, true);
+  const { uid } = await auth.getUserByEmail(email);
+  const student = { email, ...(await db.doc('profiles/' + uid).get()).data() };
+  expect(student).toMatchObject({ admin: false, teacher: false, local: false });
+  expect(student.id).toBeTruthy();
   await s.getByPlaceholder('Код приглашения').fill(link);
   await s.getByText('Вступить', { exact: true }).click();
   await expect(s.locator('select').first()).toContainText('Группа A', { timeout: 15000 });

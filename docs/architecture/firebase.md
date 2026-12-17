@@ -7,8 +7,8 @@
 1. В [консоли](https://console.firebase.google.com/) создайте проект для Хальмг book. Сохраните его Project ID. Google Analytics для приложения не нужен.
 2. В [Authentication](https://firebase.google.com/docs/auth/web/password-auth) на вкладке Sign-in method включите Email/Password. Провайдер входа по ссылке не требуется.
 3. В [Firestore Database](https://firebase.google.com/docs/firestore/quickstart) создайте базу `(default)` в Standard edition и Production mode. Оставьте базу пустой.
-4. Для облачных файлов и функций подключите платёжный аккаунт Blaze и настройте оповещения о расходах. В [Storage](https://firebase.google.com/docs/storage/web/start) создайте стандартный бакет в Production mode. Для текущей конфигурации функций удобно выбрать `us-central1` для обоих сервисов, если подходит размещение в США. Определитесь с [регионом базы](https://firebase.google.com/docs/projects/locations) до создания.
-5. Нажмите Add app → Web в Project overview. После создания бакета откройте Project settings → General → Your apps → SDK setup and configuration → Config. Скопируйте поля [веб-конфигурации](https://firebase.google.com/docs/web/setup) в локальный файл `.local/firebase-web.json`. Ниже показан формат для передачи интегратору. Файл игнорируется Git и сам по себе не переключает приложение на облако.
+4. Для облачных файлов и функций подключите платёжный аккаунт Blaze и настройте оповещения о расходах. В [Storage](https://firebase.google.com/docs/storage/web/start) создайте стандартный бакет в Production mode. Выберите [местоположения сервисов](https://firebase.google.com/docs/projects/locations) до создания ресурсов. Регион для функций второго поколения задан в `functions/region.json`. Клиент и сервер читают одно значение. В текущем проекте это `europe-north1`, где находится Firestore. Файлы хранятся отдельно в `us-central1`. При подключении другого проекта проверьте [доступность функций в регионе](https://firebase.google.com/docs/functions/locations).
+5. Нажмите Add app → Web в Project overview. После создания бакета откройте Project settings → General → Your apps → SDK setup and configuration → Config. Скопируйте поля [веб-конфигурации](https://firebase.google.com/docs/web/setup) в локальный файл `.local/firebase-web.json`. Файл игнорируется Git. В него нужен только объект JSON.
 
 ```json
 {
@@ -22,12 +22,28 @@
 
 Имя бакета должно совпадать с именем в консоли без префикса `gs://`. Для этого шага не нужны сервисные аккаунты, пароли, ручное добавление пользователей или загрузка PDF. Не запускайте `firebase init` поверх готовой конфигурации.
 
-## Подготовка отдельного окружения
+## Сборка для Firebase
 
-1. Создать Firebase-проект и веб-приложение. Для варианта со Storage и Cloud Functions предусмотреть Blaze, уведомления о бюджете и мониторинг чтений и трафика. Уведомления не ограничивают расходы. См. [тарифы Firebase](https://firebase.google.com/pricing) и [контроль расходов](https://firebase.google.com/docs/projects/billing/avoid-surprise-bills).
-2. Включить Email/Password, добавить только нужные домены, создать Firestore и Storage. Проверить доступ правил Storage к Firestore и настроить [CORS для getBlob](https://firebase.google.com/docs/storage/web/download-files#cors_configuration) на собственный HTTPS origin. Согласовать регион Functions с клиентом, сейчас используется стандартный us-central1.
-3. Установить зависимости корня и `functions`, пройти тесты, перед сборкой подставить в `public/config.json` объект `firebase` с полями `apiKey`, `authDomain`, `projectId`, `storageBucket`, `appId` из конфигурации **веб-приложения**. Оставить `emulators` выключенным. Не помещать в браузер ключи сервисных аккаунтов и приватные данные.
-4. После проверки проекта и бюджета выполнить `npm run build` и только при согласованной публикации `firebase deploy --project PROJECT_ID --only firestore:rules,storage,functions,hosting`. В Hosting входит только production-сборка. Локальный preview не предназначен для внешнего доступа.
+После входа в Firebase CLI вместо ручного копирования можно получить конфигурацию командой `firebase apps:sdkconfig WEB APP_ID --project PROJECT_ID --out .local/firebase-web.json`. Подставьте App ID нужного веб-приложения и Project ID. Для нового клона предварительно создайте каталог `.local`.
+
+После [установки зависимостей](../testing/) выполните
+
+```sh
+npm run build:cloud
+npm run test:cloud-build
+npm run preview:cloud
+```
+
+Сборка выбирает пять полей SDK и добавляет `.local/cloud/config.json` в приложение до генерации манифеста service worker. Конфигурация видна браузеру. Не помещайте туда приватные данные. Сайт собирается в `dist/khalmg-book-cloud/browser`. Проверка открывает форму входа, дожидается кэширования и открывает её повторно без сети. Она не отправляет форму.
+
+На [порту 4372](http://127.0.0.1:4372/) используется настоящий проект. Регистрация создаст учётную запись в Firebase Auth. Дождитесь публикации правил и функций, иначе профиль не загрузится. Локальные разделы PDF на этом порту недоступны. Обычные `npm run build` и `npm run preview` сохраняют автономный режим на [порту 4370](http://127.0.0.1:4370/). История между этими адресами переносится через экспорт и импорт в настройках.
+
+## Перед публикацией
+
+1. Проверить бюджет, уведомления и мониторинг чтений и трафика. Уведомления не ограничивают расходы. См. [тарифы Firebase](https://firebase.google.com/pricing) и [контроль расходов](https://firebase.google.com/docs/projects/billing/avoid-surprise-bills).
+2. Проверить домены входа, доступ правил Storage к Firestore и [CORS для getBlob](https://firebase.google.com/docs/storage/web/download-files#cors_configuration). Для чтения с Hosting разрешить GET с конкретного адреса приложения вида `https://PROJECT_ID.web.app`. Сохранить действующие настройки бакета перед изменением.
+3. Выполнить `npm run verify`, `npm run test:cloud`, затем сборку и проверку облачной версии выше. Сверить назначения правил и функций с целевым проектом.
+4. Только после согласования публикации выполнить `firebase deploy --project PROJECT_ID --only "firestore:rules,storage,functions,hosting"`. Перед публикацией Hosting запускается `npm run build:cloud` с проверкой совпадения Project ID из CLI и веб-конфигурации. Не публикуйте локальный preview.
 5. Зарегистрировать первую учётную запись в приложении. На доверенной стороне проверить UID администратора и в его документе `profiles/{uid}` установить `admin=true`. Выйти и войти заново. Поле `id` не изменять. Остальным участникам назначать только необходимые права.
 
 ## Сценарий группы

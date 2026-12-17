@@ -1,6 +1,7 @@
 {
   "hosting": {
-    "public": "dist/khalmg-book/browser",
+    "public": "dist/khalmg-book-cloud/browser",
+    "predeploy": ["npm run build:cloud"],
     "ignore": [
       "**/*.pdf",
       "**/*.map",
