@@ -1,0 +1,152 @@
+import { bootstrapOwner } from './bootstrap-owner.mjs';
+import { createRequire } from 'node:module';
+import assert from 'node:assert/strict';
+import { randomUUID, createHash } from 'node:crypto';
+import { setTimeout as delay } from 'node:timers/promises';
+import deployment from '../functions/region.json' with { type: 'json' };
+
+const projectId = 'demo-khalmg';
+process.env.FIREBASE_AUTH_EMULATOR_HOST = '127.0.0.1:9099';
+process.env.FIRESTORE_EMULATOR_HOST = '127.0.0.1:8088';
+const require = createRequire(new URL('../functions/index.cjs', import.meta.url));
+require('firebase-admin/app').initializeApp({ projectId });
+const auth = require('firebase-admin/auth').getAuth();
+const db = require('firebase-admin/firestore').getFirestore();
+const password = randomUUID();
+async function login(email) {
+  const res = await fetch(
+    'http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=demo',
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password, returnSecureToken: true }),
+    },
+  );
+  const result = await res.json();
+  assert.ok(result.idToken);
+  return result.idToken;
+}
+async function account(role, verified = true) {
+  const email = randomUUID() + '@example.test';
+  const user = await auth.createUser({ email, emailVerified: verified, password });
+  const profile = {
+    id: randomUUID(),
+    email,
+    name: role,
+    status: 'active',
+    admin: role === 'admin',
+    teacher: role === 'teacher',
+    groups: [],
+  };
+  const ref = db.doc('profiles/' + user.uid);
+  if (role !== 'stranger') await ref.set(profile);
+  return { ...profile, ref, token: await login(email) };
+}
+async function invoke(user, name, data) {
+  const res = await fetch(
+    'http://127.0.0.1:5001/' + projectId + '/' + deployment.region + '/' + name,
+    {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + user.token, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ data }),
+    },
+  );
+  const json = await res.json();
+  if (!res.ok) throw Error(json.error?.status || res.statusText);
+  return json.result;
+}
+const denied = (promise) => assert.rejects(promise, /PERMISSION_DENIED/);
+const ref = (token) => db.doc('invites/' + createHash('sha256').update(token).digest('hex'));
+const join = (p, token) => invoke(p, 'join', { token });
+const adminAction = (p, data) => invoke(p, 'addMember', data);
+const invite = (p, target, group = '') =>
+  invoke(p, 'invite', {
+    action: 'create',
+    group,
+    email: target.email,
+    name: target.name,
+    role: group ? 'student' : 'teacher',
+  });
+try {
+  const owner = await account('student'),
+    a = await account('teacher'),
+    b = await account('teacher'),
+    s = await account('student');
+  const outsider = await account('stranger'),
+    unverified = await account('student', false);
+  await assert.rejects(bootstrapOwner(auth, db, unverified.ref.id, unverified.email));
+  await assert.rejects(bootstrapOwner(auth, db, owner.ref.id, s.email));
+  await bootstrapOwner(auth, db, owner.ref.id, owner.email);
+  await bootstrapOwner(auth, db, owner.ref.id, owner.email);
+  assert.equal((await owner.ref.get()).get('id'), owner.id);
+  await assert.rejects(bootstrapOwner(auth, db, s.ref.id, s.email));
+  await denied(invoke(outsider, 'registerProfile', {}));
+  await denied(invoke(outsider, 'createGroup', { title: 'Нет' }));
+  await denied(adminAction(owner, { email: s.email, teacher: true, name: s.name }));
+  await denied(adminAction(a, { action: 'list' }));
+  await denied(invite(a, s));
+  const group = await invoke(a, 'createGroup', { title: 'Проверка' });
+  const other = await invoke(b, 'createGroup', { title: 'Другая группа' });
+  await denied(invite(a, s, other));
+  await denied(invite(s, a, group));
+  const expired = await invite(a, s, group);
+  await ref(expired).update({ expires: 0 });
+  await denied(join(s, expired));
+  const revoked = await invite(a, s, group);
+  await invoke(a, 'invite', { action: 'revoke', id: ref(revoked).id });
+  await denied(join(s, revoked));
+  await denied(join(unverified, await invite(owner, unverified)));
+  const token = await invite(a, s, group);
+  await denied(join(b, token));
+  assert.equal((await ref(token).get()).get('status'), 'pending');
+  const race = await Promise.allSettled([join(s, token), join(s, token)]);
+  assert.equal(race.filter((r) => r.status === 'fulfilled').length, 1);
+  await denied(join(s, token));
+  const enroll = await invite(b, a, other);
+  await join(a, enroll);
+  assert.equal((await a.ref.get()).get('teacher'), true);
+  assert.deepEqual((await a.ref.get()).get('groups'), [other]);
+  await adminAction(owner, { action: 'enrol', group });
+  const doc = db.doc('groups/' + group);
+  const members = (await doc.get()).get('members');
+  assert.equal(members.find((m) => m.id === s.id).invitedBy.id, a.id);
+  assert.ok(members.some((m) => m.id === owner.id));
+  await doc
+    .collection('work')
+    .doc('work')
+    .set({ words: ['one'], tasks: ['first'] });
+  const report = { group, assignment: 'work', count: 1, tasks: [0] };
+  await invoke(s, 'report', report);
+  await denied(invoke(s, 'report', { ...report, tasks: [0, 0] }));
+  await denied(invoke(s, 'report', { ...report, tasks: [1] }));
+  await denied(invoke(b, 'report', report));
+  await denied(adminAction(b, { action: 'remove', group, id: s.id }));
+  await adminAction(a, { action: 'remove', group, id: s.id });
+  await denied(invoke(s, 'report', report));
+  assert.equal((await s.ref.get()).get('enrolled'), false);
+  assert.ok(!(await doc.get()).get('access').includes(s.id));
+  const block = { action: 'block', blocked: true, id: a.id };
+  await denied(adminAction(owner, { ...block, id: owner.id }));
+  await denied(adminAction(a, { ...block, id: s.id }));
+  const outstanding = await invite(a, s, group);
+  await adminAction(owner, block);
+  assert.equal((await auth.getUser(a.ref.id)).disabled, true);
+  await denied(invoke(a, 'registerProfile', {}));
+  await denied(join(s, outstanding));
+  await adminAction(owner, { ...block, blocked: false });
+  assert.equal((await auth.getUser(a.ref.id)).disabled, false);
+  await denied(invoke(a, 'registerProfile', {}));
+  await denied(join(s, outstanding));
+  await delay(1100);
+  a.token = await login(a.email);
+  assert.equal((await invoke(a, 'registerProfile', {})).id, a.id);
+  await adminAction(owner, { action: 'transfer', group, id: b.id });
+  assert.equal((await doc.get()).get('teacher'), b.id);
+  await denied(invite(a, s, group));
+  const overview = await adminAction(owner, { action: 'list' });
+  assert.ok(overview.events.some((e) => e.action === 'Назначен преподаватель'));
+  assert.ok(overview.events.some((e) => e.action === 'Аккаунт заблокирован'));
+  console.log('Access, invitation race, revocation, transfers and session invalidation OK');
+} finally {
+  await db.terminate();
+}
