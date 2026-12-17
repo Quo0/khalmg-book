@@ -1,0 +1,95 @@
+<div class="heading wrap">
+  @if (from === 'teach' && questions.current()?.thread; as thread) {
+    <a class="link" routerLink="/group" [queryParams]="{ group: thread.group, teach: 1 }"
+      >← Вопросы учеников</a
+    >
+  } @else if (from === 'mine') {
+    <a class="link" routerLink="/mine" [queryParams]="{ tab: 4 }">← Мои вопросы</a>
+  } @else {
+    <a class="link" routerLink="/questions">← Входящие</a>
+  }
+  <button
+    class="link"
+    [disabled]="questions.busy() || !study.online()"
+    (click)="questions.refresh()"
+  >
+    Обновить диалог
+  </button>
+</div>
+@if (!study.online()) {
+  <p class="muted">Без сети. Для загрузки переписки нужно подключение.</p>
+} @else if (questions.issue()) {
+  <p role="alert">{{ questions.issue() }}</p>
+}
+@if (questions.current(); as discussion) {
+  @let q = discussion.thread;
+  <section class="box stack topics">
+    <div class="bar wrap">
+      <h2>
+        {{ q.title }} · {{ q.role === 'teacher' ? q.studentName || 'Ученик' : q.teacherName }}
+      </h2>
+      <span class="tag">{{ q.visibility === 'group' ? 'Видно группе' : 'Личный вопрос' }}</span>
+    </div>
+    <div class="bar wrap">
+      <a class="link" [routerLink]="['/read', q.page]">
+        @if (section(q.page)?.lesson; as lesson) {
+          Урок {{ lesson }} ·
+        }
+        Стр. {{ q.page }} ↗</a
+      >
+      @if (q.role === 'teacher' && q.visibility === 'group') {
+        <button class="link" [disabled]="!study.online()" (click)="hide(q)">
+          Снять публикацию
+        </button>
+      }
+    </div>
+    @for (m of discussion.messages; track m.seq) {
+      <div
+        class="bubble"
+        [class.mine]="q.role === m.role || (q.role === 'archive' && m.role === 'student')"
+      >
+        <small
+          >{{
+            q.role === m.role || (q.role === 'archive' && m.role === 'student')
+              ? 'Вы'
+              : m.role === 'teacher'
+                ? 'Преподаватель'
+                : q.studentName || 'Ученик'
+          }}
+          · {{ m.at | date: 'dd.MM.yyyy HH:mm' }}</small
+        >
+        <p class="message">{{ m.text }}</p>
+      </div>
+    }
+    @for (row of questions.queue(); track row.id) {
+      @if (row.thread === q.id) {
+        <div class="bubble mine">
+          <small>{{
+            row.stopped ? 'Отправка остановлена · проверьте очередь во входящих' : 'В очереди'
+          }}</small>
+          <p class="message">{{ row.text }}</p>
+        </div>
+      }
+    }
+    @if (q.target) {
+      <textarea
+        maxlength="4000"
+        [disabled]="sending()"
+        [(ngModel)]="text"
+        placeholder="Написать сообщение…"
+      ></textarea>
+      <div class="bar wrap">
+        <small>{{ q.visibility === 'group' ? 'Ответ увидит вся группа' : 'Личный диалог' }}</small>
+        <button class="primary" [disabled]="sending() || !text.trim()" (click)="reply(q)">
+          Отправить
+        </button>
+      </div>
+    } @else {
+      <small>{{
+        q.role === 'archive' ? 'Архив · переписка доступна только вам' : 'Только для чтения'
+      }}</small>
+    }
+  </section>
+} @else if (study.online() && !questions.issue()) {
+  <p role="status">{{ questions.busy() ? 'Открываем диалог…' : 'Диалог недоступен' }}</p>
+}

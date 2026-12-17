@@ -46,7 +46,8 @@ test('page, note, saved page and offline startup', async ({ page, context }) => 
   await page.getByLabel('Заметка').click();
   await page.locator('textarea').fill('Почему здесь ө?');
   await page.getByText('Вопрос преподавателю').click();
-  await page.getByText('Сохранить', { exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Отправить' })).toHaveCount(0);
+  await page.getByText('Сохранить себе', { exact: true }).click();
   await expect(page.getByText('Заметка сохранена')).toBeVisible();
   await page.evaluate(async () => {
     await navigator.serviceWorker.ready;
@@ -59,6 +60,7 @@ test('page, note, saved page and offline startup', async ({ page, context }) => 
   await expect(second.getByText('Страница 25')).toBeVisible();
   await second.getByText('Заметки').click();
   await expect(second.getByText('Почему здесь ө?')).toBeVisible();
+  await expect(second.getByText('Вопрос · сохранён для себя')).toBeVisible();
   await second.goto('/train');
   await second.getByText(/Начать ·/).click();
   await second.getByText('Показать ответ').click();

@@ -8,11 +8,12 @@ import {
   OnDestroy,
 } from '@angular/core';
 import { Router, RouterLink, ActivatedRoute } from '@angular/router';
-import { FormsModule } from '@angular/forms';
+import { NoteEditor } from '../../questions/ui/note-editor';
 import { StudyService } from '../../../core/application/study.service';
 import { DocumentRenderer, sectionAt } from '../domain/book';
 @Component({
-  imports: [RouterLink, FormsModule],
+  imports: [RouterLink, NoteEditor],
+  styles: ['kb-note-editor {max-height: 65%; overflow: auto; flex: none;}'],
   template: ` <div class="reader" [class.focus]="focus()">
     <header class="bar">
       <a
@@ -40,13 +41,7 @@ import { DocumentRenderer, sectionAt } from '../domain/book';
       </button>
     </header>
     @if (writing) {
-      <section class="box">
-        <textarea placeholder="Заметка на полях…" [(ngModel)]="note"></textarea>
-        <div class="bar wrap">
-          <label><input type="checkbox" [(ngModel)]="question" /> Вопрос преподавателю</label
-          ><button class="primary" [disabled]="!note.trim()" (click)="save()">Сохранить</button>
-        </div>
-      </section>
+      <kb-note-editor [fixed]="true" [page]="page()" [(text)]="note" (done)="writing = false" />
     }
     <div
       class="paper"
@@ -128,7 +123,6 @@ export class Reader implements OnDestroy {
   });
   writing = false;
   note = '';
-  question = false;
   scale = signal(1);
   x = signal(0);
   y = signal(0);
@@ -137,11 +131,6 @@ export class Reader implements OnDestroy {
   private multi = false;
   constructor() {
     void this.study.put('position', String(this.page()));
-  }
-  async save() {
-    await this.study.addNote({ page: this.page(), text: this.note, question: this.question });
-    this.note = '';
-    this.writing = false;
   }
   go(p: number) {
     if (!Number.isInteger(p) || p < 0 || p > 328 || this.note.trim()) {
@@ -204,7 +193,7 @@ export class Reader implements OnDestroy {
     }
   }
   @HostListener('document:keydown', ['$event']) key(e: KeyboardEvent) {
-    if ((e.target as HTMLElement).matches('input,textarea')) return;
+    if ((e.target as HTMLElement).matches('input,textarea,select')) return;
     if (e.key === 'ArrowRight') this.go(this.page() + 1);
     if (e.key === 'ArrowLeft') this.go(this.page() - 1);
     if (e.key === 'Escape') this.focus.set(false);

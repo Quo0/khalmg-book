@@ -29,6 +29,16 @@ export const routes: Routes = [
   },
   { path: 'mine', loadComponent: () => import('./modules/materials/ui/mine').then((m) => m.Mine) },
   {
+    path: 'questions',
+    loadComponent: () =>
+      import('./modules/questions/ui/question-list').then((m) => m.QuestionsInbox),
+  },
+  {
+    path: 'questions/:id',
+    loadComponent: () =>
+      import('./modules/questions/ui/discussion').then((m) => m.QuestionDiscussion),
+  },
+  {
     path: 'materials',
     loadComponent: () => import('./modules/materials/ui/materials').then((m) => m.MaterialsPage),
   },

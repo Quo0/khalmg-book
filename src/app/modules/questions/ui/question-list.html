@@ -1,0 +1,105 @@
+<section class="box stack topics">
+  <div class="bar wrap">
+    <h2>{{ group() ? 'Вопросы учеников' : inbox() ? 'Входящие' : 'Вопросы преподавателю' }}</h2>
+    @if (group() && waiting()) {
+      <span class="tag new">Ждут ответа · {{ waiting() }}</span>
+    }
+    <button class="link" [disabled]="questions.busy()" (click)="questions.refresh()">
+      Обновить вопросы
+    </button>
+  </div>
+  <div class="tabs">
+    @for (tab of tabs(); track tab; let i = $index) {
+      <button
+        [class.active]="filter() === i"
+        [attr.aria-pressed]="filter() === i"
+        (click)="filter.set(i)"
+      >
+        {{ tab }}
+      </button>
+    }
+  </div>
+  @if (!study.online()) {
+    <small>Без сети. Сообщения из очереди отправятся при подключении.</small>
+  } @else if (questions.issue()) {
+    <small role="alert">{{ questions.issue() }}</small>
+  }
+  @for (row of queue(); track row.id) {
+    <article class="topic pending">
+      <small
+        >{{ row.title }} · {{ row.recipient }} · Стр. {{ row.page }} ·
+        {{ row.target.visibility === 'group' ? 'Видно группе' : 'Личный' }}</small
+      >
+      <p class="message">{{ row.text }}</p>
+      @if (row.stopped) {
+        <strong>Отправка остановлена</strong>
+        <p>Проверьте адресата и видимость. Скопируйте текст и отправьте его заново.</p>
+        <div class="bar wrap">
+          <button class="link" (click)="copy(row)">Скопировать текст</button>
+          <a class="link" [routerLink]="['/read', row.page]">К странице</a>
+          <button (click)="discard(row)">Удалить</button>
+        </div>
+      } @else {
+        <small role="status">В очереди</small>
+      }
+    </article>
+  }
+  @for (q of filtered(); track q.id) {
+    <a
+      class="topic"
+      [routerLink]="['/questions', q.id]"
+      [queryParams]="{ from: group() ? 'teach' : inbox() ? 'inbox' : 'mine' }"
+    >
+      <div class="bar wrap">
+        <strong
+          >{{ q.role === 'teacher' ? q.studentName || 'Ученик' : q.teacherName }} ·
+          {{ q.title }}</strong
+        >
+        <small>{{ q.updatedAt | date: 'dd.MM.yyyy HH:mm' }}</small>
+      </div>
+      <p class="preview">{{ q.preview }}</p>
+      <div class="bar wrap">
+        <small>
+          @if (section(q.page)?.lesson; as lesson) {
+            Урок {{ lesson }} ·
+          }
+          Стр. {{ q.page }}</small
+        >
+        <small>{{ q.visibility === 'group' ? 'Видно группе' : 'Личный' }}</small>
+        <span class="tag" [class.new]="q.unread">
+          @if (q.unread) {
+            <i class="pi pi-circle-fill"></i> Новое ·
+          }
+          {{
+            q.role === 'archive'
+              ? 'Архив'
+              : q.role === 'teacher' && !q.target
+                ? 'Только чтение'
+                : q.last === 'student'
+                  ? 'Ждёт ответа'
+                  : 'Отвечено'
+          }}
+        </span>
+        <span class="link"
+          >{{
+            q.role === 'teacher' && q.target && q.last === 'student' ? 'Ответить' : 'Открыть'
+          }}
+          →</span
+        >
+      </div>
+    </a>
+  } @empty {
+    @if (study.online() && !questions.issue() && !queue().length) {
+      @if (!questions.loaded()) {
+        <small role="status">Обновляем вопросы…</small>
+      } @else if (!group() && !inbox() && !filter()) {
+        <p class="muted">
+          Откройте страницу учебника, нажмите на значок заметки и выберите «Вопрос преподавателю».
+        </p>
+        <a class="link" [routerLink]="['/read', study.page()]">К странице {{ study.page() }} →</a>
+      } @else {
+        <small>Здесь пока нет вопросов.</small>
+      }
+    }
+  }
+</section>
