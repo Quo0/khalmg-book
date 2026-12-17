@@ -104,8 +104,9 @@ import { Scan } from './scan';
           </div>
           @if (open === w.id) {
             <div class="stack inset">
-              <span>{{ w.pos }}</span
-              ><a class="link" [routerLink]="['/read', w.page]">Открыть стр. {{ w.page }} →</a>
+              <span>{{ w.pos }}</span><a class="link" [routerLink]="['/read', w.page]"
+                >Открыть стр. {{ w.page }} →</a
+              >
               @if (w.crop) {
                 <kb-scan [entry]="w" />
               }

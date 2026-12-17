@@ -2,7 +2,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink, ActivatedRoute } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { StudyService } from '../../../core/application/study.service';
-import { FileStorage, Assignment, Material } from '../../../core/domain/cloud';
+import { FileStorage, Assignment, Material, taskKey } from '../../../core/domain/cloud';
 import { lessons, catalog } from '../../books/domain/book';
 import { Direction } from '../../training/domain/study';
 import { Player } from '../../materials/application/player';
@@ -54,7 +54,7 @@ import { Player } from '../../materials/application/player';
         }
         @if (teacher()) {
           <button class="link" (click)="invite()">Создать приглашение на 24 часа</button>
-          @if (url) {
+          @if (invitation(); as url) {
             <input [value]="url" readonly (focus)="$any($event.target).select()" />
           }
         }
@@ -172,7 +172,10 @@ import { Player } from '../../materials/application/player';
           @if (a.words.length) {
             <b>Вспомнили {{ study.progress(a).count }} из {{ a.words.length }}</b>
             <progress [max]="a.words.length" [value]="study.progress(a).count"></progress>
-            <a class="action" routerLink="/train" [queryParams]="{ assignment: a.id }"
+            <a
+              class="action"
+              routerLink="/train"
+              [queryParams]="{ assignment: a.id, group: a.group }"
               >Учить выбранные слова →</a
             >
           }
@@ -190,8 +193,7 @@ import { Player } from '../../materials/application/player';
         @if (teacher()) {
           @for (m of current()?.members; track m.id) {
             <div class="row">
-              <b>{{ m.name }}</b
-              ><span
+              <b>{{ m.name }}</b><span
                 >{{ score(a, m.id)?.count || 0 }} / {{ a.words.length }} слов ·
                 {{ score(a, m.id)?.tasks?.length || 0 }} / {{ a.tasks.length }} пунктов</span
               >
@@ -203,7 +205,7 @@ import { Player } from '../../materials/application/player';
         }
       </section>
     }
-    @for (m of study.classroom().materials; track m.id) {
+    @for (m of study.classroom().materials; track m.group + ':' + m.id) {
       @if (m.group === current()?.id) {
         <div class="box bar">
           <b>Урок {{ m.lesson }} · {{ m.title }}</b>
@@ -236,7 +238,8 @@ export class GroupPage {
   );
   title = '';
   token: string = inject(ActivatedRoute).snapshot.queryParams['invite'] ?? '';
-  url = '';
+  private invitations = signal(new Map<string, string>());
+  invitation = computed(() => this.invitations().get(this.current()?.id ?? ''));
   name = '';
   email = '';
   isTeacher = false;
@@ -292,9 +295,12 @@ export class GroupPage {
     );
   }
   invite() {
+    const group = this.current()!.id;
     this.run(async () => {
-      this.url =
-        location.origin + '/group?invite=' + (await this.study.groups.invite(this.current()!.id));
+      const token = await this.study.groups.invite(group);
+      this.invitations.update((entries) =>
+        new Map(entries).set(group, location.origin + '/group?invite=' + token),
+      );
     });
   }
   book(e: Event) {
@@ -332,15 +338,12 @@ export class GroupPage {
     });
   }
   check(a: Assignment, i: number) {
-    void this.study.put(
-      'task:' + a.id + ':' + i,
-      this.study.progress(a).tasks.includes(i) ? '' : '1',
-    );
+    void this.study.put(taskKey(a, i), this.study.progress(a).tasks.includes(i) ? '' : '1');
   }
   score(a: Assignment, student: string) {
     return this.study
       .classroom()
-      .scores.find((s) => s.assignment === a.id && s.student === student);
+      .scores.find((s) => s.group === a.group && s.assignment === a.id && s.student === student);
   }
   attach() {
     const file = this.file,

@@ -16,7 +16,8 @@ import {
   RemoteReviewsRepository,
 } from './core/domain/cloud';
 import { Journal, StudyScheduler } from './modules/training/domain/study';
-import { BookRepository, DocumentRenderer } from './modules/books/domain/book';
+import { AngularOfflineShell } from './modules/books/infrastructure/offline';
+import { BookRepository, DocumentRenderer, OfflineShell } from './modules/books/domain/book';
 import { FsrsScheduler } from './modules/training/infrastructure/fsrs';
 import { DexieJournal } from './infrastructure/local';
 import { CachedBookRepository, PdfRenderer } from './modules/books/infrastructure/pdf';
@@ -51,6 +52,7 @@ export async function appConfig(): Promise<ApplicationConfig> {
       { provide: StudyScheduler, useClass: FsrsScheduler },
       { provide: Journal, useClass: DexieJournal },
       { provide: BookRepository, useClass: CachedBookRepository },
+      { provide: OfflineShell, useClass: AngularOfflineShell },
       { provide: DocumentRenderer, useClass: PdfRenderer },
       ...services,
     ],

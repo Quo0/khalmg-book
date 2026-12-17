@@ -53,7 +53,7 @@
     </form>
   }
 </main>
-@if (settings) {
+@if (settings && study.user()) {
   <div class="overlay" (click)="settings = false">
     <section
       class="box dialog stack"
@@ -114,6 +114,7 @@
         >Импорт прогресса<input hidden type="file" accept=".json" (change)="restore($event)"
       /></label>
       @if (!study.user()?.local) {
+        <button class="outline" (click)="verifyEmail()">Подтвердить почту</button>
         <button class="link" (click)="logout()">Выйти</button>
       }
     </section>

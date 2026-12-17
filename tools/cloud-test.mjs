@@ -27,16 +27,17 @@ async function account(teacher) {
   await db
     .doc('profiles/' + u.uid)
     .set({ id, name: teacher ? 'Teacher' : 'Student', teacher, admin: teacher, local: false });
-  return { id, email };
+  return { id, email, uid: u.uid };
 }
 async function browser(user) {
-  const p = await context.newPage({ serviceWorkers: 'block' });
+  const client = await context.newContext({ serviceWorkers: 'block' });
+  const p = await client.newPage();
   p.setDefaultTimeout(18000);
   p.on('pageerror', (err) => console.log(err.message));
   p.on('console', (m) => {
     if (m.type() === 'error') console.log(m.text().slice(0, 200));
   });
-  await p.route('**/config.json', (r) => r.fulfill({ json: cfg }));
+  await client.route('**/config.json', (r) => r.fulfill({ json: cfg }));
   await p.goto(url + '/group');
   await p.locator('input[name=email]').fill(user.email);
   await p.locator('input[name=pass]').fill(password);
@@ -78,6 +79,60 @@ try {
     .toBe(1);
   await t.getByText('Обновить', { exact: true }).click();
   await t.getByText(/1 \/ 1 слов/).waitFor();
+  const checks = {};
+  // Switching groups must never present the previous group's invitation.
+  await t.getByPlaceholder('Название группы').fill('Группа B');
+  await t.getByText('Создать группу', { exact: true }).click();
+  const group = t.getByLabel('Группа', { exact: true });
+  await expect(group).toContainText('Группа B');
+  await group.selectOption({ label: 'Группа B' });
+  checks.inviteIsScoped = (await t.locator('input[readonly]').count()) === 0;
+  // Return an invitation after switching away from its group.
+  await group.selectOption({ label: 'Группа A' });
+  let release;
+  const delayed = new Promise((resolve) => {
+    release = resolve;
+  });
+  const route = async (r) => {
+    if (r.request().method() !== 'POST') return r.continue();
+    await delayed;
+    await r.continue();
+  };
+  await t.route('**/invite', route);
+  const started = t.waitForRequest((r) => r.url().endsWith('/invite') && r.method() === 'POST');
+  await t.getByText(/Создать приглашение/).click();
+  await started;
+  await group.selectOption({ label: 'Группа B' });
+  const completed = t.waitForResponse(
+    (r) => r.url().endsWith('/invite') && r.request().method() === 'POST',
+  );
+  release();
+  await completed;
+  await group.selectOption({ label: 'Группа A' });
+  await expect(t.locator('input[readonly]')).not.toHaveValue(link);
+  await group.selectOption({ label: 'Группа B' });
+  await expect(t.locator('input[readonly]')).toHaveCount(0);
+  await t.unroute('**/invite', route);
+  // Password registration alone is insufficient proof of mailbox ownership.
+  const unverified = await account(false);
+  await t.getByText('Участники и публикация книги').click();
+  await t.getByPlaceholder('Имя', { exact: true }).fill('Преподаватель');
+  await t.getByPlaceholder('Электронная почта').fill(unverified.email);
+  await t.getByLabel('Назначить преподавателем').check();
+  const response = t.waitForResponse(
+    (r) => r.url().endsWith('/addMember') && r.request().method() === 'POST',
+  );
+  await t.getByText('Создать или добавить', { exact: true }).click();
+  const status = (await response).status();
+  checks.unverifiedDenied =
+    status >= 400 && !(await db.doc('profiles/' + unverified.uid).get()).get('teacher');
+  await auth.updateUser(unverified.uid, { emailVerified: true });
+  const verified = t.waitForResponse(
+    (r) => r.url().endsWith('/addMember') && r.request().method() === 'POST',
+  );
+  await t.getByText('Создать или добавить', { exact: true }).click();
+  checks.verifiedAllowed =
+    (await verified).ok() && (await db.doc('profiles/' + unverified.uid).get()).get('teacher');
   const pc = await browser(student);
   await pc.getByText('Вспомнили 1 из 1').waitFor();
   // Grade the very same card independently offline. The server must retain both IDs.
@@ -109,6 +164,96 @@ try {
   }
   const rows = await events.get();
   for (const event of rows.docs) expect(event.data().receivedAt).toBeDefined();
+  async function snapshot(p) {
+    return p.evaluate(async (id) => {
+      const db = await new Promise((ok, fail) => {
+        const req = indexedDB.open('khalmg-v1');
+        req.onsuccess = () => ok(req.result);
+        req.onerror = () => fail(req.error);
+      });
+      try {
+        const { state } = await new Promise((ok, fail) => {
+          const r = db.transaction('snapshots').objectStore('snapshots').get(id);
+          r.onsuccess = () => ok(r.result);
+          r.onerror = () => fail(r.error);
+        });
+        return {
+          reviews: state.history.map((e) => [e.id, e.grade]),
+          due: Object.entries(state.cards).map(([k, c]) => [k, c.due]),
+        };
+      } finally {
+        db.close();
+      }
+    }, student.id);
+  }
+  const state = await snapshot(s);
+  expect(state.reviews).toHaveLength(3);
+  expect(state.due).toHaveLength(2);
+  expect(await snapshot(pc)).toEqual(state);
+  for (const p of devices) {
+    await p.reload();
+    await p.getByText('Прогресс').click();
+    await expect(p.getByText('Ответов · 3')).toBeVisible();
+    expect(await snapshot(p)).toEqual(state);
+  }
+  // Firestore document IDs only need to be unique inside their group.
+  const groups = (await db.collection('groups').where('teacher', '==', teacher.id).get()).docs;
+  const [a, b] = ['Группа A', 'Группа B'].map((name) =>
+    groups.find((d) => d.data().title === name),
+  );
+  const w = (await a.ref.collection('work').get()).docs[0];
+  await w.ref.update({ tasks: ['Пункт A'] });
+  await b.ref.update({ members: a.get('members'), access: a.get('access') });
+  await b.ref
+    .collection('work')
+    .doc(w.id)
+    .set({ ...w.data(), group: b.id, title: 'Четверг', words: ['p1-1-2'], tasks: ['Пункт B'] });
+  await pc.goto(url + '/group');
+  const selector = pc.getByLabel('Группа', { exact: true });
+  await expect(selector).toContainText('Группа B');
+  await selector.selectOption({ label: 'Группа A' });
+  await pc.getByLabel('Пункт A').check();
+  await expect
+    .poll(async () =>
+      (
+        await a.ref
+          .collection('scores')
+          .doc(w.id + '_' + student.id)
+          .get()
+      ).get('tasks'),
+    )
+    .toEqual([0]);
+  await selector.selectOption({ label: 'Группа B' });
+  checks.checklistIsScoped = !(await pc.getByLabel('Пункт B').isChecked());
+  const reported = await b.ref
+    .collection('scores')
+    .doc(w.id + '_' + student.id)
+    .get();
+  checks.reportIsScoped = reported.get('count') === 0 && reported.get('tasks').length === 0;
+  await pc.getByText('Учить выбранные слова →').click();
+  checks.trainingIsScoped = (await pc.locator('h2').first().textContent()).trim() === 'Четверг';
+  const tab = await pc.context().newPage();
+  await tab.goto(url + '/group');
+  await tab.getByPlaceholder('Код приглашения').waitFor();
+  await pc.getByRole('button', { name: 'Настройки' }).click();
+  await pc.getByText('Выйти', { exact: true }).click();
+  checks.otherTabLoggedOut = await tab
+    .locator('input[name=email]')
+    .waitFor({ timeout: 4500 })
+    .then(
+      () => true,
+      () => false,
+    );
+  console.log(checks);
+  expect(checks).toEqual({
+    checklistIsScoped: true,
+    reportIsScoped: true,
+    trainingIsScoped: true,
+    inviteIsScoped: true,
+    unverifiedDenied: true,
+    verifiedAllowed: true,
+    otherTabLoggedOut: true,
+  });
   console.log('Two offline devices converged on three reviews');
   console.log('Teacher → invitation → student → assignment → review → summary → second device OK');
 } finally {

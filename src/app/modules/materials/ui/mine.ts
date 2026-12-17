@@ -24,8 +24,7 @@ import { StudyService } from '../../../core/application/study.service';
       <div class="box list">
         @for (it of items(); track it.key) {
           <div class="row">
-            <a class="grow" [routerLink]="it.url" [queryParams]="it.query">{{ it.label }}</a
-            ><button
+            <a class="grow" [routerLink]="it.url" [queryParams]="it.query">{{ it.label }}</a><button
               aria-label="Убрать"
               class="icon"
               (click)="removed = it.key; study.toggle(it.key)"
@@ -105,8 +104,9 @@ import { StudyService } from '../../../core/application/study.service';
         <h2>Ответов · {{ study.state().history.length }}</h2>
         @for (t of progress(); track t.id) {
           <div class="bar">
-            <b>{{ t.id ? 'Урок ' + t.id : 'Мои слова' }}</b
-            ><span>к → р {{ t.k }} · р → к {{ t.r }} / {{ t.total }}</span>
+            <b>{{ t.id ? 'Урок ' + t.id : 'Мои слова' }}</b><span
+              >к → р {{ t.k }} · р → к {{ t.r }} / {{ t.total }}</span
+            >
           </div>
           <progress [value]="t.k + t.r" [max]="t.total * 2"></progress>
         }

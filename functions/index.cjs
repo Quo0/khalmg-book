@@ -87,6 +87,12 @@ exports.addMember = endpoint(async (p, d) => {
   let u;
   try {
     u = await auth.getUserByEmail(email);
+    if (!u.emailVerified) {
+      throw new HttpsError(
+        'failed-precondition',
+        'Владелец существующей учётной записи должен подтвердить почту в настройках.',
+      );
+    }
   } catch (e) {
     if (e.code !== 'auth/user-not-found') throw e;
     u = await auth.createUser({ email, displayName: name });

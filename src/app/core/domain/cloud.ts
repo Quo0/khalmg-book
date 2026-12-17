@@ -27,6 +27,10 @@ export interface Assignment {
   tasks: string[];
   deadline: string;
 }
+export function taskKey(assignment: Assignment, index: number) {
+  const prefix = assignment.group === 'local' ? '' : assignment.group + ':';
+  return 'task:' + prefix + assignment.id + ':' + index;
+}
 export interface Summary {
   assignment: string;
   student: string;
@@ -45,7 +49,7 @@ export interface Material {
 export interface Classroom {
   groups: Group[];
   work: Assignment[];
-  scores: Summary[];
+  scores: (Summary & { group: string })[];
   materials: Material[];
 }
 export const emptyClass = (): Classroom => ({ groups: [], work: [], scores: [], materials: [] });
@@ -60,7 +64,8 @@ export class ActiveProfile {
   }
 }
 export abstract class AuthRepository {
-  abstract current(): Promise<Profile | null>;
+  abstract current(onSessionEnd: () => void): Promise<Profile | null>;
+  abstract verifyEmail(): Promise<void>;
   abstract login(email: string, pass: string, register?: boolean): Promise<void>;
   abstract reset(email: string): Promise<void>;
   abstract logout(): Promise<void>;

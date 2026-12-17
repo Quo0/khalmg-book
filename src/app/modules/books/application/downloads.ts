@@ -1,9 +1,11 @@
 import { inject, Injectable, resource, signal } from '@angular/core';
-import { BookRepository, DocumentRenderer, Section, sections } from '../domain/book';
+import { BookRepository, DocumentRenderer, Section, sections, OfflineShell } from '../domain/book';
 import { StudyService } from '../../../core/application/study.service';
 @Injectable({ providedIn: 'root' })
 export class Downloads {
   private books = inject(BookRepository);
+  private shell = inject(OfflineShell);
+  offline = resource({ loader: () => this.shell.ready() });
   private renderer = inject(DocumentRenderer);
   private study = inject(StudyService);
   saved = resource({ loader: () => this.books.saved(), defaultValue: [] });
@@ -30,7 +32,7 @@ export class Downloads {
         return;
       }
       for (const section of sections) {
-        await this.books.download(section);
+        if ((await this.books.download(section)) === 'book') break;
         this.saved.reload();
       }
     });

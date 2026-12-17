@@ -45,15 +45,31 @@ export class CachedBookRepository implements BookRepository {
       .filter((s) => names.has(this.url('original')) || names.has(this.url(s.id)))
       .map((s) => s.id);
   }
-  async download(s: Section) {
+  async download(s: Section): Promise<'book' | 'section'> {
+    const result = await this.bytes(s);
+    return result.full ? 'book' : 'section';
+  }
+  async bytes(s: Section) {
     const cache = await this.open();
-    if ((await cache.match(this.url('original'))) || (await cache.match(this.url(s.id)))) return;
+    // Cache API entries can be truncated or corrupted after a successful download.
+    for (const full of [true, false]) {
+      const url = this.url(full ? 'original' : s.id);
+      const cached = await cache.match(url);
+      if (!cached) continue;
+      try {
+        const bytes = new Uint8Array(await cached.arrayBuffer());
+        await validate(bytes, full ? undefined : s);
+        return { bytes, first: full ? 1 : s.start, full };
+      } catch {
+        await cache.delete(url);
+      }
+    }
     if (!this.session.require().local) {
       const original = await this.storage.get('library/pkkya1.pdf');
       const bytes = new Uint8Array(await original.arrayBuffer());
       await validate(bytes);
       await cache.put(this.url('original'), new Response(original));
-      return;
+      return { bytes, first: 1, full: true };
     }
     const result = await fetch(this.url(s.id));
     const buf = new Uint8Array(await result.arrayBuffer());
@@ -64,6 +80,7 @@ export class CachedBookRepository implements BookRepository {
       this.url(s.id),
       new Response(buf, { headers: { 'content-type': 'application/pdf' } }),
     );
+    return { bytes: buf, first: s.start, full: false };
   }
   async remove(s: Section) {
     const cache = await this.open();
@@ -73,14 +90,6 @@ export class CachedBookRepository implements BookRepository {
   }
   async clear() {
     await caches.delete('khalmg-pkkya1-v1-' + this.session.require().id);
-  }
-  async bytes(s: Section) {
-    const cache = await this.open();
-    await this.download(s);
-    const full = await cache.match(this.url('original'));
-    const result = full ?? (await cache.match(this.url(s.id)));
-    if (!result) throw Error('Повторите загрузку раздела');
-    return { bytes: new Uint8Array(await result.arrayBuffer()), first: full ? 1 : s.start };
   }
 }
 @Injectable()

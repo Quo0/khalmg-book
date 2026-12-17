@@ -1,6 +1,31 @@
 import { test, expect } from '@playwright/test';
 import { existsSync } from 'node:fs';
 const book = existsSync('.local/book/checksums.json');
+test('import original PDF and open the final lesson offline', async ({ page, context }) => {
+  test.skip(!existsSync('ПККЯ часть 1.pdf'), 'Выберите оригинальный файл учебника');
+  await page.goto('/downloads');
+  await page.locator('input[accept="application/pdf"]').setInputFiles('ПККЯ часть 1.pdf');
+  await expect(page.getByText('33 из 33 разделов на устройстве')).toBeVisible();
+  await expect(page.getByText('Приложение готово к работе без сети')).toBeVisible();
+  const second = await context.newPage();
+  await context.setOffline(true);
+  await second.goto('/lesson/25');
+  await second.getByText('Текст и диалоги').click();
+  await expect(second.locator('.paper img')).toBeVisible();
+  await second.goto('/train?lesson=25');
+  await second.getByText(/Начать ·/).click();
+  await expect(second.locator('.scan').first()).toBeVisible();
+});
+test('reader replaces corrupted cached bytes from trusted source', async ({ page }) => {
+  test.skip(!book, 'Подготовьте учебник командой npm run book');
+  await page.goto('/downloads');
+  await page.evaluate(async () => {
+    const cache = await caches.open('khalmg-pkkya1-v1-local');
+    await cache.put('/book/lesson-1.pdf', new Response('%PDF-not-usable'));
+  });
+  await page.goto('/read/24');
+  await expect(page.getByAltText('Страница 24')).toBeVisible({ timeout: 3000 });
+});
 test('reader includes PDF cover and final page without phantom pages', async ({ page }) => {
   test.skip(!book, 'Подготовьте учебник командой npm run book');
   await page.goto('/read/0');

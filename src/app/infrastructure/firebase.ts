@@ -2,6 +2,8 @@ import { Provider } from '@angular/core';
 import { initializeApp, FirebaseOptions } from 'firebase/app';
 import {
   sendPasswordResetEmail,
+  sendEmailVerification,
+  onAuthStateChanged,
   getAuth,
   connectAuthEmulator,
   signInWithEmailAndPassword,
@@ -60,10 +62,16 @@ export function firebaseProviders(config: {
   const call = async <T>(name: string, data: object) =>
     (await httpsCallable<object, T>(fn, name)(data)).data;
   class FirebaseAuthRepository implements AuthRepository {
-    async current() {
+    async current(onSessionEnd: () => void) {
       await auth.authStateReady();
       const u = auth.currentUser;
       if (!u) return null;
+      const stop = onAuthStateChanged(auth, (next) => {
+        if (next?.uid !== u.uid) {
+          stop();
+          onSessionEnd();
+        }
+      });
       const key = 'profile:' + u.uid;
       const cached = localStorage.getItem(key);
       if (cached && !navigator.onLine) return JSON.parse(cached) as Profile;
@@ -85,6 +93,13 @@ export function firebaseProviders(config: {
         email,
         password,
       );
+    }
+    async verifyEmail() {
+      const user = auth.currentUser;
+      if (!user) throw Error('Сначала войдите в профиль');
+      await user.reload();
+      if (user.emailVerified) throw Error('Адрес уже подтверждён');
+      await sendEmailVerification(user);
     }
     async reset(email: string) {
       await sendPasswordResetEmail(auth, email);
@@ -153,7 +168,12 @@ export function firebaseProviders(config: {
         };
         result.work.push(...(await read<Assignment>('work')));
         result.materials.push(...(await read<Material>('materials')));
-        result.scores.push(...(await read<Summary>('scores', g.teacher !== u.id)));
+        result.scores.push(
+          ...(await read<Summary>('scores', g.teacher !== u.id)).map((score) => ({
+            ...score,
+            group: g.id,
+          })),
+        );
       }
       return result;
     }

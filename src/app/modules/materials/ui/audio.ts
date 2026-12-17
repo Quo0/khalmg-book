@@ -6,8 +6,9 @@ import { StudyService } from '../../../core/application/study.service';
   template: ` @if (p.title()) {
     <aside class="box player">
       <div class="bar">
-        <b>{{ p.title() }}</b
-        ><button aria-label="Закрыть плеер" (click)="p.stop()"><i class="pi pi-times"></i></button>
+        <b>{{ p.title() }}</b><button aria-label="Закрыть плеер" (click)="p.stop()">
+          <i class="pi pi-times"></i>
+        </button>
       </div>
       <input
         aria-label="Позиция"

@@ -89,11 +89,14 @@ export const controls = [
   302, 302, 302,
 ];
 export const exercisePages = [27, 28, 28, 28, 29, 30, 30];
+export abstract class OfflineShell {
+  abstract ready(): Promise<boolean>;
+}
 export abstract class BookRepository {
   abstract bytes(section: Section): Promise<{ bytes: Uint8Array; first: number }>;
   abstract clear(): Promise<void>;
   abstract saved(): Promise<string[]>;
-  abstract download(s: Section): Promise<void>;
+  abstract download(s: Section): Promise<'book' | 'section'>;
   abstract remove(s: Section): Promise<void>;
   abstract import(file: File): Promise<void>;
 }

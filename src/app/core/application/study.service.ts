@@ -9,6 +9,7 @@ import {
   Assignment,
   emptyClass,
   Summary,
+  taskKey,
 } from '../domain/cloud';
 import {
   Journal,
@@ -129,7 +130,14 @@ export class StudyService {
   private async init() {
     try {
       await this.scheduler.ready;
-      const user = await this.auth.current();
+      const user = await this.auth.current(() => {
+        // Firebase authentication is shared across tabs. Close this session on any UID change.
+        this.ready.set(false);
+        this.user.set(null);
+        this.classroom.set(emptyClass());
+        this.state.set(project([], this.scheduler));
+        location.replace('/');
+      });
       this.user.set(user);
       if (user) {
         this.active.set(user);
@@ -221,9 +229,7 @@ export class StudyService {
       assignment: a.id,
       student: this.user()!.id,
       count: a.words.filter((w) => credited(this.state(), w, a.direction)).length,
-      tasks: a.tasks
-        .map((_, i) => i)
-        .filter((i) => this.fields()['task:' + a.id + ':' + i] === '1'),
+      tasks: a.tasks.map((_, i) => i).filter((i) => this.fields()[taskKey(a, i)] === '1'),
     };
   }
   async sync() {
@@ -252,7 +258,9 @@ export class StudyService {
       localStorage.setItem('class:' + u.id, JSON.stringify(next));
       for (const a of this.myWork()) {
         const p = this.progress(a),
-          prev = next.scores.find((r) => r.assignment === a.id && r.student === u.id);
+          prev = next.scores.find(
+            (r) => r.group === a.group && r.assignment === a.id && r.student === u.id,
+          );
         if (!prev || prev.count !== p.count || prev.tasks.join() !== p.tasks.join())
           await this.groups.report(a.group, p);
       }

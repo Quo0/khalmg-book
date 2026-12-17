@@ -31,8 +31,7 @@ import { catalog, sectionAt } from '../../books/domain/book';
         </div>
         <div class="bar totals">
           <div class="ring" [style.--progress]="pct() + '%'">
-            <strong>{{ done() }}</strong
-            ><small>сегодня</small>
+            <strong>{{ done() }}</strong><small>сегодня</small>
           </div>
           <div class="grow stack">
             <div class="bar">
@@ -49,7 +48,7 @@ import { catalog, sectionAt } from '../../books/domain/book';
     @if (study.myWork().length) {
       <section class="box stack">
         <h2>{{ study.user()?.local ? 'Личный план' : 'План группы' }}</h2>
-        @for (a of study.myWork(); track a.id) {
+        @for (a of study.myWork(); track a.group + ':' + a.id) {
           <a class="bar" routerLink="/group"
             ><span>{{ a.title }}</span
             ><b>{{ study.progress(a).count }} из {{ a.words.length }} слов →</b></a
@@ -67,8 +66,7 @@ import { catalog, sectionAt } from '../../books/domain/book';
           <a class="row" [routerLink]="item.url" [queryParams]="item.query">
             <span class="tile" [class]="item.color"><i [class]="'pi pi-' + item.icon"></i></span>
             <div class="grow">
-              <b>{{ item.title }}</b
-              ><small>{{ item.desc }}</small>
+              <b>{{ item.title }}</b><small>{{ item.desc }}</small>
             </div>
             <i class="pi pi-chevron-right"></i>
           </a>

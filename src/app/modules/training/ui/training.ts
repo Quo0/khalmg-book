@@ -84,8 +84,9 @@ function interval(ms: number) {
     } @else {
       <div class="compact stack">
         <div class="bar">
-          <small>{{ free() ? 'Свободная практика' : 'FSRS · Сегодня' }}</small
-          ><b>{{ index() }} / {{ queue().length }}</b>
+          <small>{{ free() ? 'Свободная практика' : 'FSRS · Сегодня' }}</small><b
+            >{{ index() }} / {{ queue().length }}</b
+          >
         </div>
         <progress [value]="index()" [max]="queue().length"></progress>
         @if (current(); as w) {
@@ -140,8 +141,7 @@ function interval(ms: number) {
             <div class="grades">
               @for (l of labels; track l; let i = $index) {
                 <button class="outline" [disabled]="busy()" (click)="rate(i + 1)">
-                  <b>{{ l }}</b
-                  ><small>{{ times[i] }}</small>
+                  <b>{{ l }}</b><small>{{ times[i] }}</small>
                 </button>
               }
             </div>
@@ -164,7 +164,11 @@ function interval(ms: number) {
 export class Training {
   study = inject(StudyService);
   private params = inject(ActivatedRoute).snapshot.queryParams;
-  assignment = this.study.myWork().find((a) => a.id === this.params['assignment']);
+  assignment = this.study
+    .myWork()
+    .find(
+      (a) => a.id === this.params['assignment'] && a.group === (this.params['group'] ?? 'local'),
+    );
   lesson = signal<string>(this.params['lesson'] ?? '');
   direction = signal<Direction>(this.assignment?.direction ?? 'both');
   lessons = lessons;

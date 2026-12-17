@@ -89,8 +89,7 @@ import {
           >
             <span class="tile">{{ s.lesson || '§' }}</span>
             <div class="grow">
-              <b>{{ mode === 2 ? s.topic : s.title }}</b
-              ><small
+              <b>{{ mode === 2 ? s.topic : s.title }}</b><small
                 >{{ s.lesson ? 'Урок ' + s.lesson + ' · ' : '' }}Стр.
                 {{ mode === 2 ? s.grammar : s.start - 1
                 }}{{ mode === 2 ? '' : '–' + (s.end - 1) }}</small
@@ -219,6 +218,18 @@ export class Lesson {
     <div class="box stack">
       <h2>ПККЯ · Часть I</h2>
       <p>{{ dl.saved.value().length }} из {{ sections.length }} разделов на устройстве</p>
+      <div role="status">
+        @if (dl.offline.isLoading()) {
+          <small>Подготовка приложения к работе без сети… Пока оставайтесь онлайн.</small>
+        } @else if (dl.offline.value()) {
+          <small><i class="pi pi-check-circle"></i> Приложение готово к работе без сети</small>
+        } @else {
+          <small>Готовность к работе без сети не подтверждена.</small>
+          <button type="button" class="link" (click)="dl.offline.reload()">
+            Проверить ещё раз
+          </button>
+        }
+      </div>
       <progress [max]="sections.length" [value]="dl.saved.value().length"></progress>
       <div class="bar wrap">
         <button class="primary" [disabled]="dl.busy()" (click)="dl.run()">

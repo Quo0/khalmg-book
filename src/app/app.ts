@@ -43,6 +43,12 @@ export class App {
     });
     this.working = false;
   }
+  verifyEmail() {
+    void this.study.run(async () => {
+      await this.study.auth.verifyEmail();
+      this.study.flash('Письмо отправлено. Подтвердите адрес по ссылке.');
+    });
+  }
   async logout() {
     await this.study.auth.logout();
     location.replace('/');

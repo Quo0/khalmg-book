@@ -10,6 +10,7 @@ export class LocalProfile implements AuthRepository {
     return localProfile;
   }
   async reset() {}
+  async verifyEmail() {}
   async logout() {}
   async login() {
     throw Error('Для этой сборки выбран локальный режим');
