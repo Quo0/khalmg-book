@@ -14,18 +14,26 @@ const env = await initializeTestEnvironment({
 try {
   await env.withSecurityRulesDisabled(async (ctx) => {
     const db = ctx.firestore();
-    for (const id of ['teacher', 'student', 'other'])
+    for (const id of ['teacher', 'student', 'other', 'blocked', 'admin'])
       await setDoc(doc(db, 'profiles', id), {
         id,
-        admin: false,
+        admin: id === 'admin',
+        status: id === 'blocked' ? 'blocked' : 'active',
         enrolled: id !== 'other',
         teacher: id === 'teacher',
       });
-    await setDoc(doc(db, 'groups', 'one'), { access: ['teacher', 'student'], teacher: 'teacher' });
+    await setDoc(doc(db, 'groups', 'one'), {
+      access: ['teacher', 'student', 'blocked'],
+      teacher: 'teacher',
+    });
   });
-  const [teacher, student, other] = ['teacher', 'student', 'other'].map((id) =>
-    env.authenticatedContext(id),
-  );
+  const [teacher, student, other, blocked, admin] = [
+    'teacher',
+    'student',
+    'other',
+    'blocked',
+    'admin',
+  ].map((id) => env.authenticatedContext(id, { email_verified: true, auth_time: 1700000000 }));
   const [t, s, o] = [teacher, student, other].map((ctx) => ctx.firestore());
   const work = 'groups/one/work/x',
     entry = 'users/student/events/a',
@@ -53,7 +61,16 @@ try {
   await assertFails(getDoc(doc(t, entry)));
   await assertFails(setDoc(doc(s, entry), { id: 'a', at: 11, type: 'put', key: 'note:1' }));
   const report = { student: 'student', assignment: 'x', count: 1, tasks: [] };
-  await assertSucceeds(setDoc(doc(s, score), report));
+  await assertFails(setDoc(doc(s, score), report));
+  await env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), score), report));
+  await assertFails(getDoc(doc(blocked.firestore(), work)));
+  await assertFails(getDoc(doc(admin.firestore(), entry)));
+  await assertSucceeds(getDoc(doc(admin.firestore(), work)));
+  await assertFails(
+    getDoc(doc(env.authenticatedContext('student', { email_verified: false }).firestore(), work)),
+  );
+  await assertFails(getDoc(doc(s, 'invites/secret')));
+  await assertFails(getDoc(doc(s, 'audit/one')));
   await assertSucceeds(getDoc(doc(t, score)));
   await assertFails(getDoc(doc(o, score)));
   await assertFails(setDoc(doc(s, score), { ...report, count: 2 }));
@@ -63,6 +80,8 @@ try {
   );
   await assertSucceeds(getBytes(ref(student.storage(), path)));
   await assertFails(getBytes(ref(other.storage(), path)));
+  await assertFails(getBytes(ref(blocked.storage(), path)));
+  await assertSucceeds(getBytes(ref(admin.storage(), path)));
   await assertFails(
     uploadBytes(ref(student.storage(), path + '2'), new Uint8Array([5]), {
       contentType: 'audio/mpeg',
@@ -70,5 +89,6 @@ try {
   );
   console.log('Firestore and Storage access checks passed');
 } finally {
+  await env.clearFirestore();
   await env.cleanup();
 }

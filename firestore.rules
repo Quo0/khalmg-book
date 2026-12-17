@@ -1,15 +1,18 @@
 rules_version = '2';
 service cloud.firestore {
  match /databases/{database}/documents {
- function me(){return get(/databases/$(database)/documents/profiles/$(request.auth.uid)).data.id;}
+ function profile(){return get(/databases/$(database)/documents/profiles/$(request.auth.uid)).data;}
+ function active(){return request.auth!=null && request.auth.token.email_verified==true &&
+    profile().status=='active' && request.auth.token.auth_time>profile().get('sessionCutoff',0);}
+ function me(){return profile().id;}
  function classroom(g){return get(/databases/$(database)/documents/groups/$(g)).data;}
- function member(g){return me() in classroom(g).access;}
- function teacher(g){return me()==classroom(g).teacher;}
+ function member(g){return active() && (profile().admin || me() in classroom(g).access);}
+ function teacher(g){return active() && (profile().admin || (profile().teacher && me()==classroom(g).teacher));}
  match /profiles/{uid}{allow get: if request.auth!=null && uid==request.auth.uid;}
  match /users/{owner}/events/{event}{
- allow read: if owner==me();
+ allow read: if active() && owner==me();
  function validEvent(e){
-   return owner==me() && e.id==event && e.receivedAt==request.time &&
+   return active() && owner==me() && e.id==event && e.receivedAt==request.time &&
      e.at is int && e.at>=0 && e.at<=8640000000000000 && e.key is string &&
      ((e.type=='review' && e.grade in [1,2,3,4] && e.key.matches('[a-zA-Z0-9_-]+:[kr]') &&
         (!('retention' in e) || e.retention in [0.85,0.9,0.95])) ||
@@ -20,7 +23,7 @@ service cloud.firestore {
     request.resource.data.diff(resource.data).affectedKeys().hasOnly(['receivedAt']);
  }
  match /groups/{g}{
- allow read: if me() in resource.data.access;
+ allow read: if active() && (profile().admin || me() in resource.data.access);
  match /work/{id}{
  allow read: if member(g);
  allow create,update: if teacher(g) && request.resource.data.group==g && request.resource.data.id==id;
@@ -32,11 +35,7 @@ service cloud.firestore {
  }
  match /scores/{id}{
  allow read: if teacher(g) || (member(g)&&resource.data.student==me());
- allow create,update: if member(g) && request.resource.data.student==me() &&
- request.resource.data.keys().hasOnly(['assignment','student','count','tasks']) &&
- id==request.resource.data.assignment+'_'+me() && request.resource.data.tasks is list &&
- request.resource.data.count is int && request.resource.data.count>=0 &&
- request.resource.data.count<=get(/databases/$(database)/documents/groups/$(g)/work/$(request.resource.data.assignment)).data.words.size();
+ // Only report() can validate all task indices and stamp the aggregate.
  }
  }
  }
