@@ -28,6 +28,7 @@ export interface Group {
   id: string;
   title: string;
   teacher: string;
+  teacherEpoch?: number;
   teacherName?: string;
   members: Membership[];
 }
