@@ -1,0 +1,58 @@
+[
+  {
+    "id": "p1-1-lesson-1",
+    "lesson": 1,
+    "kind": "lesson",
+    "number": "I",
+    "page": 27,
+    "endPage": 28
+  },
+  {
+    "id": "p1-1-lesson-2",
+    "lesson": 1,
+    "kind": "lesson",
+    "number": "II",
+    "page": 28,
+    "endPage": 28
+  },
+  {
+    "id": "p1-1-lesson-3",
+    "lesson": 1,
+    "kind": "lesson",
+    "number": "III",
+    "page": 28,
+    "endPage": 28
+  },
+  {
+    "id": "p1-1-lesson-4",
+    "lesson": 1,
+    "kind": "lesson",
+    "number": "IV",
+    "page": 28,
+    "endPage": 29
+  },
+  {
+    "id": "p1-1-lesson-5",
+    "lesson": 1,
+    "kind": "lesson",
+    "number": "V",
+    "page": 29,
+    "endPage": 29
+  },
+  {
+    "id": "p1-1-lesson-6",
+    "lesson": 1,
+    "kind": "lesson",
+    "number": "VI",
+    "page": 30,
+    "endPage": 30
+  },
+  {
+    "id": "p1-1-lesson-7",
+    "lesson": 1,
+    "kind": "lesson",
+    "number": "VII",
+    "page": 30,
+    "endPage": 30
+  }
+]
