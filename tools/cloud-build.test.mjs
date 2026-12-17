@@ -63,9 +63,31 @@ test(
         { timeout: 20000 },
       )
       .toBe(true);
-    const invite = await context.newPage();
+    const isolated = await browser.newContext({
+      serviceWorkers: 'block',
+      viewport: { width: 390, height: 844 },
+      isMobile: true,
+    });
+    await isolated.route(/^https?:\/\/(?!127\.0\.0\.1:)/, (r) => r.abort());
+    const invite = await isolated.newPage();
+    // No outgoing production calls in this build check. Exercise both entry paths.
+    await invite.route('**/join', (r) =>
+      r.fulfill({
+        headers: { 'Access-Control-Allow-Origin': url },
+        json: {
+          result: {
+            role: 'student',
+            title: 'Группа А',
+            invitedBy: { name: 'Анна', role: 'Преподаватель' },
+            existing: false,
+            expires: Date.now() + 86400000,
+          },
+        },
+      }),
+    );
     await invite.goto(url + '/group#invite=preview');
-    await expect(invite.getByRole('heading', { name: 'Приглашение' })).toBeVisible();
+    await expect(invite.getByRole('heading', { name: 'Группа А' })).toBeVisible();
+    await expect(invite.getByText('Приглашает Анна')).toBeVisible();
     await expect(invite.getByLabel('Почта')).toBeVisible();
     await expect(invite.locator('input')).toHaveCount(1);
     await invite.locator('.brand').click();
@@ -81,7 +103,7 @@ test(
     await expect(invite.getByLabel('Новый пароль')).toBeVisible();
     await expect(invite.getByLabel('Почта')).toHaveValue('');
     assert(!invite.url().includes('oobCode'));
-    await invite.close();
+    await isolated.close();
     await context.setOffline(true);
     const second = await context.newPage();
     assert((await second.goto(url)).fromServiceWorker());

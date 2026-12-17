@@ -71,6 +71,15 @@ export interface Invitation extends InviteRequest {
   createdAt: number;
   status: 'pending' | 'revoked' | 'accepted' | 'expired';
 }
+export interface InvitationInfo {
+  role: InviteRequest['role'];
+  title: string;
+  invitedBy: Pick<Inviter, 'name' | 'role'>;
+}
+export interface InvitationEntry extends InvitationInfo {
+  existing: boolean;
+  expires: number;
+}
 export interface AuditEntry {
   actor: Inviter;
   action: string;
@@ -90,6 +99,7 @@ export type ManagementAction =
 export abstract class InvitationsRepository {
   abstract create(d: InviteRequest): Promise<string>;
   abstract list(): Promise<Invitation[]>;
+  abstract describe(token: string): Promise<InvitationEntry>;
   abstract sendSetup(token: string, email: string): Promise<void>;
   abstract setupEmail(link: string, token: string): Promise<string | null>;
   abstract completeSetup(
@@ -99,7 +109,7 @@ export abstract class InvitationsRepository {
     password: string,
   ): Promise<void>;
   abstract accept(token: string): Promise<string>;
-  abstract preview(token: string): Promise<Pick<Invitation, 'title' | 'role' | 'invitedBy'>>;
+  abstract preview(token: string): Promise<InvitationInfo>;
   abstract revoke(id: string): Promise<void>;
 }
 export abstract class AdministrationRepository {

@@ -94,6 +94,25 @@ try {
   await denied(invite(a, s, other));
   await denied(invite(s, a, group));
   await denied(invoke(s, 'createGroup', { title: 'Группа ученика' }));
+  const firstTime = { name: 'Новичок', email: randomUUID() + '@example.test' };
+  const personal = await invite(a, firstTime, group);
+  const describe = (token) => invoke(null, 'join', { action: 'describe', token });
+  const details = await describe(personal);
+  assert.equal(details.existing, false);
+  assert.equal(details.title, 'Проверка');
+  assert.deepEqual(Object.keys(details.invitedBy).sort(), ['name', 'role']);
+  assert.ok(!JSON.stringify(details).includes(firstTime.email));
+  await denied(prepare(personal, s.email));
+  await assert.rejects(auth.getUserByEmail(firstTime.email), { code: 'auth/user-not-found' });
+  const replacement = await invite(a, firstTime, group);
+  await denied(describe(personal));
+  await denied(prepare(personal, firstTime.email));
+  const setupNew = await prepare(replacement, firstTime.email);
+  const reserved = await auth.getUserByEmail(firstTime.email);
+  assert.equal((await ref(replacement).get()).get('uid'), reserved.uid);
+  assert.equal((await db.doc('profiles/' + reserved.uid).get()).exists, false);
+  await invoke(a, 'invite', { action: 'revoke', id: ref(replacement).id });
+  await denied(describe('setup.' + setupNew));
   const expired = await invite(a, s, group);
   await ref(expired).update({ expires: 0 });
   await denied(join(s, expired));
@@ -106,6 +125,11 @@ try {
   await denied(join(s, invalidated));
   await denied(join(unverified, await invite(owner, unverified)));
   const token = await invite(a, s, group);
+  assert.equal((await describe(token)).existing, true);
+  await assert.rejects(
+    invoke(null, 'join', { action: 'prepare', newOnly: true, token, email: s.email }),
+    /ALREADY_EXISTS/,
+  );
   await denied(join(b, token));
   await denied(prepare(token, b.email));
   const setup = await prepare(token, s.email.toUpperCase());
@@ -151,7 +175,11 @@ try {
   await denied(adminAction(owner, { ...block, id: owner.id }));
   await denied(adminAction(a, { ...block, id: s.id }));
   const outstanding = await invite(a, s, group);
+  const thirdGroup = await invoke(b, 'createGroup', { title: 'Новая группа' });
+  const unbound = await invite(b, a, thirdGroup);
+  await ref(unbound).update({ uid: '', awaitingAccount: true });
   await adminAction(owner, block);
+  assert.equal((await ref(unbound).get()).get('status'), 'revoked');
   assert.equal((await auth.getUser(a.ref.id)).disabled, true);
   await denied(invoke(a, 'registerProfile', {}));
   await denied(join(s, outstanding));

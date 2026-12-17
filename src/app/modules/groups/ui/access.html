@@ -1,8 +1,29 @@
 <section class="compact box stack" [attr.aria-busy]="working()">
+  @if (preview(); as info) {
+    <header class="invitation">
+      <p class="eyebrow">
+        {{ info.role === 'teacher' ? 'Приглашение преподавателю' : 'Приглашение в группу' }}
+      </p>
+      <h1>{{ info.role === 'teacher' ? 'Кабинет преподавателя' : info.title }}</h1>
+      <p>Приглашает {{ info.invitedBy.name }}</p>
+    </header>
+  }
   @switch (step()) {
-    @case ('email') {
+    @case ('opening') {
       <h1>Приглашение</h1>
-      <p>Введите почту, на которую вас пригласили. Мы пришлём ссылку для установки пароля.</p>
+      @if (working()) {
+        <p role="status">Проверяем ссылку…</p>
+      } @else {
+        <button class="outline" (click)="open()">Проверить ещё раз</button
+        ><a href="/">Войти в свой аккаунт</a>
+      }
+    }
+    @case ('email') {
+      <h2>Создайте аккаунт</h2>
+      <p>
+        Укажите почту, на которую вас пригласили. Мы пришлём ссылку для подтверждения адреса. Затем
+        вы зададите пароль и сразу войдёте.
+      </p>
       <form class="stack" ngNativeValidate (ngSubmit)="requestEmail()">
         <label
           >Почта<input
@@ -14,20 +35,16 @@
             [readOnly]="working()"
         /></label>
         <button class="primary" [disabled]="working()">
-          {{ working() ? 'Отправляем…' : 'Получить письмо' }}
+          {{ working() ? 'Отправляем…' : 'Подтвердить почту' }}
         </button>
       </form>
-      <button class="link" [disabled]="working()" (click)="show('login')">
-        У меня уже есть пароль
-      </button>
     }
     @case ('sent') {
-      <p class="eyebrow"><i class="pi pi-envelope" aria-hidden="true"></i>Хальмг book</p>
-      <h1>Проверьте почту</h1>
-      @if (token()) {
+      <h2>Проверьте почту</h2>
+      @if (!resetting) {
         <p>
-          Мы отправили письмо на <strong>{{ email }}</strong>. Откройте ссылку и придумайте пароль.
-          После этого вы сразу войдёте в приложение.
+          На <strong>{{ email }}</strong> придёт служебное письмо от Firebase. Нажмите в нём «Войти
+          в аккаунт» и придумайте пароль. Приглашение откроется автоматически.
         </p>
       } @else {
         <p>
@@ -36,16 +53,16 @@
         </p>
       }
       <small>Письма нет? Проверьте папку «Спам».</small>
-      <button class="outline" [disabled]="working()" (click)="requestEmail()">
+      <button class="outline" [disabled]="working()" (click)="requestEmail(resetting)">
         {{ working() ? 'Отправляем…' : 'Отправить ещё раз' }}
       </button>
-      @if (token()) {
+      @if (!resetting) {
         <button class="link" [disabled]="working()" (click)="show('email')">Изменить почту</button>
       }
       <button class="link" [disabled]="working()" (click)="show('login')">Войти с паролем</button>
     }
     @case ('password') {
-      <h1>Придумайте пароль</h1>
+      <h2>Придумайте пароль</h2>
       @if (askEmail) {
         <p>Чтобы принять приглашение в этом браузере, укажите почту, на которую пришло письмо.</p>
       } @else {
@@ -78,13 +95,22 @@
         /></label>
         <small id="hint">Не менее 8 символов</small>
         <button class="primary" [disabled]="working()">
-          {{ working() ? 'Входим…' : 'Установить пароль и войти' }}
+          {{
+            working()
+              ? 'Входим…'
+              : preview()?.role === 'student'
+                ? 'Создать аккаунт и вступить'
+                : 'Создать аккаунт и войти'
+          }}
         </button>
       </form>
     }
     @case ('login') {
-      <h1>Войти</h1>
-      @if (!token()) {
+      @if (token()) {
+        <h2>Войдите в свой аккаунт</h2>
+        <p>Ваши группы и прогресс сохранятся.</p>
+      } @else {
+        <h1>Войти</h1>
         <p>
           Регистрация только по приглашению. Откройте ссылку от преподавателя или администратора.
         </p>
@@ -110,15 +136,23 @@
             [readOnly]="working()"
         /></label>
         <button class="primary" [disabled]="working()">
-          {{ working() ? 'Входим…' : token() ? 'Войти и принять приглашение' : 'Продолжить' }}
+          {{
+            working()
+              ? 'Входим…'
+              : !token()
+                ? 'Продолжить'
+                : preview()?.role === 'student'
+                  ? 'Войти и вступить в группу'
+                  : 'Войти и принять приглашение'
+          }}
         </button>
       </form>
-      @if (token()) {
-        <button class="link" [disabled]="working()" (click)="show('email')">
-          Получить письмо для установки пароля
-        </button>
+      @if (token() && !existing) {
+        <button class="link" [disabled]="working()" (click)="show('email')">Создать аккаунт</button>
       } @else {
-        <button class="link" [disabled]="working()" (click)="requestEmail()">Забыли пароль?</button>
+        <button class="link" [disabled]="working()" (click)="requestEmail(true)">
+          Забыли пароль?
+        </button>
       }
     }
     @case ('invalid') {
@@ -131,12 +165,12 @@
       }
     }
     @case ('review') {
-      <h1>Приглашение</h1>
+      @if (!preview()) {
+        <h1>Приглашение</h1>
+      }
       @if (preview(); as info) {
-        <h2>{{ info.role === 'teacher' ? 'Стать преподавателем' : info.title }}</h2>
-        <p>Приглашает {{ info.invitedBy.name }} · {{ info.invitedBy.role }}</p>
         <button class="primary" [disabled]="working()" (click)="accept()">
-          Принять приглашение
+          {{ info.role === 'student' ? 'Вступить в группу' : 'Принять приглашение' }}
         </button>
       } @else if (token()) {
         <button class="primary" [disabled]="working()" (click)="review()">
@@ -145,7 +179,7 @@
       } @else {
         <p>Откройте персональную ссылку от преподавателя или администратора.</p>
       }
-      @if (!preview() && !working()) {
+      @if (!preview() && !working() && !token()) {
         <button class="outline" (click)="verify()">Подтвердить почту</button>
       }
       <button class="link" [disabled]="working()" (click)="switchAccount()">Сменить аккаунт</button>

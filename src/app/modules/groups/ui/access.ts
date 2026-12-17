@@ -3,7 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { StudyService } from '../../../core/application/study.service';
 import { ClassroomService } from '../../../core/application/classroom.service';
-import { Invitation } from '../../../core/domain/cloud';
+import { InvitationInfo } from '../../../core/domain/cloud';
 
 export function invitationToken() {
   const fragment = new URLSearchParams(location.hash.slice(1));
@@ -11,17 +11,19 @@ export function invitationToken() {
   return setup ? 'setup.' + setup : fragment.get('invite') || '';
 }
 
-type Step = 'email' | 'sent' | 'login' | 'password' | 'review' | 'invalid';
+type Step = 'opening' | 'email' | 'sent' | 'login' | 'password' | 'review' | 'invalid';
 function messageFor(error: unknown) {
   const code = (error as { code?: string })?.code?.split('/').pop();
   switch (code) {
     case 'permission-denied':
     case 'invalid-argument':
       return 'Проверьте, что это приглашение отправили на вашу почту. Если ссылка устарела, попросите новую.';
+    case 'already-exists':
+      return 'У вас уже есть аккаунт. Войдите с паролем.';
     case 'wrong-password':
     case 'user-not-found':
     case 'invalid-credential':
-      return 'Проверьте почту и пароль. Если у вас ещё нет пароля, запросите письмо.';
+      return 'Проверьте почту и пароль. Если забыли пароль, восстановите его по почте.';
     case 'invalid-email':
       return 'Проверьте адрес электронной почты.';
     case 'weak-password':
@@ -75,8 +77,18 @@ function messageFor(error: unknown) {
     .eyebrow {
       margin: 0;
     }
-    .eyebrow i {
-      margin-right: 6px;
+    .invitation {
+      padding: 20px;
+      border-radius: 16px;
+      background: var(--mint);
+      color: var(--green);
+    }
+    .invitation .eyebrow {
+      color: inherit;
+    }
+    .invitation h1 {
+      margin: 8px 0;
+      font-size: clamp(27px, 5vw, 35px);
     }
   `,
 })
@@ -93,29 +105,40 @@ export class Access implements OnInit {
   working = signal(false);
   error = signal('');
   notice = signal('');
-  preview = signal<Pick<Invitation, 'title' | 'role' | 'invitedBy'> | null>(null);
+  preview = signal<InvitationInfo | null>(null);
+  existing = false;
+  resetting = false;
   ngOnInit() {
     if (this.study.auth.signedIn()) {
       this.step.set('review');
       if (this.token()) this.review();
       return;
     }
-    if (!this.token()) return;
-    if (!this.token().startsWith('setup.')) {
-      this.step.set('email');
-      return;
-    }
-    this.link = location.href;
-    // Keep the one-time link in memory while the person chooses a password.
-    this.step.set('invalid');
+    if (this.token()) this.open();
+  }
+  open() {
+    this.step.set('opening');
     void this.run(async () => {
-      await this.router.navigateByUrl('/group#setup=' + encodeURIComponent(this.token().slice(6)), {
-        replaceUrl: true,
-      });
-      const email = await this.classroom.setupEmail(this.link, this.token());
-      if (email === null) {
+      if (this.token().startsWith('setup.') && !this.link) {
+        this.link = location.href;
+        // The one-time link belongs in memory only.
+        await this.router.navigateByUrl(
+          '/group#setup=' + encodeURIComponent(this.token().slice(6)),
+          { replaceUrl: true },
+        );
+      }
+      const info = await this.classroom.describe(this.token());
+      this.preview.set(info);
+      this.existing = info.existing;
+      if (info.existing) {
         this.link = '';
         this.step.set('login');
+        return;
+      }
+      const email = this.link ? await this.classroom.setupEmail(this.link, this.token()) : null;
+      if (email === null) {
+        this.link = '';
+        this.step.set('email');
         return;
       }
       this.email = email;
@@ -133,6 +156,11 @@ export class Access implements OnInit {
         throw Error('Для входа нужен интернет. Проверьте подключение и повторите попытку.');
       await action();
     } catch (e) {
+      if ((e as { code?: string })?.code?.endsWith('/already-exists')) {
+        this.existing = true;
+        this.link = this.pass = '';
+        this.step.set('login');
+      }
       this.error.set(messageFor(e));
     } finally {
       this.working.set(false);
@@ -144,12 +172,13 @@ export class Access implements OnInit {
     this.notice.set('');
     this.step.set(step);
   }
-  requestEmail() {
+  requestEmail(reset = false) {
     void this.run(async () => {
       this.email = this.email.trim();
       if (!this.email) throw Error('Укажите свою почту.');
-      if (this.token()) await this.classroom.sendSetup(this.token(), this.email);
-      else await this.study.auth.reset(this.email);
+      this.resetting = reset;
+      if (reset) await this.study.auth.reset(this.email);
+      else await this.classroom.sendSetup(this.token(), this.email);
       if (this.step() === 'sent') this.notice.set('Письмо запрошено повторно.');
       this.step.set('sent');
     });
@@ -179,6 +208,7 @@ export class Access implements OnInit {
         location.reload();
         return;
       }
+      this.preview.set(null);
       this.step.set('review');
       await this.classroom.accept(this.token());
     });

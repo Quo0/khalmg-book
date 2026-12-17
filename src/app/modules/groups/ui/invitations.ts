@@ -14,6 +14,7 @@ import { InviteRequest } from '../../../core/domain/cloud';
   template: ` <section class="stack">
     <h2>{{ group() ? 'Пригласить ученика' : 'Пригласить преподавателя' }}</h2>
     <form
+      ngNativeValidate
       class="stack"
       (submit)="
         $event.preventDefault();
@@ -43,7 +44,10 @@ import { InviteRequest } from '../../../core/domain/cloud';
       >
         Создать приглашение на 24 часа
       </button>
-      <small>Передайте ссылку лично. Ей можно воспользоваться один раз с указанной почтой.</small>
+      <small
+        >Отправьте ссылку лично. Она действует 24 часа для указанной почты. Приглашение по почте не
+        отправляется.</small
+      >
     </form>
     @if (link(); as entry) {
       @if (entry.scope === group()) {
@@ -54,6 +58,9 @@ import { InviteRequest } from '../../../core/domain/cloud';
           readonly
           (focus)="$any($event.target).select()"
         />
+        <button class="primary" (click)="copy(entry.message, 'Приглашение скопировано')">
+          Скопировать текст со ссылкой
+        </button>
         <button class="outline" (click)="copy(entry.url)">Скопировать ссылку</button>
       }
     }
@@ -90,7 +97,7 @@ export class Invitations {
   study = inject(StudyService);
   name = '';
   email = '';
-  link = signal<{ url: string; email: string; scope: string } | null>(null);
+  link = signal<{ url: string; email: string; scope: string; message: string } | null>(null);
   items = computed(() =>
     this.service.invitations().filter((i) => !this.group() || i.group === this.group()),
   );
@@ -98,7 +105,18 @@ export class Invitations {
     const scope = this.group();
     void this.study.run(async () => {
       const url = await this.service.issue({ name, email, role, group });
-      this.link.set({ url, email, scope });
+      const title = this.service.groups().find((g) => g.id === group)?.title;
+      const invitation =
+        role === 'student'
+          ? 'Приглашаю вас в группу' + (title ? ' «' + title + '»' : '') + ' в Хальмг book.'
+          : 'Приглашаю вас преподавать в Хальмг book.';
+      const message = [
+        'Здравствуйте, ' + name.trim() + '!',
+        invitation,
+        'Откройте личную ссылку в течение 24 часов. Если у вас уже есть аккаунт, войдите в него. Все группы и прогресс сохранятся.',
+        url,
+      ].join('\n\n');
+      this.link.set({ url, email, scope, message });
       this.name = this.email = '';
     });
   }
@@ -108,10 +126,10 @@ export class Invitations {
       this.link.set(null);
     });
   }
-  copy(url: string) {
+  copy(text: string, notice = 'Ссылка скопирована') {
     void this.study.run(async () => {
-      await navigator.clipboard.writeText(url);
-      this.study.flash('Ссылка скопирована');
+      await navigator.clipboard.writeText(text);
+      this.study.flash(notice);
     });
   }
 }

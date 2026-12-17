@@ -106,19 +106,22 @@ async function invitationScope(tx, p, d) {
     return null;
   }
   requireAccess(d.role === 'student');
-  return (await managed(tx, p, d.group)).data();
+  return managed(tx, p, d.group);
 }
-async function recipient(email) {
+async function findRecipient(email) {
   try {
     return await auth.getUserByEmail(email);
   } catch (e) {
-    if (e.code !== 'auth/user-not-found') throw e;
-    try {
-      return await auth.createUser({ email });
-    } catch (cause) {
-      if (cause.code === 'auth/email-already-exists') return auth.getUserByEmail(email);
-      throw new HttpsError('invalid-argument', 'Не удалось подготовить аккаунт. Проверьте адрес.');
-    }
+    if (e.code === 'auth/user-not-found') return null;
+    throw e;
+  }
+}
+async function createRecipient(email) {
+  try {
+    return await auth.createUser({ email });
+  } catch (e) {
+    if (e.code === 'auth/email-already-exists') return auth.getUserByEmail(email);
+    throw new HttpsError('invalid-argument', 'Не удалось подготовить аккаунт. Проверьте адрес.');
   }
 }
 exports.invite = onCall(async (req) => {
@@ -131,8 +134,8 @@ exports.invite = onCall(async (req) => {
         const source = p.admin ? invites : invites.where('invitedBy.id', '==', p.id);
         const snapshots = await tx.get(source);
         return snapshots.docs.flatMap((doc) => {
-          const { uid, issuerUid, setupHash, ...inv } = doc.data();
-          return uid && issuerUid
+          const { uid, issuerUid, setupHash, awaitingAccount, ...inv } = doc.data();
+          return (uid || awaitingAccount) && issuerUid
             ? [
                 {
                   ...inv,
@@ -154,20 +157,20 @@ exports.invite = onCall(async (req) => {
   const email = field(d.email, 254).toLowerCase(),
     name = field(d.name);
   requireAccess(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email));
-  // Never create an Auth account before checking the issuer's scope.
+  // Creating a personal link must not create an Auth user or send mail.
   await db.runTransaction(async (tx) => invitationScope(tx, await actor(tx, req), d));
-  const user = await recipient(email);
-  requireAccess(!user.disabled && user.uid !== req.auth.uid);
+  const user = await findRecipient(email);
+  requireAccess(!user?.disabled && user?.uid !== req.auth.uid);
   const token = randomUUID();
   await db.runTransaction(async (tx) => {
     const p = await actor(tx, req),
-      g = await invitationScope(tx, p, d);
-    const old = (await tx.get(profiles.doc(user.uid))).data();
+      g = (await invitationScope(tx, p, d))?.data();
+    const old = user ? (await tx.get(profiles.doc(user.uid))).data() : null;
     if (old)
       requireAccess(
         old.status !== 'blocked' && (g ? !g.access.includes(old.id) : !old.teacher && !old.admin),
       );
-    const prior = await tx.get(invites.where('uid', '==', user.uid));
+    const prior = await tx.get(invites.where('email', '==', email));
     for (const doc of prior.docs) {
       const inv = doc.data();
       if (inv.group === (g?.id || '') && validInvite(inv)) {
@@ -179,7 +182,8 @@ exports.invite = onCall(async (req) => {
     tx.create(invites.doc(hash(token)), {
       email,
       name,
-      uid: user.uid,
+      uid: user?.uid || '',
+      awaitingAccount: !user,
       role: d.role,
       group: g?.id || '',
       title: g?.title || '',
@@ -203,43 +207,70 @@ async function findInvitation(tx, token) {
   requireAccess(result.size === 1);
   return result.docs[0];
 }
-exports.join = onCall(async (req) => {
-  const starting = req.data?.action === 'prepare';
-  const ref = starting ? null : signed(req);
-  const token = field(req.data?.token);
-  const email = starting ? field(req.data.email, 254).toLowerCase() : null;
-  if (starting) {
-    requireAccess(
-      /^(?:[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}|setup\.[0-9a-f]{64})$/.test(token),
-    );
+async function pendingInvitation(tx, token) {
+  const snap = await findInvitation(tx, token);
+  const inv = snap.data();
+  requireAccess(validInvite(inv) && inv.issuerUid && (inv.uid || inv.awaitingAccount === true));
+  const issuer = (await tx.get(profiles.doc(inv.issuerUid))).data();
+  requireAccess(
+    issuer?.status === 'active' &&
+      issuer.id === inv.invitedBy.id &&
+      (!issuer.inviteCutoff || inv.createdAt > issuer.inviteCutoff),
+  );
+  const group = await invitationScope(tx, issuer, inv);
+  return { snap, inv, issuer, group };
+}
+// Only a holder of a valid personal link can see the group and the sender.
+// Never return the email address, Auth UID, student list or sign-in credentials.
+async function invitationEntry(token, data) {
+  requireAccess(
+    /^(?:[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}|setup\.[0-9a-f]{64})$/.test(token),
+  );
+  const preparing = data.action === 'prepare';
+  const email = preparing ? field(data.email, 254).toLowerCase() : null;
+  const { inv, issuer, group } = await db.runTransaction((tx) => pendingInvitation(tx, token));
+  if (preparing) requireAccess(email === inv.email);
+  let user = await findRecipient(inv.email);
+  requireAccess(!user?.disabled && (!inv.uid || inv.uid === user?.uid));
+  if (!preparing) {
+    return {
+      role: inv.role,
+      title: group?.get('title') || '',
+      invitedBy: { name: issuer.name, role: person(issuer).role },
+      existing: !!user?.emailVerified,
+      expires: inv.expires,
+    };
   }
-  const user = starting ? null : await auth.getUser(ref.id);
-  if (!starting)
-    requireAccess(!user.disabled && user.emailVerified && user.email === req.auth.token.email);
+  if (!user) user = await createRecipient(email);
+  requireAccess(!user.disabled && user.email.toLowerCase() === email);
+  // Auth and Firestore cannot share a transaction. Re-check the link after the Auth call.
   return db.runTransaction(async (tx) => {
-    const snap = await findInvitation(tx, token),
-      inv = snap.data();
-    requireAccess(validInvite(inv) && inv.uid && inv.issuerUid);
-    if (starting) requireAccess(inv.email === email);
-    else requireAccess(inv.uid === user.uid && inv.email === user.email.toLowerCase());
-    const issuer = (await tx.get(profiles.doc(inv.issuerUid))).data();
+    const { snap, inv: current } = await pendingInvitation(tx, token);
+    requireAccess(current.email === email && (!current.uid || current.uid === user.uid));
+    const target = (await tx.get(profiles.doc(user.uid))).data();
     requireAccess(
-      issuer?.status === 'active' &&
-        issuer.id === inv.invitedBy.id &&
-        (!issuer.inviteCutoff || inv.createdAt > issuer.inviteCutoff),
+      target?.status !== 'blocked' &&
+        (!target?.inviteCutoff || current.createdAt > target.inviteCutoff),
     );
-    if (starting) {
-      await invitationScope(tx, issuer, inv);
-      const target = (await tx.get(profiles.doc(inv.uid))).data();
-      requireAccess(
-        target?.status !== 'blocked' &&
-          (!target?.inviteCutoff || inv.createdAt > target.inviteCutoff),
-      );
-      // Re-sending keeps the same invitation valid. Never persist the clear reference.
-      const setup = token.startsWith('setup.') ? token.slice(6) : hash('invite-setup:' + token);
-      if (!inv.setupHash) tx.update(snap.ref, { setupHash: hash(setup) });
-      return setup;
+    if (data.newOnly && (user.emailVerified || target?.status === 'active')) {
+      throw new HttpsError('already-exists', 'У вас уже есть аккаунт. Войдите с паролем.');
     }
+    const setup = token.startsWith('setup.') ? token.slice(6) : hash('invite-setup:' + token);
+    if (!current.setupHash || !current.uid)
+      tx.update(snap.ref, { uid: user.uid, awaitingAccount: false, setupHash: hash(setup) });
+    return setup;
+  });
+}
+exports.join = onCall(async (req) => {
+  const token = field(req.data?.token);
+  if (req.data.action === 'describe' || req.data.action === 'prepare')
+    return invitationEntry(token, req.data);
+  const ref = signed(req);
+  const user = await auth.getUser(ref.id);
+  requireAccess(!user.disabled && user.emailVerified && user.email === req.auth.token.email);
+  return db.runTransaction(async (tx) => {
+    const { snap, inv, issuer, group } = await pendingInvitation(tx, token);
+    requireAccess((!inv.uid || inv.uid === user.uid) && inv.email === user.email.toLowerCase());
     const old = (await tx.get(ref)).data();
     if (old?.status && old.status !== 'pending') active(old, req.auth.token);
     if (old?.inviteCutoff) requireAccess(inv.createdAt > old.inviteCutoff);
@@ -258,8 +289,7 @@ exports.join = onCall(async (req) => {
             status: 'active',
           };
     if (req.data.preview === true) {
-      if (inv.role === 'student') await managed(tx, issuer, inv.group);
-      return { invitedBy: inv.invitedBy, title: inv.title, role: inv.role };
+      return { invitedBy: person(issuer), title: group?.get('title') || '', role: inv.role };
     }
     let patch;
     if (inv.role === 'teacher') {
@@ -267,11 +297,16 @@ exports.join = onCall(async (req) => {
       patch = { teacher: true };
     } else {
       requireAccess(inv.role === 'student');
-      const group = await managed(tx, issuer, inv.group);
       patch = include(tx, group, p, issuer);
     }
     tx.set(ref, { ...p, ...patch }, { merge: true });
-    tx.update(snap.ref, { status: 'accepted', acceptedAt: Date.now(), acceptedBy: p.id });
+    tx.update(snap.ref, {
+      uid: user.uid,
+      awaitingAccount: false,
+      status: 'accepted',
+      acceptedAt: Date.now(),
+      acceptedBy: p.id,
+    });
     log(
       tx,
       p,
@@ -283,6 +318,16 @@ exports.join = onCall(async (req) => {
   });
 });
 
+// A student may have received links to several groups before registering.
+async function receivedInvites(tx, uid, user) {
+  const bound = await tx.get(invites.where('uid', '==', uid));
+  if (!user.email) return bound.docs;
+  const byEmail = await tx.get(invites.where('email', '==', user.email.toLowerCase()));
+  return [
+    ...bound.docs,
+    ...byEmail.docs.filter((doc) => doc.get('awaitingAccount') && !doc.get('uid')),
+  ];
+}
 async function setBlocked(req, d) {
   requireAccess(typeof d.blocked === 'boolean');
   const op = randomUUID();
@@ -295,8 +340,8 @@ async function setBlocked(req, d) {
     requireAccess(!u.operation || u.operationAt < Date.now() - 60000);
     requireAccess(d.blocked || u.status === 'blocked');
     const sent = await tx.get(invites.where('issuerUid', '==', snap.id));
-    const received = await tx.get(invites.where('uid', '==', snap.id));
-    for (const doc of [...sent.docs, ...received.docs])
+    const received = await receivedInvites(tx, snap.id, u);
+    for (const doc of [...sent.docs, ...received])
       if (validInvite(doc.data())) tx.update(doc.ref, { status: 'revoked' });
     // Keep access closed until all Auth operations have completed successfully.
     tx.update(snap.ref, {
@@ -382,8 +427,8 @@ exports.addMember = onCall(async (req) => {
       const target = await byId(tx, d.id),
         u = target.data();
       const remaining = (u.groups || []).filter((id) => id !== g.id);
-      const pending = await tx.get(invites.where('uid', '==', target.id));
-      for (const doc of pending.docs)
+      const pending = await receivedInvites(tx, target.id, u);
+      for (const doc of pending)
         if (doc.get('group') === g.id && validInvite(doc.data()))
           tx.update(doc.ref, { status: 'revoked' });
       tx.update(group.ref, {

@@ -53,12 +53,19 @@ async function browser(user, link = '', existing = false, newDevice = false) {
   if (link) {
     await p.setViewportSize({ width: 390, height: 844 });
     await email.waitFor();
-    await expect(p.locator('input')).toHaveCount(1);
+    await expect(p.locator('input')).toHaveCount(existing ? 2 : 1);
+    await expect(p.getByText(/^Приглашает /)).toBeVisible();
+    if (process.env.KB_SHOTS)
+      await p.screenshot({
+        path:
+          '.local/personal-' + (existing ? 'existing' : newDevice ? 'student' : 'teacher') + '.png',
+        fullPage: true,
+      });
     expect(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-    if (existing) await p.getByText('У меня уже есть пароль').click();
+    if (existing) await expect(p.getByRole('button', { name: 'Подтвердить почту' })).toHaveCount(0);
   }
   if (link && !existing) {
-    const send = p.getByRole('button', { name: 'Получить письмо', exact: true });
+    const send = p.getByRole('button', { name: 'Подтвердить почту', exact: true });
     await email.fill('incorrect@example.test');
     await send.click();
     await expect(p.getByRole('alert')).toContainText('Проверьте', { timeout: 15000 });
@@ -96,7 +103,7 @@ async function browser(user, link = '', existing = false, newDevice = false) {
       next.searchParams.set(key, action.searchParams.get(key));
     await p.goto(next.href.replace(message.oobCode, 'expired'));
     await p.locator('[autocomplete=new-password]').fill(password);
-    await p.getByText('Установить пароль и войти').click();
+    await p.getByRole('button', { name: /Создать аккаунт и/ }).click();
     await expect(p.getByRole('alert')).toContainText('устарела');
     if (newDevice) await p.evaluate(() => localStorage.clear());
     const mail = await client.newPage();
@@ -108,12 +115,12 @@ async function browser(user, link = '', existing = false, newDevice = false) {
     if (newDevice) {
       await mail.locator('[name=email]').fill('wrong@example.test');
       await mail.locator('[autocomplete=new-password]').fill(password);
-      await mail.getByText('Установить пароль и войти').click();
+      await mail.getByRole('button', { name: /Создать аккаунт и/ }).click();
       await expect(mail.getByRole('alert')).toContainText('Проверьте');
       await mail.locator('[name=email]').fill(user.email);
     }
     await mail.locator('[autocomplete=new-password]').fill(password);
-    await mail.getByText('Установить пароль и войти').click();
+    await mail.getByRole('button', { name: /Создать аккаунт и/ }).click();
     await mail.getByRole('heading', { name: 'Моя группа' }).waitFor({ timeout: 18000 });
     await p.close();
     return mail;
@@ -153,9 +160,9 @@ try {
   }
   async function receive(invite, email, newDevice = false) {
     expect(invite).toContain('/group#invite=');
-    const { uid } = await auth.getUserByEmail(email);
-    expect((await db.doc('profiles/' + uid).get()).exists).toBe(false);
+    await expect(auth.getUserByEmail(email)).rejects.toMatchObject({ code: 'auth/user-not-found' });
     const page = await browser({ email }, invite, false, newDevice);
+    const { uid } = await auth.getUserByEmail(email);
     return { page, user: { uid, email, ...(await db.doc('profiles/' + uid).get()).data() } };
   }
   const teacherEmail = randomUUID() + '@example.test';
@@ -213,6 +220,31 @@ try {
   await expect(group).toContainText('Группа B');
   await expect(group.locator('option:checked')).toHaveText('Группа B');
   checks.inviteIsScoped = (await t.locator('input[readonly]').count()) === 0;
+  // A signed-in student accepts a second group without mail, a password change or a new ID.
+  if (!(await t.getByPlaceholder('Электронная почта').isVisible()))
+    await t.getByText('Приглашения', { exact: true }).click();
+  const nextLink = await send(t, 'Не заменять имя', student.email);
+  const inboxUrl = 'http://127.0.0.1:9099/emulator/v1/projects/' + projectId + '/oobCodes';
+  const mailCount = async () => (await (await fetch(inboxUrl)).json()).oobCodes.length;
+  const before = await mailCount();
+  await s.goto(url + '/group');
+  await s.getByRole('heading', { name: 'Моя группа' }).waitFor();
+  await s.goto(nextLink);
+  await s.getByRole('heading', { name: 'Группа B' }).waitFor();
+  await expect(s.locator('main input')).toHaveCount(0);
+  await s.getByRole('button', { name: 'Вступить в группу' }).click();
+  await expect(s.getByLabel('Группа', { exact: true }).locator('option:checked')).toHaveText(
+    'Группа B',
+    { timeout: 15000 },
+  );
+  expect(await mailCount()).toBe(before);
+  const preserved = (await db.doc('profiles/' + student.uid).get()).data();
+  expect(preserved.groups).toHaveLength(2);
+  expect(preserved).toMatchObject({
+    name: student.name,
+    id: student.id,
+    invitedBy: student.invitedBy,
+  });
   await group.selectOption({ label: 'Группа A' });
   await t.getByText(/Мария · Выполнено 1 из 1/).click();
   await expect(t.getByText('Выполнено', { exact: true })).toBeVisible();
@@ -228,6 +260,7 @@ try {
     await t.screenshot({ path: '.local/p52-teacher.png', fullPage: true });
   }
   const pc = await browser(student);
+  await pc.getByLabel('Группа', { exact: true }).selectOption({ label: 'Группа A' });
   await pc.getByText('Вспомнили 1 из 1').waitFor();
   // Grade the very same card independently offline. The server must retain both IDs.
   const devices = [s, pc];
@@ -297,7 +330,7 @@ try {
   );
   const w = (await a.ref.collection('work').get()).docs[0];
   await w.ref.update({ tasks: ['Пункт A'] });
-  await b.ref.update({ members: a.get('members'), access: a.get('access') });
+  expect(b.get('members')[0].id).toBe(student.id);
   await b.ref
     .collection('work')
     .doc(w.id)
@@ -313,6 +346,17 @@ try {
   });
   await pc.goto(url + '/group?group=' + a.id + '&mode=teach');
   const selector = pc.getByLabel('Группа', { exact: true });
+  await expect
+    .poll(() =>
+      pc.evaluate(
+        ({ owner, group }) =>
+          JSON.parse(localStorage.getItem('class:' + owner) || '{}').groups?.some(
+            (g) => g.id === group,
+          ),
+        { owner: student.id, group: stale.id },
+      ),
+    )
+    .toBe(true);
   await expect(selector).toContainText('Группа B');
   await expect(selector).not.toContainText('Старая группа');
   await checkGroupControls(pc, 'student');
@@ -399,7 +443,9 @@ try {
   await wrongAccount.goto(anotherLink);
   await expect(wrongAccount.getByRole('alert')).toContainText('Проверьте');
   await wrongAccount.getByText('Сменить аккаунт').click();
-  await expect(wrongAccount.getByText('Получить письмо', { exact: true })).toBeVisible();
+  await expect(
+    wrongAccount.getByText('Войти и принять приглашение', { exact: true }),
+  ).toBeVisible();
   expect(wrongAccount.url() === anotherLink).toBe(true);
   await wrongAccount.close();
   const another = await browser(existing, anotherLink, true);

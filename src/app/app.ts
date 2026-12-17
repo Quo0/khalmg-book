@@ -8,6 +8,7 @@ import { StudyService } from './core/application/study.service';
 import { AudioPanel } from './modules/materials/ui/audio';
 @Component({
   selector: 'app-root',
+  host: { '(window:hashchange)': 'openInvitation()' },
   imports: [DatePipe, RouterOutlet, RouterLink, RouterLinkActive, FormsModule, AudioPanel, Access],
   templateUrl: './app.html',
 })
@@ -18,6 +19,11 @@ export class App {
   classroom = inject(ClassroomService);
   token = invitationToken();
   displayName = '';
+  openInvitation() {
+    // Following another /group#invite=... in the same tab only changes the fragment.
+    const next = new URLSearchParams(location.hash.slice(1)).get('invite');
+    if (next && next !== this.token) location.reload();
+  }
   rename() {
     void this.study.run(() => this.classroom.change({ action: 'rename', name: this.displayName }));
   }

@@ -38,6 +38,7 @@ import {
   ProgressRepository,
   Directory,
   Invitation,
+  InvitationEntry,
   InviteRequest,
   ManagementAction,
   FileStorage,
@@ -151,8 +152,11 @@ export function firebaseProviders(config: {
     return Array.from(new Uint8Array(bytes), (b) => b.toString(16).padStart(2, '0')).join('');
   }
   class FirebaseInvitations implements InvitationsRepository {
+    describe(token: string) {
+      return call<InvitationEntry>('join', { action: 'describe', token });
+    }
     async sendSetup(token: string, email: string) {
-      const setup = await call<string>('join', { action: 'prepare', token, email });
+      const setup = await call<string>('join', { action: 'prepare', token, email, newOnly: true });
       if (!/^[a-f0-9]{64}$/.test(setup)) throw Error('Ссылка недействительна');
       const target = new URL('/group', location.origin);
       target.searchParams.set('setup', setup);
@@ -183,7 +187,7 @@ export function firebaseProviders(config: {
       return '';
     }
     async completeSetup(token: string, link: string, email: string, password: string) {
-      await call('join', { action: 'prepare', token, email });
+      await call('join', { action: 'prepare', token, email, newOnly: true });
       const { user } = await signInWithEmailLink(auth, email, link);
       try {
         await updatePassword(user, password);

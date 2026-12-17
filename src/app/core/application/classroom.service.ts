@@ -69,6 +69,9 @@ export class ClassroomService {
     await this.invites!.revoke(id);
     await this.refresh();
   }
+  describe(token: string) {
+    return this.invites!.describe(token);
+  }
   sendSetup(token: string, email: string) {
     return this.invites!.sendSetup(token, email.trim());
   }
