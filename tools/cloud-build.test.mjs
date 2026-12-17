@@ -44,8 +44,8 @@ test(
     const page = await context.newPage();
     await page.goto(url);
     await expect(page.getByRole('heading', { name: 'Войти' })).toBeVisible();
-    await page.getByText('Создать аккаунт по приглашению').click();
-    await expect(page.getByRole('heading', { name: 'Регистрация' })).toBeVisible();
+    await expect(page.getByText(/Регистрация только по приглашению/)).toBeVisible();
+    await expect(page.getByText('Создать аккаунт по приглашению')).toHaveCount(0);
     assert.equal((await context.request.get(url + '/book/cover.pdf')).status(), 404);
     // Activation can precede the end of prefetch. Check the actual cached URLs.
     const urls = manifest.assetGroups.find((g) => g.name === 'app').urls;

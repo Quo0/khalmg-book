@@ -34,22 +34,55 @@
 <main>
   @if (!study.ready()) {
     <p role="status">Открываем Хальмг book…</p>
+  } @else if (!study.user()?.local && (token || !study.user()) && study.auth.signedIn()) {
+    <section class="compact box stack">
+      <h1>Приглашение</h1>
+      @if (preview(); as info) {
+        <h2>{{ info.role === 'teacher' ? 'Стать преподавателем' : info.title }}</h2>
+        <p>Приглашает {{ info.invitedBy.name }} · {{ info.invitedBy.role }}</p>
+        <button class="primary" (click)="accept()">Принять приглашение</button>
+      } @else if (token) {
+        <p>
+          Проверьте приглашение для своего аккаунта. Подтвердите адрес, если ещё не сделали этого.
+        </p>
+        <button class="primary" (click)="review()">Проверить приглашение</button>
+      } @else {
+        <p>Откройте персональную ссылку от преподавателя или администратора.</p>
+      }
+      <button class="outline" (click)="verifyEmail()">Подтвердить почту</button>
+      @if (study.user()) {
+        <a href="/">Отмена</a>
+      }
+      <button class="link" (click)="logout()">Сменить аккаунт</button>
+    </section>
   } @else if (study.user()) {
     <router-outlet /><kb-audio />
   } @else {
     <form class="box compact stack" (submit)="$event.preventDefault(); login()">
-      <h1>{{ register ? 'Регистрация' : 'Войти' }}</h1>
+      <h1>{{ token ? 'Приглашение' : 'Войти' }}</h1>
+      @if (token) {
+        <p>
+          Впервые здесь? Введите приглашённый адрес и нажмите «Установить или сбросить пароль».
+          После установки пароля вернитесь к этой ссылке и войдите.
+        </p>
+      } @else {
+        <p>
+          Регистрация только по приглашению. Откройте ссылку от преподавателя или администратора.
+        </p>
+      }
       <label
         >Почта<input type="email" name="email" autocomplete="email" required [(ngModel)]="email"
       /></label>
       <label
-        >Пароль<input type="password" name="pass" required minlength="8" [(ngModel)]="pass"
+        >Пароль<input type="password" name="pass" required minlength="6" [(ngModel)]="pass"
       /></label>
       <button class="primary" [disabled]="working">Продолжить</button>
-      <button type="button" class="link" (click)="reset()">Установить или сбросить пароль</button
-      ><button type="button" class="link" (click)="register = !register">
-        {{ register ? 'У меня есть аккаунт' : 'Создать аккаунт по приглашению' }}
-      </button>
+      <button type="button" class="link" (click)="reset()">Установить или сбросить пароль</button>
+      @if (sent()) {
+        <p role="status">
+          Если для адреса есть аккаунт, придёт письмо со ссылкой. Проверьте также папку «Спам».
+        </p>
+      }
     </form>
   }
 </main>
@@ -74,6 +107,46 @@
           >Данные хранятся в этом браузере. Скачайте резервную копию для переноса истории.</small
         >
       } @else {
+        @if (study.user(); as u) {
+          <p>
+            {{ u.admin ? 'Администратор' : u.teacher ? 'Преподаватель' : 'Ученик'
+            }}{{ u.email ? ' · ' + u.email : '' }}
+          </p>
+          @if (u.createdAt) {
+            <small>Регистрация · {{ u.createdAt | date: 'dd.MM.yyyy' }}</small>
+          }
+          @if (u.invitedBy; as by) {
+            <p>Пригласил(а) {{ by.name }} · {{ by.role }}</p>
+          }
+          <details>
+            <summary>Изменить имя</summary>
+            <div class="stack">
+              <input [(ngModel)]="displayName" maxlength="100" placeholder="Ваше имя" />
+              <button class="outline" [disabled]="!displayName.trim()" (click)="rename()">
+                Сохранить имя
+              </button>
+            </div>
+          </details>
+          @if (u.admin) {
+            <a class="action" routerLink="/admin" (click)="settings = false">Управление</a>
+          }
+          <a class="link" routerLink="/group" (click)="settings = false">Мои группы</a>
+          @for (g of classroom.groups(); track g.id) {
+            @if (g.teacher === u.id) {
+              <small>{{ g.title }} · Преподаю</small>
+            }
+            @for (m of g.members; track m.id) {
+              @if (m.id === u.id) {
+                <small
+                  >{{ g.title }} · Учусь у {{ g.teacherName }}
+                  @if (m.invitedBy) {
+                    · Пригласил(а) {{ m.invitedBy.name }}
+                  }
+                </small>
+              }
+            }
+          }
+        }
         <small>{{ study.syncIssue() || 'Ожидают отправки — ' + study.todo() }}</small><button
           class="outline"
           (click)="study.sync()"
