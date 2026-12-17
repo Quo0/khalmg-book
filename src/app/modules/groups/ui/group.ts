@@ -54,7 +54,11 @@ import { Player } from '../../materials/application/player';
           }
         }
         @if (groups().length) {
-          <select [(ngModel)]="selected" aria-label="Группа">
+          <select
+            [ngModel]="current()?.id"
+            (ngModelChange)="selected.set($event)"
+            aria-label="Группа"
+          >
             @for (g of groups(); track g.id) {
               <option [value]="g.id">{{ g.title }}</option>
             }
@@ -100,8 +104,9 @@ import { Player } from '../../materials/application/player';
               @for (r of classroom.results(g, m.id); track r.a.id) {
                 <div>
                   <div class="bar wrap">
-                    <b>{{ r.a.title }}</b
-                    ><span [class.link]="r.status === 'Просрочено'">{{ r.status }}</span>
+                    <b>{{ r.a.title }}</b><span [class.link]="r.status === 'Просрочено'">{{
+                      r.status
+                    }}</span>
                   </div>
                   <p>
                     {{ r.score?.count || 0 }} / {{ r.a.words.length }} слов ·
@@ -378,7 +383,7 @@ export class GroupPage {
   }
   create() {
     this.run(async () => {
-      await this.study.groups.create(this.title);
+      this.selected.set(await this.study.groups.create(this.title));
       this.title = '';
       this.mode.set('teach');
     });

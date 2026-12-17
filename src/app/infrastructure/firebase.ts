@@ -150,19 +150,23 @@ export function firebaseProviders(config: {
       return call<void>('invite', { action: 'revoke', id });
     }
     async accept(token: string) {
-      await this.join(token, false);
+      await this.confirmEmail();
+      return call<string>('join', { token });
     }
-    preview(token: string) {
-      return this.join(token, true);
+    async preview(token: string) {
+      await this.confirmEmail();
+      return call<Pick<Invitation, 'title' | 'role' | 'invitedBy'>>('join', {
+        token,
+        preview: true,
+      });
     }
-    private async join(token: string, preview: boolean) {
+    private async confirmEmail() {
       const u = auth.currentUser;
       if (!u) throw Error('Сначала войдите в аккаунт');
       await u.reload();
       if (!u.emailVerified)
         throw Error('Подтвердите почту по ссылке из письма и повторите попытку.');
       await u.getIdToken(true);
-      return call<Pick<Invitation, 'title' | 'role' | 'invitedBy'>>('join', { token, preview });
     }
   }
   class FirebaseAdmin implements AdministrationRepository {
@@ -247,7 +251,7 @@ export function firebaseProviders(config: {
       return result;
     }
     async create(title: string) {
-      await call('createGroup', { title });
+      return call<string>('createGroup', { title });
     }
     async publish(work: Assignment) {
       await setDoc(doc(db, 'groups', work.group, 'work', work.id), work);

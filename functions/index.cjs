@@ -249,7 +249,7 @@ exports.join = onCall(async (req) => {
       issuer.name,
       inv.group,
     );
-    return p.id;
+    return inv.group;
   });
 });
 

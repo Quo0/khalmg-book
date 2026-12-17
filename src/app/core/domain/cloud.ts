@@ -86,7 +86,7 @@ export type ManagementAction =
 export abstract class InvitationsRepository {
   abstract create(d: InviteRequest): Promise<string>;
   abstract list(): Promise<Invitation[]>;
-  abstract accept(token: string): Promise<void>;
+  abstract accept(token: string): Promise<string>;
   abstract preview(token: string): Promise<Pick<Invitation, 'title' | 'role' | 'invitedBy'>>;
   abstract revoke(id: string): Promise<void>;
 }
@@ -139,7 +139,7 @@ export abstract class RemoteReviewsRepository {
 }
 export abstract class GroupsRepository {
   abstract load(user: Profile): Promise<Classroom>;
-  abstract create(title: string): Promise<void>;
+  abstract create(title: string): Promise<string>;
   abstract publish(work: Assignment): Promise<void>;
   abstract attach(data: Material, file?: File): Promise<void>;
 }

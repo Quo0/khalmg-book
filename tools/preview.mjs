@@ -14,7 +14,7 @@ const types = {
   '.wasm': 'application/wasm',
   '.pdf': 'application/pdf',
 };
-export function createPreview(cloud) {
+export function createPreview(cloud, emulatorConfig) {
   const root = cloud ? 'dist/khalmg-book-cloud/browser' : 'dist/khalmg-book/browser';
   return createServer(async (req, res) => {
     const port = req.socket.localPort;
@@ -22,6 +22,14 @@ export function createPreview(cloud) {
       return res.writeHead(403).end();
     const path = new URL(req.url, 'http://127.0.0.1').pathname;
     if (!/^\/[A-Za-z0-9._/-]*$/.test(path) || path.includes('..')) return res.writeHead(400).end();
+    if (
+      path === '/config.json' &&
+      emulatorConfig?.emulators &&
+      emulatorConfig.firebase.projectId === 'demo-khalmg'
+    ) {
+      res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+      return res.end(JSON.stringify(emulatorConfig));
+    }
     const file =
       !cloud && /^\/book\/[a-z\d-]+\.pdf$/.test(path)
         ? '.local' + path

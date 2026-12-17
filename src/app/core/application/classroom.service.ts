@@ -71,8 +71,8 @@ export class ClassroomService {
     return this.invites!.preview(token);
   }
   async accept(token: string) {
-    await this.invites!.accept(token);
-    location.replace('/group');
+    const group = await this.invites!.accept(token);
+    location.replace(group ? '/group?learn=true&group=' + encodeURIComponent(group) : '/group');
   }
   score(a: Assignment, student: string) {
     return this.study
