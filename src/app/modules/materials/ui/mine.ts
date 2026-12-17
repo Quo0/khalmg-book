@@ -1,9 +1,11 @@
 import { Component, inject, computed, OnInit } from '@angular/core';
 import { RouterLink, ActivatedRoute } from '@angular/router';
 import { FormsModule } from '@angular/forms';
+import { VoiceRecorder } from '../application/voice-recorder';
 import { Player } from '../application/player';
 import { StudyService } from '../../../core/application/study.service';
 @Component({
+  providers: [VoiceRecorder],
   imports: [RouterLink, FormsModule],
   template: `
     <div class="heading">
@@ -12,7 +14,7 @@ import { StudyService } from '../../../core/application/study.service';
     </div>
     <div class="tabs">
       @for (label of ['Избранное', 'Заметки', 'Аудио', 'Прогресс']; track label; let i = $index) {
-        <button [class.active]="mode === i" (click)="mode = i">{{ label }}</button>
+        <button [class.active]="mode === i" (click)="changeTab(i)">{{ label }}</button>
       }
     </div>
     @if (mode === 0) {
@@ -87,7 +89,13 @@ import { StudyService } from '../../../core/application/study.service';
             >Добавить аудио<input hidden type="file" accept="audio/*" (change)="attach($event)"
           /></label>
           <button class="primary" (click)="record()">
-            {{ p.recording() ? 'Остановить запись' : 'Записать голос' }}
+            {{
+              recorder.phase() === 'requesting'
+                ? 'Отменить'
+                : recorder.busy()
+                  ? 'Остановить запись'
+                  : 'Записать голос'
+            }}
           </button>
         </div>
         @for (name of p.names(); track name) {
@@ -117,6 +125,7 @@ import { StudyService } from '../../../core/application/study.service';
 export class Mine implements OnInit {
   study = inject(StudyService);
   p = inject(Player);
+  recorder = inject(VoiceRecorder);
   mode = Number(inject(ActivatedRoute).snapshot.queryParams['tab'] ?? 0);
   text = '';
   question = false;
@@ -170,7 +179,20 @@ export class Mine implements OnInit {
   play(n: string) {
     void this.study.run(() => this.p.open(n));
   }
+  changeTab(tab: number) {
+    if (this.mode === 2 && tab !== 2) {
+      if (this.recorder.phase() === 'requesting') this.recorder.cancel();
+      else this.recorder.stop();
+    }
+    this.mode = tab;
+  }
   record() {
-    void this.study.run(() => this.p.record());
+    if (this.recorder.phase() === 'requesting') return this.recorder.cancel();
+    if (this.recorder.busy()) return this.recorder.stop();
+    this.p.stop();
+    void this.study.run(async () => {
+      const file = await this.recorder.start();
+      if (file?.size) await this.p.add(file, 'Запись ' + new Date().toLocaleString('ru'));
+    });
   }
 }

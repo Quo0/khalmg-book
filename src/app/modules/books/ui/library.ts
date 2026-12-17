@@ -2,6 +2,7 @@ import { Component, computed, inject } from '@angular/core';
 import { RouterLink, ActivatedRoute } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { StudyService } from '../../../core/application/study.service';
+import { LessonMaterials } from '../../materials/ui/materials';
 import { Downloads } from '../application/downloads';
 import {
   alphabet,
@@ -69,6 +70,12 @@ import {
           }
         </details>
       }
+      @if (mode === 0 && study.classroom().groups.length) {
+        <a class="row box" routerLink="/materials">
+          <span class="tile mint"><i aria-hidden="true" class="pi pi-paperclip"></i></span>
+          <b class="grow">Все материалы</b><span>{{ study.classroom().materials.length }} →</span>
+        </a>
+      }
       @if (mode === 0) {
         <a class="row box" [routerLink]="['/read', study.page()]"
           ><span class="tile"><i class="pi pi-bookmark"></i></span
@@ -117,7 +124,7 @@ export class Library {
   ];
 }
 @Component({
-  imports: [RouterLink],
+  imports: [RouterLink, LessonMaterials],
   template: ` <a class="link" routerLink="/book">← Учебник</a>
     <div class="heading">
       <div>
@@ -147,6 +154,9 @@ export class Library {
         }
       </div>
     </section>
+    @if (study.classroom().groups.length) {
+      <kb-lesson-materials [lesson]="lesson" />
+    }
     <div class="box list">
       <a class="row" [routerLink]="['/read', s.start - 1]"
         ><i class="pi pi-book"></i><b class="grow">Текст и диалоги</b

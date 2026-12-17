@@ -7,14 +7,12 @@ export class Player {
   private store = inject(FileStorage);
   private audio = new Audio();
   private url = '';
-  private recorder?: MediaRecorder;
   title = signal('');
   key = signal('');
   time = signal(0);
   duration = signal(0);
   playing = signal(false);
   rate = signal(1);
-  recording = signal(false);
   a = signal<number | null>(null);
   b = signal<number | null>(null);
   names = signal<string[]>([]);
@@ -24,7 +22,8 @@ export class Player {
       if (this.b() != null && this.audio.currentTime >= this.b()!)
         this.audio.currentTime = this.a() ?? 0;
     };
-    this.audio.onloadedmetadata = () => this.duration.set(this.audio.duration);
+    this.audio.ondurationchange = () =>
+      this.duration.set(Number.isFinite(this.audio.duration) ? this.audio.duration : 0);
     this.audio.onpause = () => this.playing.set(false);
     this.audio.onplay = () => this.playing.set(true);
     this.audio.onerror = () => {
@@ -39,8 +38,10 @@ export class Player {
       (await (await this.cache()).keys()).map((q) => decodeURIComponent(q.url.split('/').pop()!)),
     );
   }
-  async add(file: Blob, name: string) {
-    await (await this.cache()).put('/personal/' + encodeURIComponent(name), new Response(file));
+  async add(file: Blob, name: string, source?: string) {
+    const response = new Response(file);
+    if (source) response.headers.set('X-Material', encodeURIComponent(source));
+    await (await this.cache()).put('/personal/' + encodeURIComponent(name), response);
     await this.refresh();
   }
   async remove(name: string) {
@@ -53,19 +54,22 @@ export class Player {
     if (!result) throw Error('Файл недоступен');
     await this.play(await result.blob(), name, name);
   }
+  materialKey(m: Material) {
+    return m.title + ' · ' + m.id.slice(0, 5);
+  }
   async material(m: Material) {
-    if (!m.path) return;
-    const file = await this.store.get(m.path);
-    if (m.mime.startsWith('audio/')) {
-      await this.add(file, m.title + ' · ' + m.id.slice(0, 5));
-      await this.play(file, m.title, m.title + ' · ' + m.id.slice(0, 5));
-    } else {
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(file);
-      a.download = m.title;
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-    }
+    const key = this.materialKey(m);
+    if (this.key() === key) return this.toggle();
+    const cached = await this.cache()
+      .then((cache) => cache.match('/personal/' + encodeURIComponent(key)))
+      .catch(() => undefined);
+    const saved = cached?.headers.get('X-Material') === encodeURIComponent(m.path);
+    const file = saved ? await cached!.blob() : await this.store.get(m.path);
+    if (!saved)
+      await this.add(file, key, m.path).catch(() =>
+        this.study.flash('Запись откроется без сохранения на устройстве'),
+      );
+    await this.play(file, m.title, key);
   }
   async play(file: Blob, name: string, key: string) {
     this.stop();
@@ -99,41 +103,15 @@ export class Player {
   }
   stop() {
     this.audio.pause();
+    this.playing.set(false);
     this.audio.removeAttribute('src');
     this.audio.load();
     URL.revokeObjectURL(this.url);
     this.time.set(0);
     this.duration.set(0);
     this.title.set('');
+    this.key.set('');
     this.a.set(null);
     this.b.set(null);
-  }
-  async record() {
-    if (this.recording()) {
-      this.recorder?.stop();
-      return;
-    }
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-    try {
-      const recorder = new MediaRecorder(stream);
-      this.recorder = recorder;
-      const parts: Blob[] = [];
-      recorder.ondataavailable = (e) => parts.push(e.data);
-      recorder.onstop = () => {
-        this.recording.set(false);
-        stream.getTracks().forEach((t) => t.stop());
-        void this.study.run(() =>
-          this.add(
-            new Blob(parts, { type: recorder.mimeType }),
-            'Запись ' + new Date().toLocaleString('ru'),
-          ),
-        );
-      };
-      recorder.start();
-      this.recording.set(true);
-    } catch (e) {
-      stream.getTracks().forEach((t) => t.stop());
-      throw e;
-    }
   }
 }

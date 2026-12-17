@@ -297,7 +297,15 @@ export function firebaseProviders(config: {
           return docs.docs.map((d) => d.data() as T);
         };
         result.work.push(...(await read<Assignment>('work')));
-        result.materials.push(...(await read<Material>('materials')));
+        const materials = await read<Material>('materials');
+        for (const m of materials) {
+          if (m.group !== group.id || typeof m.title !== 'string' || typeof m.id !== 'string')
+            continue;
+          if (!Number.isInteger(m.lesson) || typeof m.path !== 'string') continue;
+          if (m.path && (m.path !== path + m.id || typeof m.mime !== 'string')) continue;
+          if (!m.path && typeof m.url !== 'string') continue;
+          result.materials.push(m);
+        }
         result.scores.push(
           ...(await read<Summary>('scores', !canTeach(u, g))).map((score) => ({
             ...score,

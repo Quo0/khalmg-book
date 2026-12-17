@@ -29,6 +29,10 @@ export const routes: Routes = [
   },
   { path: 'mine', loadComponent: () => import('./modules/materials/ui/mine').then((m) => m.Mine) },
   {
+    path: 'materials',
+    loadComponent: () => import('./modules/materials/ui/materials').then((m) => m.MaterialsPage),
+  },
+  {
     path: 'group',
     loadComponent: () => import('./modules/groups/ui/group').then((m) => m.GroupPage),
   },

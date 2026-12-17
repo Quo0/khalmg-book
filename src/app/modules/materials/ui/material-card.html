@@ -1,0 +1,189 @@
+@let m = item();
+<article>
+  <div class="bar">
+    <span class="tile" [class.mint]="kind() === 'audio' || kind() === 'image'"
+      ><i aria-hidden="true" [class]="'pi ' + type().icon"></i
+    ></span>
+    <div class="grow">
+      <small>
+        {{ type().label }}
+        @if (link(); as info) {
+          · {{ info.source }}
+        }
+        @if (groupName()) {
+          ·
+          <a [routerLink]="['/lesson', m.lesson]" [queryParams]="{ group: m.group, materials: 1 }"
+            >Урок {{ m.lesson }}</a
+          >
+          · {{ groupName() }}
+        }
+      </small>
+      <b>{{ m.title }}</b>
+    </div>
+    @if (m.path) {
+      <button
+        class="icon"
+        [disabled]="busy()"
+        (click)="download()"
+        [attr.aria-label]="'Скачать ' + m.title"
+        title="Скачать"
+      >
+        <i aria-hidden="true" class="pi pi-download"></i>
+      </button>
+    } @else if (link(); as info) {
+      <a
+        class="icon"
+        [href]="info.url"
+        target="_blank"
+        rel="noopener noreferrer"
+        [attr.aria-label]="'Открыть на сайте ' + info.source"
+        title="Открыть на сайте"
+      >
+        <i aria-hidden="true" class="pi pi-external-link"></i>
+      </a>
+    }
+  </div>
+  @if (m.path) {
+    @switch (kind()) {
+      @case ('audio') {
+        <button class="action" (click)="listen()" [disabled]="busy()">
+          <i aria-hidden="true" [class]="playing() ? 'pi pi-pause' : 'pi pi-play'"></i>
+          {{ busy() ? 'Загрузка…' : playing() ? 'Пауза' : 'Слушать' }}
+        </button>
+      }
+      @case ('image') {
+        @if (failed()) {
+          <button class="outline" (click)="loadPhoto()">
+            Не удалось показать фото · Повторить
+          </button>
+        } @else if (photo(); as src) {
+          <button
+            class="photo"
+            (click)="viewer.showModal()"
+            [attr.aria-label]="'Увеличить фото ' + m.title"
+          >
+            <img [src]="src" [alt]="m.title" (error)="failed.set(true)" />
+            <i aria-hidden="true" class="pi pi-expand"></i>
+          </button>
+        } @else {
+          <small role="status">Загружаем фото…</small>
+        }
+      }
+      @case ('pdf') {
+        <button
+          class="outline"
+          [disabled]="busy()"
+          (click)="viewer.showModal(); showPage(1, viewer)"
+        >
+          Посмотреть PDF
+        </button>
+      }
+    }
+  } @else if (link(); as info) {
+    @if (kind() === 'link') {
+      <a class="outline" [href]="info.url" target="_blank" rel="noopener noreferrer"
+        >Открыть ссылку ↗</a
+      >
+    } @else {
+      @if (external()) {
+        @if (embed(); as src) {
+          <iframe
+            [src]="src"
+            [title]="m.title"
+            sandbox="allow-scripts allow-same-origin allow-presentation"
+            allow="fullscreen; encrypted-media; picture-in-picture"
+            allowfullscreen
+            referrerpolicy="strict-origin-when-cross-origin"
+          ></iframe>
+        } @else if (kind() === 'audio') {
+          <audio
+            [src]="info.url"
+            controls
+            (play)="player.stop()"
+            (error)="failed.set(true)"
+          ></audio>
+        } @else if (kind() === 'image') {
+          <button
+            class="photo"
+            (click)="viewer.showModal()"
+            [attr.aria-label]="'Увеличить фото ' + m.title"
+          >
+            <img
+              [src]="info.url"
+              [alt]="m.title"
+              referrerpolicy="no-referrer"
+              (error)="failed.set(true)"
+            />
+            <i aria-hidden="true" class="pi pi-expand"></i>
+          </button>
+        } @else {
+          <video
+            [src]="info.url"
+            controls
+            playsinline
+            (play)="player.stop()"
+            (error)="failed.set(true)"
+          ></video>
+        }
+        @if (failed()) {
+          <small role="alert">Просмотр недоступен. Откройте оригинал.</small>
+        }
+        <div class="bar wrap">
+          <a class="link" [href]="info.url" target="_blank" rel="noopener noreferrer"
+            >Открыть оригинал ↗</a
+          >
+          <button class="link" (click)="toggleExternal()">Свернуть</button>
+        </div>
+      } @else {
+        <button class="action" (click)="toggleExternal()">
+          <i aria-hidden="true" [class]="kind() === 'image' ? 'pi pi-image' : 'pi pi-play'"></i>
+          {{
+            kind() === 'image' ? 'Показать фото' : kind() === 'audio' ? 'Слушать' : 'Смотреть видео'
+          }}
+        </button>
+      }
+    }
+  } @else {
+    <small>Ссылка недоступна</small>
+  }
+</article>
+<dialog #viewer [attr.aria-label]="m.title" (close)="closePreview()">
+  <div class="bar">
+    <b>{{ m.title }}</b>
+    <button class="icon" aria-label="Закрыть просмотр" (click)="viewer.close()">
+      <i aria-hidden="true" class="pi pi-times"></i>
+    </button>
+  </div>
+  @if (kind() === 'pdf') {
+    @if (total()) {
+      <div class="bar">
+        <button
+          class="icon"
+          [disabled]="busy() || page() <= 1"
+          aria-label="Предыдущая страница"
+          (click)="showPage(page() - 1, viewer)"
+        >
+          <i aria-hidden="true" class="pi pi-arrow-left"></i>
+        </button>
+        <span>{{ page() }} из {{ total() }}</span>
+        <button
+          class="icon"
+          [disabled]="busy() || page() >= total()"
+          aria-label="Следующая страница"
+          (click)="showPage(page() + 1, viewer)"
+        >
+          <i aria-hidden="true" class="pi pi-arrow-right"></i>
+        </button>
+      </div>
+    }
+    @if (busy()) {
+      <small role="status">Открываем PDF…</small>
+    } @else if (failed()) {
+      <p role="alert">Не удалось показать PDF. Скачайте файл для просмотра.</p>
+    } @else if (raster()) {
+      <img [src]="raster()" [alt]="'Страница ' + page()" />
+    }
+  } @else if (viewer.open && (photo() || external())) {
+    <img [src]="photo() || link()?.url" [alt]="m.title" referrerpolicy="no-referrer" />
+  }
+</dialog>

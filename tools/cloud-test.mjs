@@ -1,3 +1,4 @@
+import { checkMaterials } from './check-materials.mjs';
 import { createRequire } from 'node:module';
 import { chromium, expect } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
@@ -18,7 +19,9 @@ const server = spawn(process.execPath, ['tools/preview.mjs'], {
   env: { ...process.env, PORT: '4381' },
   windowsHide: true,
 });
-const context = await chromium.launch();
+const context = await chromium.launch({
+  args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'],
+});
 const password = randomUUID();
 async function account(teacher, admin = false, verified = true) {
   const id = randomUUID(),
@@ -187,6 +190,7 @@ try {
     'Группа A',
   );
   await checkGroupControls(s, 'student');
+  await checkMaterials(t, s, url);
   await t.getByText('Новое задание').click();
   await t.getByPlaceholder('Название задания').fill('К пятнице');
   await t.locator('input[type=date]').fill('2027-01-15');
@@ -219,6 +223,7 @@ try {
   const group = t.getByLabel('Группа', { exact: true });
   await expect(group).toContainText('Группа B');
   await expect(group.locator('option:checked')).toHaveText('Группа B');
+  await expect(t.locator('kb-material-list')).toHaveCount(0);
   checks.inviteIsScoped = (await t.locator('input[readonly]').count()) === 0;
   // A signed-in student accepts a second group without mail, a password change or a new ID.
   if (!(await t.getByPlaceholder('Электронная почта').isVisible()))
@@ -237,6 +242,7 @@ try {
     'Группа B',
     { timeout: 15000 },
   );
+  await expect(s.locator('kb-material-list')).toHaveCount(0);
   expect(await mailCount()).toBe(before);
   const preserved = (await db.doc('profiles/' + student.uid).get()).data();
   expect(preserved.groups).toHaveLength(2);

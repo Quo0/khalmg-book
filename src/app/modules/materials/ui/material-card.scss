@@ -1,0 +1,93 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+article {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  padding: 15px;
+  border-radius: 17px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+article .bar {
+  gap: 10px;
+}
+article .icon {
+  color: var(--accent);
+}
+article .tile {
+  min-width: 40px;
+  height: 40px;
+}
+small a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.grow {
+  line-height: 1.35;
+}
+.grow small {
+  margin-bottom: 3px;
+}
+iframe,
+video,
+audio,
+.photo {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  border: 0;
+}
+iframe,
+video {
+  aspect-ratio: 16/9;
+  min-height: 200px;
+  background: #151816;
+  border-radius: 12px;
+}
+.photo {
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--bg);
+  position: relative;
+  cursor: zoom-in;
+}
+.photo img {
+  display: block;
+  width: 100%;
+  height: clamp(170px, 42vw, 260px);
+  object-fit: contain;
+}
+.photo i {
+  color: white;
+  padding: 10px;
+  border-radius: 50%;
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  background: #101715a8;
+}
+dialog {
+  background: var(--paper);
+  color: var(--ink);
+  padding: 10px 14px 14px;
+  border-radius: 18px;
+  border: none;
+  width: min(96vw, 1100px);
+  max-width: 96vw;
+  max-height: 96dvh;
+}
+dialog::backdrop {
+  background: #0d1715cf;
+}
+dialog img {
+  display: block;
+  width: 100%;
+  max-height: 76dvh;
+  object-fit: contain;
+}
+dialog .bar {
+  margin-bottom: 6px;
+}

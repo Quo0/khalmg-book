@@ -8,9 +8,10 @@ import { StudyService } from '../../../core/application/study.service';
 import { FileStorage, Assignment, Material, taskKey, canTeach } from '../../../core/domain/cloud';
 import { lessons, catalog } from '../../books/domain/book';
 import { Direction } from '../../training/domain/study';
-import { Player } from '../../materials/application/player';
+import { MaterialList } from '../../materials/ui/material-list';
+import { MaterialComposer } from '../../materials/ui/material-composer';
 @Component({
-  imports: [RouterLink, FormsModule, Invitations, DatePipe],
+  imports: [RouterLink, FormsModule, Invitations, DatePipe, MaterialComposer, MaterialList],
   template: `
     <div class="heading">
       <h1>Моя группа</h1>
@@ -65,7 +66,13 @@ import { Player } from '../../materials/application/player';
           </select>
         }
         @if (current(); as g) {
-          <small>Преподаватель · {{ g.teacherName || '—' }}</small>
+          <div class="bar wrap">
+            <small>Преподаватель · {{ g.teacherName || '—' }}</small>
+            <a class="link" routerLink="/materials" [queryParams]="{ group: g.id }"
+              ><i aria-hidden="true" class="pi pi-paperclip"></i> Все материалы ·
+              {{ materials().length }} →</a
+            >
+          </div>
           @if (user.admin && !student() && g.teacher !== user.id) {
             <button class="outline" (click)="enrol(g.id)">Записаться учеником</button>
           }
@@ -186,28 +193,10 @@ import { Player } from '../../materials/application/player';
         </div>
       </details>
     }
-    @if (teacher()) {
-      <details class="box">
-        <summary>Добавить материал</summary>
-        <div class="stack">
-          <input placeholder="Название" [(ngModel)]="material" /><label
-            >Номер урока<input type="number" min="1" max="25" [(ngModel)]="materialLesson"
-          /></label>
-          <input placeholder="https://…" [(ngModel)]="link" />
-          <input
-            type="file"
-            accept="image/png,image/webp,image/jpeg,audio/*,application/pdf"
-            (change)="file = $any($event.target).files[0]"
-          />
-          <button
-            class="primary"
-            [disabled]="!material.trim() || (!link && !file)"
-            (click)="attach()"
-          >
-            Опубликовать
-          </button>
-        </div>
-      </details>
+    @if (teacher() && current(); as group) {
+      @for (g of [group]; track g.id) {
+        <kb-material-composer class="box" [group]="g" />
+      }
     }
     @for (a of work(); track a.id) {
       <section class="box stack">
@@ -216,7 +205,24 @@ import { Player } from '../../materials/application/player';
           ><b>До {{ a.deadline.split('-').reverse().join('.') }}</b>
         </div>
         <h2>{{ a.title }}</h2>
-        <a [routerLink]="['/lesson', a.lesson]" class="link">Открыть урок →</a>
+        <div class="bar wrap">
+          <a
+            [routerLink]="['/lesson', a.lesson]"
+            [queryParams]="{ group: user.local ? null : a.group }"
+            class="link"
+            >Открыть урок →</a
+          >
+          @if (!user.local && folders().get(a.lesson); as files) {
+            <a
+              class="link"
+              [routerLink]="['/lesson', a.lesson]"
+              [queryParams]="{ group: a.group, materials: 1 }"
+            >
+              <i aria-hidden="true" class="pi pi-paperclip"></i> Материалы урока ·
+              {{ files.length }}
+            </a>
+          }
+        </div>
         <p>
           {{
             a.direction === 'both'
@@ -265,18 +271,38 @@ import { Player } from '../../materials/application/player';
         }
       </section>
     }
-    @for (m of study.classroom().materials; track m.group + ':' + m.id) {
-      @if (m.group === current()?.id) {
-        <div class="box bar">
-          <b>Урок {{ m.lesson }} · {{ m.title }}</b>
-          @if (m.path) {
-            <button class="link" (click)="open(m)">
-              {{ m.mime.startsWith('audio/') ? 'Слушать' : 'Скачать' }}
-            </button>
-          } @else {
-            <a class="link" [href]="m.url" target="_blank" rel="noopener noreferrer">Открыть ↗</a>
-          }
+    @if (current(); as g) {
+      @if (materials().length) {
+        <div class="bar wrap">
+          <h2>Материалы группы</h2>
+          <a class="link" routerLink="/materials" [queryParams]="{ group: g.id }"
+            >Поиск и фильтры →</a
+          >
         </div>
+        @for (l of lessons; track l.id) {
+          @if (folders().get(l.lesson!); as files) {
+            <section class="box stack">
+              <button
+                class="bar"
+                (click)="toggle(l.lesson!)"
+                [attr.aria-expanded]="shown(l.lesson!)"
+              >
+                <span class="tile mint">{{ l.lesson }}</span>
+                <b class="grow left">{{ l.title }}</b><small>{{ files.length }}</small>
+                <i
+                  aria-hidden="true"
+                  [class]="shown(l.lesson!) ? 'pi pi-chevron-up' : 'pi pi-chevron-down'"
+                ></i>
+              </button>
+              @if (shown(l.lesson!)) {
+                <kb-material-list [items]="files" />
+                <a class="link" [routerLink]="['/lesson', l.lesson]" [queryParams]="{ group: g.id }"
+                  >К уроку {{ l.lesson }} →</a
+                >
+              }
+            </section>
+          }
+        }
       }
     }
   `,
@@ -284,7 +310,6 @@ import { Player } from '../../materials/application/player';
 export class GroupPage {
   study = inject(StudyService);
   private store = inject(FileStorage);
-  private player = inject(Player);
   user = this.study.user()!;
   classroom = inject(ClassroomService);
   params = inject(ActivatedRoute).snapshot.queryParams;
@@ -350,10 +375,28 @@ export class GroupPage {
   tasks = '';
   deadline = '';
   taskTitle = '';
-  material = '';
-  link = '';
-  file?: File;
-  materialLesson = 1;
+  readonly materials = computed(() =>
+    this.study.classroom().materials.filter((m) => m.group === this.current()?.id),
+  );
+  readonly folders = computed(() => {
+    const folders = new Map<number, Material[]>();
+    for (const m of this.materials()) {
+      if (!folders.has(m.lesson)) folders.set(m.lesson, []);
+      folders.get(m.lesson)!.push(m);
+    }
+    return folders;
+  });
+  private readonly expanded = signal<Record<string, boolean>>({});
+  shown(number: number) {
+    return (
+      this.expanded()[this.current()?.id + ':' + number] ??
+      number === Math.min(...this.folders().keys())
+    );
+  }
+  toggle(number: number) {
+    const key = this.current()?.id + ':' + number;
+    this.expanded.update((values) => ({ ...values, [key]: !this.shown(number) }));
+  }
   words() {
     return catalog.filter((w) => w.lesson === this.lesson);
   }
@@ -420,35 +463,5 @@ export class GroupPage {
   }
   check(a: Assignment, i: number) {
     void this.study.put(taskKey(a, i), this.study.progress(a).tasks.includes(i) ? '' : '1');
-  }
-  attach() {
-    const file = this.file,
-      group = this.current()!.id,
-      id = crypto.randomUUID();
-    if (!file && !/^https:\/\//.test(this.link)) {
-      this.study.flash('Нужна HTTPS-ссылка');
-      return;
-    }
-    if (file && file.size >= 32 * 1024 * 1024) {
-      this.study.flash('Выберите файл меньше 32 МБ');
-      return;
-    }
-    this.run(() =>
-      this.study.groups.attach(
-        {
-          group,
-          id,
-          title: this.material,
-          url: file ? '' : this.link,
-          path: file ? 'groups/' + group + '/' + id : '',
-          mime: file?.type || '',
-          lesson: this.materialLesson,
-        },
-        file,
-      ),
-    );
-  }
-  open(m: Material) {
-    void this.study.run(() => this.player.material(m));
   }
 }
