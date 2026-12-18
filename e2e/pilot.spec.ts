@@ -68,7 +68,10 @@ test('удаление раздела из кэша сохраняет заме�
   await page.getByRole('button', { name: 'Скачать раздел «Урок 1 · Эн и тер»' }).click();
   await expect(cached).toBeVisible();
   await page.getByRole('link', { name: 'Моё' }).click();
-  await page.getByText('Заметки').click();
+  // В подсказке ещё открытой страницы загрузок тоже есть слово «заметки».
+  const notes = page.getByRole('button', { name: 'Заметки', exact: true });
+  await notes.click();
+  await expect(notes).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByText('Вернуться к диалогу')).toBeVisible();
 });
 test('ранее сохранённый цельный учебник открывается без сети', async ({ page, context }) => {

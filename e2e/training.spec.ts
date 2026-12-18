@@ -176,7 +176,7 @@ test('офлайн доступны все рисунки, при смене к�
   await page.goto('/train');
   const cached = await page.evaluate(async () => {
     const files = await (
-      await caches.open((await caches.keys()).find((k) => k.endsWith(':assets:app:cache'))!)
+      await caches.open((await caches.keys()).find((k) => k.endsWith(':assets:card-photos:cache'))!)
     ).keys();
     const packs = files
       .map((r) => new URL(r.url).pathname)

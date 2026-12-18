@@ -2,6 +2,8 @@ import {
   ApplicationConfig,
   provideBrowserGlobalErrorListeners,
   isDevMode,
+  inject,
+  provideAppInitializer,
   Provider,
   provideZonelessChangeDetection,
 } from '@angular/core';
@@ -68,7 +70,7 @@ export async function appConfig(): Promise<ApplicationConfig> {
       ),
       provideServiceWorker('ngsw-worker.js', {
         enabled: !isDevMode(),
-        registrationStrategy: 'registerImmediately',
+        registrationStrategy: 'registerWhenStable:2000',
         updateViaCache: 'none',
       }),
       { provide: StudyScheduler, useClass: FsrsScheduler },
@@ -77,6 +79,14 @@ export async function appConfig(): Promise<ApplicationConfig> {
       { provide: BookRepository, useClass: CachedBookRepository },
       { provide: UpdateDriver, useClass: AngularUpdates },
       { provide: OfflineShell, useClass: AngularOfflineShell },
+      provideAppInitializer(() => {
+        const shell = inject(OfflineShell);
+        const prepare = () => {
+          void shell.ready();
+        };
+        prepare();
+        window.addEventListener('online', prepare);
+      }),
       { provide: DocumentRenderer, useClass: PdfRenderer },
       { provide: AttachmentPdf, useClass: AttachmentPdfRenderer },
       ...services,

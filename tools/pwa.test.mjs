@@ -136,3 +136,40 @@ test(
     assert.deepEqual(errors, []);
   },
 );
+
+test(
+  'Установка PWA не блокирует тренировку из-за медленной загрузки фотографий',
+  { timeout: 45000 },
+  async (t) => {
+    const serve = previewHandler(before);
+    const started = Promise.withResolvers();
+    const release = Promise.withResolvers();
+    const server = createServer(async (req, res) => {
+      if (req.url === '/card-photos/a.json') {
+        started.resolve();
+        await release.promise;
+      }
+      return serve(req, res);
+    }).listen(0, '127.0.0.1');
+    t.after(() => server.close());
+    await once(server, 'listening');
+    const browser = await chromium.launch();
+    t.after(() => browser.close());
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true });
+    page.setDefaultTimeout(12000);
+    try {
+      await page.goto('http://127.0.0.1:' + server.address().port + '/');
+      await started.promise;
+      await page.getByRole('link', { name: 'Тренировка', exact: true }).first().click();
+      await button(page, 'Выбор ответа').click({ timeout: 3000 });
+      await page.getByRole('button', { name: /Начать ·/ }).click();
+      await expect(page.locator('.quiz-option')).toHaveCount(4);
+    } finally {
+      release.resolve();
+    }
+    await page.getByRole('link', { name: 'Загрузки', exact: true }).first().click();
+    await expect(page.getByText('Приложение готово к работе без сети')).toBeVisible({
+      timeout: 20000,
+    });
+  },
+);
