@@ -22,7 +22,7 @@ async function validate(bytes: Uint8Array<ArrayBuffer>, part?: Section) {
     throw Error(
       part
         ? 'Раздел повреждён. Повторите загрузку.'
-        : 'Нужен оригинальный файл «ПККЯ часть 1.pdf» издания 2011 года',
+        : 'Не удалось проверить учебник. Повторите загрузку.',
     );
 }
 @Injectable()
@@ -35,16 +35,11 @@ export class CachedBookRepository implements BookRepository {
   private url(id: string) {
     return new URL('/book/' + id + '.pdf', location.origin).href;
   }
-  async import(file: File) {
-    const bytes = new Uint8Array(await file.arrayBuffer());
-    await validate(bytes);
-    await (await this.open()).put(this.url('original'), new Response(file));
-  }
   async saved() {
     const names = new Set((await (await this.open()).keys()).map((q) => q.url));
-    return sections
-      .filter((s) => names.has(this.url('original')) || names.has(this.url(s.id)))
-      .map((s) => s.id);
+    const whole = names.has(this.url('original'));
+    const ids = sections.filter((s) => whole || names.has(this.url(s.id))).map((s) => s.id);
+    return { ids, whole };
   }
   async download(s: Section): Promise<'book' | 'section'> {
     const result = await this.bytes(s);
@@ -75,7 +70,7 @@ export class CachedBookRepository implements BookRepository {
     const result = await fetch(this.url(s.id));
     const buf = new Uint8Array(await result.arrayBuffer());
     if (!result.ok || new TextDecoder().decode(buf.slice(0, 5)) !== '%PDF-')
-      throw Error('Выберите исходный PDF в загрузках');
+      throw Error('Раздел недоступен. Проверьте подключение и повторите загрузку.');
     await validate(buf, s);
     await cache.put(
       this.url(s.id),
@@ -86,11 +81,11 @@ export class CachedBookRepository implements BookRepository {
   async remove(s: Section) {
     const cache = await this.open();
     if (await cache.match(this.url('original')))
-      throw Error('Для цельного PDF используйте «Удалить книгу»');
+      throw Error('Учебник сохранён целиком. Воспользуйтесь кнопкой «Удалить офлайн-копию».');
     await cache.delete(this.url(s.id));
   }
   async clear() {
-    await caches.delete('khalmg-pkkya1-v1-' + this.session.require().id);
+    await caches.delete(bookCache(this.session.require().id));
   }
 }
 @Injectable()

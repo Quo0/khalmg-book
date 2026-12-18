@@ -1,10 +1,88 @@
 import { test, expect } from '@playwright/test';
 import { existsSync } from 'node:fs';
 const book = existsSync('.local/book/checksums.json');
-test('import original PDF and open the final lesson offline', async ({ page, context }) => {
-  test.skip(!existsSync('ПККЯ часть 1.pdf'), 'Выберите оригинальный файл учебника');
+test('загрузки управляют только офлайн-копией учебника', async ({ page }) => {
   await page.goto('/downloads');
-  await page.locator('input[accept="application/pdf"]').setInputFiles('ПККЯ часть 1.pdf');
+  await expect(page.getByRole('heading', { name: 'Учебник без интернета' })).toBeVisible();
+  await expect(page.locator('input[type=file]')).toHaveCount(0);
+  await expect(page.getByText('Выбрать PDF')).toHaveCount(0);
+  const download = page.getByRole('button', { name: 'Скачать весь учебник' });
+  const clear = page.getByRole('button', { name: 'Удалить офлайн-копию', exact: true });
+  await expect(download).toBeEnabled();
+  await expect(clear).toHaveCount(0);
+
+  // Цельный файл мог сохраниться в том числе в предыдущей версии приложения.
+  await page.evaluate(async () => {
+    const cache = await caches.open('khalmg-pkkya1-v1-local');
+    await cache.put('/book/original.pdf', new Response('cached'));
+    await (await caches.open('khalmg-audio-local')).put('/audio', new Response('audio'));
+  });
+  await page.reload();
+  await expect(page.getByText('33 из 33 разделов на устройстве')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Открыть учебник' })).toHaveAttribute(
+    'href',
+    '/book',
+  );
+  await expect(download).toHaveCount(0);
+  await page.getByText('Сохранённые разделы').click();
+  await expect(page.getByText('Урок 1 · Эн и тер')).toBeVisible();
+  await expect(page.getByRole('button', { name: /Удалить из кэша/ })).toHaveCount(0);
+  await expect(page.getByText(/только из кэша этого браузера/)).toBeVisible();
+  page.once('dialog', (dialog) => dialog.dismiss());
+  await clear.click();
+  await expect(clear).toBeVisible();
+  let prompt = '';
+  page.once('dialog', (dialog) => {
+    prompt = dialog.message();
+    return dialog.accept();
+  });
+  await clear.click();
+  expect(prompt).toContain('из кэша этого браузера');
+  expect(prompt).toContain('заметки и прогресс сохранятся');
+  await expect(page.getByText('0 из 33 разделов на устройстве')).toBeVisible();
+  await expect(download).toBeEnabled();
+  await expect(clear).toHaveCount(0);
+  expect(await page.evaluate(async () => (await caches.match('/audio'))?.text())).toBe('audio');
+});
+test('удаление раздела из кэша сохраняет заметки и позволяет скачать его заново', async ({
+  page,
+}) => {
+  test.skip(!book, 'Подготовьте учебник командой npm run book');
+  await page.goto('/downloads');
+  await page.getByRole('link', { name: 'Учебник →' }).click();
+  await page.getByText('Эн и тер', { exact: true }).click();
+  await page.getByText('Текст и диалоги').click();
+  await expect(page.getByAltText('Страница 24')).toBeVisible();
+  await page.getByLabel('Заметка').click();
+  await page.locator('textarea').fill('Вернуться к диалогу');
+  await page.getByText('Сохранить', { exact: true }).click();
+  await expect(page.getByText('Заметка сохранена')).toBeVisible();
+  await page.getByRole('link', { name: 'Загрузки', exact: true }).click();
+  const cached = page.getByText('1 из 33 разделов на устройстве', { exact: true });
+  await expect(cached).toBeVisible();
+  await page.getByText('Урок 1 · Эн и тер').click();
+  await expect(cached).toBeVisible();
+  page.once('dialog', (dialog) => dialog.accept());
+  await page.getByRole('button', { name: 'Удалить из кэша раздел «Урок 1 · Эн и тер»' }).click();
+  await expect(page.getByText('0 из 33 разделов на устройстве')).toBeVisible();
+  await page.getByRole('button', { name: 'Скачать раздел «Урок 1 · Эн и тер»' }).click();
+  await expect(cached).toBeVisible();
+  await page.getByRole('link', { name: 'Моё' }).click();
+  await page.getByText('Заметки').click();
+  await expect(page.getByText('Вернуться к диалогу')).toBeVisible();
+});
+test('ранее сохранённый цельный учебник открывается без сети', async ({ page, context }) => {
+  test.skip(!existsSync('ПККЯ часть 1.pdf'), 'Нужен оригинальный файл учебника');
+  // Заполняем кэш до запуска приложения, пока сервис-воркер не перехватывает запросы.
+  await page.goto('/update.html');
+  await page.route('**/book/original.pdf', (route) => route.fulfill({ path: 'ПККЯ часть 1.pdf' }), {
+    times: 1,
+  });
+  await page.evaluate(async () => {
+    const cache = await caches.open('khalmg-pkkya1-v1-local');
+    await cache.add('/book/original.pdf');
+  });
+  await page.goto('/downloads');
   await expect(page.getByText('33 из 33 разделов на устройстве')).toBeVisible();
   await expect(page.getByText('Приложение готово к работе без сети')).toBeVisible();
   const second = await context.newPage();
@@ -176,7 +254,7 @@ test.describe('mocked responses', () => {
       route.fulfill({ body: '%PDF-broken', contentType: 'application/pdf' }),
     );
     await page.goto('/downloads');
-    await page.getByText('Урок 1 · Эн и тер').click();
+    await page.getByRole('button', { name: 'Скачать раздел «Урок 1 · Эн и тер»' }).click();
     await expect(page.getByText(/Раздел повреждён/)).toBeVisible({ timeout: 3000 });
     await expect(page.getByText('0 из 33 разделов на устройстве')).toBeVisible();
   });
@@ -204,7 +282,7 @@ test('settings start with account and end with app updates', async ({ page }) =>
 test('book download and local theme survive reload', async ({ page }) => {
   test.skip(!book, 'Подготовьте учебник командой npm run book');
   await page.goto('/downloads');
-  await page.getByText('Скачать книгу').click();
+  await page.getByRole('button', { name: 'Скачать весь учебник' }).click();
   await expect(page.getByText('33 из 33 разделов на устройстве')).toBeVisible({ timeout: 30000 });
   await page.getByRole('button', { name: 'Настройки' }).click();
   await page.getByRole('button', { name: 'Тёмная', exact: true }).click();

@@ -450,6 +450,19 @@ try {
 
     otherTabLoggedOut: true,
   });
+  // В облачной версии все разделы хранятся в одной офлайн-копии.
+  await admin.evaluate(async (id) => {
+    const cache = await caches.open('khalmg-pkkya1-v1-' + id);
+    await cache.put('/book/original.pdf', new Response('cached'));
+  }, owner.id);
+  await admin.goto(url + '/downloads');
+  await expect(admin.getByText(/Учебник останется на сервере/)).toBeVisible();
+  await expect(admin.locator('input[accept="application/pdf"]')).toHaveCount(0);
+  admin.once('dialog', (dialog) => dialog.accept());
+  await admin.getByRole('button', { name: 'Удалить офлайн-копию' }).click();
+  await expect(admin.getByRole('button', { name: 'Скачать весь учебник' })).toBeEnabled();
+  await expect(admin.getByRole('button', { name: /Скачать раздел/ })).toHaveCount(0);
+
   const existing = await account(false);
   await admin.goto(url + '/admin');
   await admin.getByRole('button', { name: 'Пригласить преподавателя' }).click();

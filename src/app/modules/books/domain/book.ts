@@ -103,10 +103,9 @@ export abstract class OfflineShell {
 export abstract class BookRepository {
   abstract bytes(section: Section): Promise<{ bytes: Uint8Array; first: number }>;
   abstract clear(): Promise<void>;
-  abstract saved(): Promise<string[]>;
+  abstract saved(): Promise<{ ids: string[]; whole: boolean }>;
   abstract download(s: Section): Promise<'book' | 'section'>;
   abstract remove(s: Section): Promise<void>;
-  abstract import(file: File): Promise<void>;
 }
 export abstract class DocumentRenderer {
   abstract render(
