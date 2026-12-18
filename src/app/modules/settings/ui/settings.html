@@ -19,7 +19,11 @@
                   <small>Прогресс хранится в этом браузере</small>
                 } @else {
                   <small>{{
-                    u.admin ? 'Администратор' : u.teacher ? 'Преподаватель' : 'Ученик'
+                    workspace.admin()
+                      ? 'Администратор'
+                      : workspace.teacher()
+                        ? 'Преподаватель'
+                        : 'Ученик'
                   }}</small>
                   <small>{{ u.email }}</small>
                 }
@@ -38,12 +42,12 @@
                   @if (u.invitedBy; as by) {
                     <p>Пригласил(а) {{ by.name }} · {{ by.role }}</p>
                   }
-                  @for (g of classroom.groups(); track g.id) {
-                    @if (classroom.canTeach() && g.teacher === u.id) {
+                  @for (g of workspace.groups(); track g.id) {
+                    @if (workspace.teacher()) {
                       <small>{{ g.title }} · Преподаю</small>
                     }
                     @for (m of g.members; track m.id) {
-                      @if (m.id === u.id) {
+                      @if (workspace.student() && m.id === u.id) {
                         <small
                           >{{ g.title }} · Учусь у {{ g.teacherName }}
                           @if (m.invitedBy) {
@@ -64,8 +68,15 @@
                 </div>
               </details>
               <div class="bar wrap">
-                <a class="link" routerLink="/group" (click)="panel.close()">Мои группы →</a>
-                @if (u.admin) {
+                @if (!workspace.admin()) {
+                  <a
+                    class="link"
+                    routerLink="/group"
+                    [queryParams]="{ mode: workspace.groupMode() }"
+                    (click)="panel.close()"
+                    >Мои группы →</a
+                  >
+                } @else {
                   <a class="link" routerLink="/admin" (click)="panel.close()">Управление →</a>
                 }
               </div>
@@ -84,57 +95,70 @@
           </div>
         </section>
 
+        @if (workspace.student()) {
+          <section>
+            <h3>Тренировка</h3>
+            <div class="card training">
+              <label class="bar"
+                >Новых слов в день
+                <input
+                  type="number"
+                  min="1"
+                  max="50"
+                  [value]="study.limit()"
+                  #limit
+                  (change)="
+                    study.put('limit', limit.validity.valid && limit.value ? limit.value : '5')
+                  "
+                />
+              </label>
+              <label
+                >Желаемое удержание FSRS
+                <select
+                  [value]="study.retention()"
+                  #ret
+                  (change)="study.put('retention', ret.value)"
+                >
+                  <option value="0.85">85 % · реже</option>
+                  <option value="0.9">90 % · стандарт</option>
+                  <option value="0.95">95 % · чаще</option>
+                </select>
+              </label>
+            </div>
+          </section>
+        }
+        @if (!workspace.admin()) {
+          <section>
+            <h3>Загрузки</h3>
+            <div class="card">
+              <a class="bar" routerLink="/downloads" (click)="panel.close()">
+                <span class="tile mint"><i class="pi pi-download" aria-hidden="true"></i></span>
+                <div class="grow">
+                  <b>Учебник без интернета</b>
+                  <small>Скачать учебник или удалить его копию из кэша</small>
+                </div>
+                <i class="pi pi-chevron-right" aria-hidden="true"></i>
+              </a>
+              @if (workspace.student()) {
+                <a
+                  class="bar"
+                  routerLink="/mine"
+                  [queryParams]="{ tab: 2 }"
+                  (click)="panel.close()"
+                >
+                  <span class="tile sand"><i class="pi pi-volume-up" aria-hidden="true"></i></span>
+                  <b class="grow">Аудио на устройстве</b>
+                  <i class="pi pi-chevron-right" aria-hidden="true"></i>
+                </a>
+              }
+              @if (size.hasValue() && size.value()) {
+                <small>Занято учебником и аудио · {{ size.value() }}</small>
+              }
+            </div>
+          </section>
+        }
         <section>
-          <h3>Тренировка</h3>
-          <div class="card training">
-            <label class="bar"
-              >Новых слов в день
-              <input
-                type="number"
-                min="1"
-                max="50"
-                [value]="study.limit()"
-                #limit
-                (change)="
-                  study.put('limit', limit.validity.valid && limit.value ? limit.value : '5')
-                "
-              />
-            </label>
-            <label
-              >Желаемое удержание FSRS
-              <select [value]="study.retention()" #ret (change)="study.put('retention', ret.value)">
-                <option value="0.85">85 % · реже</option>
-                <option value="0.9">90 % · стандарт</option>
-                <option value="0.95">95 % · чаще</option>
-              </select>
-            </label>
-          </div>
-        </section>
-
-        <section>
-          <h3>Загрузки</h3>
-          <div class="card">
-            <a class="bar" routerLink="/downloads" (click)="panel.close()">
-              <span class="tile mint"><i class="pi pi-download" aria-hidden="true"></i></span>
-              <div class="grow">
-                <b>Учебник без интернета</b>
-                <small>Скачать учебник или удалить его копию из кэша</small>
-              </div>
-              <i class="pi pi-chevron-right" aria-hidden="true"></i>
-            </a>
-            <a class="bar" routerLink="/mine" [queryParams]="{ tab: 2 }" (click)="panel.close()">
-              <span class="tile sand"><i class="pi pi-volume-up" aria-hidden="true"></i></span>
-              <b class="grow">Аудио на устройстве</b>
-              <i class="pi pi-chevron-right" aria-hidden="true"></i>
-            </a>
-            @if (size.hasValue() && size.value()) {
-              <small>Занято учебником и аудио · {{ size.value() }}</small>
-            }
-          </div>
-        </section>
-
-        <section>
-          <h3>Прогресс и данные</h3>
+          <h3>{{ workspace.student() ? 'Прогресс и данные' : 'Синхронизация' }}</h3>
           <div class="card">
             @if (!u.local) {
               <small>{{
@@ -152,21 +176,23 @@
                 >Синхронизировать
               </button>
             }
-            <small
-              >Резервная копия содержит прогресс и заметки. Учебник и аудио хранятся
-              отдельно.</small
-            >
-            <div class="backup">
-              <button class="outline" (click)="study.backup()">Экспорт прогресса</button>
-              <button class="outline" (click)="file.click()">Импорт прогресса</button>
-              <input
-                #file
-                hidden
-                type="file"
-                accept=".json"
-                (change)="restore($event); file.value = ''"
-              />
-            </div>
+            @if (workspace.student()) {
+              <small
+                >Резервная копия содержит прогресс и заметки. Учебник и аудио хранятся
+                отдельно.</small
+              >
+              <div class="backup">
+                <button class="outline" (click)="study.backup()">Экспорт прогресса</button>
+                <button class="outline" (click)="file.click()">Импорт прогресса</button>
+                <input
+                  #file
+                  hidden
+                  type="file"
+                  accept=".json"
+                  (change)="restore($event); file.value = ''"
+                />
+              </div>
+            }
           </div>
         </section>
 

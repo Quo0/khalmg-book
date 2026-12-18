@@ -1,16 +1,9 @@
 @if (study.user()?.admin) {
   <div class="bar wrap">
-    <h1>Управление</h1>
+    <h1>{{ tab() === 'Обзор' ? 'Управление' : tab() }}</h1>
     <button class="outline" [disabled]="loading() || !study.online()" (click)="refresh()">
       Обновить
     </button>
-  </div>
-  <div class="tabs">
-    @for (t of tabs; track t) {
-      <button [class.active]="t === tab()" [attr.aria-pressed]="t === tab()" (click)="open(t, t)">
-        {{ t }}
-      </button>
-    }
   </div>
   @if (!study.online()) {
     <p>Для управления подключитесь к сети.</p>
@@ -32,16 +25,27 @@
           }
         </div>
         <div class="box stack">
-          <h2>Начать занятие</h2>
+          <h2>Расширить команду</h2>
           <p>
-            Создайте персональную ссылку и передайте её преподавателю. Когда он создаст группу,
-            откройте её и запишитесь учеником.
+            Создайте персональную ссылку и передайте её преподавателю. Он сможет создать группу и
+            пригласить учеников.
           </p>
           <button class="primary" (click)="open('', 'Приглашения')">
             Пригласить преподавателя
           </button>
-          <a class="outline" routerLink="/group">Мои группы</a>
         </div>
+        <details class="box">
+          <summary>Публикация книги</summary>
+          <div class="stack">
+            <label class="outline"
+              >Загрузить ПККЯ в библиотеку<input
+                type="file"
+                hidden
+                accept="application/pdf"
+                (change)="book($event)"
+            /></label>
+          </div>
+        </details>
       }
       @case ('Пользователи') {
         <section class="box stack">
@@ -88,7 +92,10 @@
                   }
                   @for (g of service.groups(); track g.id) {
                     @if (g.teacher === u.id || enrolled(g, u.id)) {
-                      <a class="link" routerLink="/group" [queryParams]="{ group: g.id }"
+                      <a
+                        class="link"
+                        routerLink="/group"
+                        [queryParams]="{ mode: 'all', group: g.id }"
                         >{{ g.title }} · {{ g.teacher === u.id ? 'Преподаёт' : 'Учится' }} →</a
                       >
                     }
@@ -110,12 +117,14 @@
         </section>
       }
       @case ('Группы') {
-        <a class="outline" routerLink="/group">Создать группу</a>
+        <a class="outline" routerLink="/group" [queryParams]="{ mode: 'all', view: 'create' }"
+          >Создать группу</a
+        >
         @for (g of service.groups(); track g.id) {
           <section class="box stack">
             <h2>{{ g.title }}</h2>
             <p>{{ g.teacherName }} · Учеников {{ g.members.length }}</p>
-            <a class="action" routerLink="/group" [queryParams]="{ group: g.id }"
+            <a class="action" routerLink="/group" [queryParams]="{ mode: 'all', group: g.id }"
               >Ученики и задания →</a
             >
             <details>

@@ -1,3 +1,4 @@
+import { Workspace, watchDraft } from '../../../core/application/workspace';
 import { Component, inject, OnDestroy, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { DatePipe } from '@angular/common';
@@ -13,6 +14,10 @@ import { sectionAt } from '../../books/domain/book';
   styleUrl: './questions.scss',
 })
 export class QuestionDiscussion implements OnDestroy {
+  readonly workspace = inject(Workspace);
+  constructor() {
+    watchDraft(() => !!this.text.trim());
+  }
   readonly study = inject(StudyService);
   readonly questions = inject(QuestionsService);
   private route = inject(ActivatedRoute);

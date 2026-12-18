@@ -1,11 +1,11 @@
 import { routeTabs } from '../../../core/ui/route-tabs';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { StudyService } from '../../../core/application/study.service';
 import { ClassroomService } from '../../../core/application/classroom.service';
-import { Profile, Group } from '../../../core/domain/cloud';
+import { FileStorage, Profile, Group } from '../../../core/domain/cloud';
 import { Invitations } from './invitations';
 @Component({
   imports: [FormsModule, RouterLink, DatePipe, Invitations],
@@ -67,8 +67,9 @@ import { Invitations } from './invitations';
     `,
   ],
 })
-export class AdminPage {
+export class AdminPage implements OnInit {
   study = inject(StudyService);
+  private store = inject(FileStorage);
   service = inject(ClassroomService);
   tabs = ['Обзор', 'Пользователи', 'Группы', 'Приглашения', 'Журнал'];
   readonly sections = routeTabs(() => this.tabs);
@@ -111,8 +112,22 @@ export class AdminPage {
       ] as const,
   );
   loading = signal(false);
-  constructor() {
+  ngOnInit() {
     if (this.study.user()?.admin) this.refresh();
+  }
+  book(e: Event) {
+    const f = (e.target as HTMLInputElement).files?.[0];
+    if (f)
+      void this.study.run(async () => {
+        const digest = await crypto.subtle.digest('SHA-256', await f.arrayBuffer());
+        if (
+          Array.from(new Uint8Array(digest), (n) => n.toString(16).padStart(2, '0')).join('') !==
+          '9826681d92ce6b4a2400c9628900b5835f4140a08a5626f68ae5d6de3bc28d67'
+        )
+          throw Error('Проверьте издание');
+        await this.store.put('library/pkkya1.pdf', f);
+        this.study.flash('Учебник опубликован');
+      });
   }
   refresh() {
     this.loading.set(true);

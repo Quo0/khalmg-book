@@ -1,0 +1,116 @@
+.student {
+  --tone: var(--accent);
+  --tint: var(--soft);
+}
+.teacher {
+  --tone: var(--green);
+  --tint: var(--mint);
+}
+.admin {
+  --tone: var(--gold);
+  --tint: var(--sand);
+}
+.trigger,
+.symbol {
+  background: var(--tint);
+  color: var(--tone);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+}
+.trigger {
+  width: 12.5em;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 42px;
+  padding: 0 12px;
+  font-weight: 600;
+  font-size: 14px;
+  white-space: nowrap;
+}
+.admin.trigger,
+.admin .symbol {
+  color: color-mix(in srgb, var(--gold) 70%, var(--ink));
+}
+.pi-chevron-down {
+  font-size: 11px;
+}
+dialog {
+  padding: 0;
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  inset: var(--header-height) clamp(10px, var(--end), 100vw - 360px) auto auto;
+  width: 350px;
+  max-height: calc(100dvh - var(--header-height) - 12px);
+  box-shadow: 0 16px 48px #13291e26;
+  overscroll-behavior: contain;
+}
+dialog::backdrop {
+  background: #10161224;
+}
+dialog > div {
+  padding: 8px;
+}
+header {
+  padding: 0 4px 4px 12px;
+}
+h2 {
+  font-size: 21px;
+}
+.option {
+  width: 100%;
+  min-height: 70px;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  text-align: left;
+  gap: 12px;
+  align-items: center;
+  padding: 10px 12px;
+  border-radius: 14px;
+}
+.option:hover {
+  background: var(--bg);
+}
+.option[aria-pressed='true'] {
+  background: var(--tint);
+}
+.option small {
+  display: block;
+  font-size: 13px;
+}
+.symbol {
+  width: 40px;
+  height: 40px;
+  font-size: 19px;
+}
+[aria-pressed='true'] .symbol {
+  background: var(--paper);
+}
+@media (max-width: 880px), (max-height: 500px) {
+  dialog {
+    inset: auto 0 0;
+    margin-inline: auto;
+    width: min(100%, 480px);
+    max-width: 100%;
+    max-height: 95dvh;
+    border-radius: 22px 22px 0 0;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  dialog::backdrop {
+    background: #10161266;
+  }
+}
+@media (max-width: 370px), (max-height: 500px) {
+  .trigger {
+    width: 10.4em;
+    padding: 0 9px;
+    gap: 6px;
+  }
+  .trigger i:first-child {
+    display: none;
+  }
+}

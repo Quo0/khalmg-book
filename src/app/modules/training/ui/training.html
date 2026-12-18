@@ -1,6 +1,6 @@
 <router-outlet (activate)="active.set(true)" (deactivate)="finish()" />
 @if (!active()) {
-  <h1>Тренировка</h1>
+  <h1>{{ workspace.teacher() ? 'Карточки урока' : 'Тренировка' }}</h1>
   <section class="summary box">
     <div aria-live="polite">
       @if (count()) {
@@ -102,19 +102,21 @@
       } @else {
         <div class="choices" role="group" aria-labelledby="sources">
           @for (s of sources(); track s.id) {
-            <button
-              type="button"
-              class="pick"
-              [class.today]="s.id === 'today'"
-              [attr.aria-pressed]="source() === s.id"
-              (click)="selectSource(s.id)"
-            >
-              <i [class]="'pi pi-' + s.icon" aria-hidden="true"></i>
-              <span
-                ><b>{{ s.name }}</b
-                ><small>{{ s.hint }}</small></span
+            @if (!workspace.teacher() || s.id === 'lesson') {
+              <button
+                type="button"
+                class="pick"
+                [class.today]="s.id === 'today'"
+                [attr.aria-pressed]="source() === s.id"
+                (click)="selectSource(s.id)"
               >
-            </button>
+                <i [class]="'pi pi-' + s.icon" aria-hidden="true"></i>
+                <span
+                  ><b>{{ s.name }}</b
+                  ><small>{{ s.hint }}</small></span
+                >
+              </button>
+            }
           }
         </div>
       }
@@ -157,7 +159,7 @@
               <kb-word-picker #picker (saved)="selected.set($event)" />
             </div>
           }
-          @if (canFilter()) {
+          @if (workspace.student() && canFilter()) {
             <label class="check">
               <input type="checkbox" [(ngModel)]="onlyToday" />
               <span
@@ -187,20 +189,26 @@
       </header>
       <div class="choices" role="group" aria-labelledby="formats">
         @for (f of formats; track f.id) {
-          @if (
-            !assignment ||
-            f.id === assignment.direction ||
-            f.id === 'quiz' ||
-            f.id === 'pairs' ||
-            (f.id === 'audio' && assignment.direction === 'k')
-          ) {
-            <button class="pick" [attr.aria-pressed]="format() === f.id" (click)="format.set(f.id)">
-              <i [class]="'pi pi-' + f.icon" aria-hidden="true"></i>
-              <span
-                ><b>{{ f.name }}</b
-                ><small>{{ f.id === 'quiz' && quiz() ? quizHint() : f.hint }}</small></span
+          @if (!workspace.teacher() || ['k', 'r', 'both'].includes(f.id)) {
+            @if (
+              !assignment ||
+              f.id === assignment.direction ||
+              f.id === 'quiz' ||
+              f.id === 'pairs' ||
+              (f.id === 'audio' && assignment.direction === 'k')
+            ) {
+              <button
+                class="pick"
+                [attr.aria-pressed]="format() === f.id"
+                (click)="format.set(f.id)"
               >
-            </button>
+                <i [class]="'pi pi-' + f.icon" aria-hidden="true"></i>
+                <span
+                  ><b>{{ f.name }}</b
+                  ><small>{{ f.id === 'quiz' && quiz() ? quizHint() : f.hint }}</small></span
+                >
+              </button>
+            }
           }
         }
       </div>

@@ -1,3 +1,4 @@
+import { watchDraft } from '../../../core/application/workspace';
 import { Component, inject, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -12,6 +13,12 @@ import { Direction } from '../../training/domain/study';
   templateUrl: './assignment-composer.html',
 })
 export class AssignmentComposer {
+  constructor() {
+    watchDraft(
+      () => !!(this.taskTitle.trim() || this.tasks.trim() || this.choices.size || this.deadline),
+    );
+  }
+
   private readonly study = inject(StudyService);
   readonly group = input.required<string>();
   readonly published = output<string>();

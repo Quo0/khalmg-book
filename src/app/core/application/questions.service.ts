@@ -1,5 +1,7 @@
 import { computed, effect, inject, Injectable, signal, untracked } from '@angular/core';
 import { StudyService } from './study.service';
+import { Workspace } from './workspace';
+import { questionMode } from '../domain/workspace';
 import {
   Discussion,
   QuestionOutbox,
@@ -7,41 +9,33 @@ import {
   QuestionThread,
   QueuedQuestion,
 } from '../domain/questions';
-
-function rejected(error: unknown) {
-  return /permission-denied|invalid-argument|failed-precondition|not-found/.test(
-    String((error as { code?: string })?.code ?? ''),
-  );
-}
-
-// Persist until a receipt is confirmed. A transient failure must not reorder replies.
-export async function deliverQuestions(
-  owner: string,
-  outbox: QuestionOutbox,
-  remote: QuestionsRepository,
-  valid: () => boolean,
-) {
-  for (const item of await outbox.list(owner)) {
-    if (!valid()) return;
-    if (item.stopped) continue;
-    try {
-      await remote.send(item);
-      await outbox.remove(owner, item.id);
-    } catch (error) {
-      if (!rejected(error)) throw error;
-      await outbox.stop(owner, item.id);
-    }
-  }
-}
+import { deliverQuestions, rejected } from './question-delivery';
 
 @Injectable({ providedIn: 'root' })
 export class QuestionsService {
+  private readonly workspace = inject(Workspace);
   private study = inject(StudyService);
   private remote = inject(QuestionsRepository, { optional: true });
   private outbox = inject(QuestionOutbox);
   readonly threads = signal<QuestionThread[]>([]);
   readonly queue = signal<QueuedQuestion[]>([]);
-  readonly unread = computed(() => this.threads().filter((t) => t.unread));
+  readonly unread = computed(() => {
+    const counts = { student: 0, teacher: 0, admin: 0 };
+    for (const q of this.threads()) {
+      if (q.unread && (q.role === 'student' || q.role === 'teacher')) counts[q.role]++;
+    }
+    return counts;
+  });
+  readonly visible = computed(() =>
+    this.threads().filter((q) => questionMode(q) === this.workspace.mode()),
+  );
+  readonly visibleQueue = computed(() =>
+    this.queue().filter(
+      (row) =>
+        this.workspace.mode() ===
+        (row.target.teacher === this.study.user()?.id ? 'teacher' : 'student'),
+    ),
+  );
   readonly current = signal<Discussion | null>(null);
   readonly issue = signal('');
   readonly busy = signal(false);
@@ -171,7 +165,7 @@ export class QuestionsService {
       this.loaded.set(true);
       const id = this.selected;
       if (!id) return;
-      const item = threads.find((t) => t.id === id);
+      const item = this.visible().find((t) => t.id === id);
       if (!item) {
         this.current.set(null);
         return;
@@ -181,7 +175,12 @@ export class QuestionsService {
         previous?.thread.id === id && previous.thread.seq === item.seq
           ? { thread: item, messages: previous.messages }
           : await this.remote.open(id);
-      if (!valid() || id !== this.selected) return;
+      if (
+        !valid() ||
+        id !== this.selected ||
+        questionMode(discussion.thread) !== this.workspace.mode()
+      )
+        return;
       this.current.set(discussion);
       const thread = discussion.thread;
       if (thread.unread && !document.hidden) {

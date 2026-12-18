@@ -1,17 +1,8 @@
-.tools {
-  margin-bottom: -8px;
+.refresh {
+  margin-left: auto;
   color: var(--dim);
   font-size: 14px;
-}
-.roles button,
-.roles .link {
-  min-height: 36px;
-  padding: 7px 12px;
-  font-size: 14px;
-}
-.roles button.active {
-  background: var(--mint);
-  color: var(--green);
+  white-space: nowrap;
 }
 .refresh,
 .create {
@@ -28,7 +19,7 @@
 }
 .group-name {
   min-width: 0;
-  max-width: 100%;
+  max-width: calc(100% - 112px);
 }
 .picker {
   display: inline-flex;
@@ -160,10 +151,6 @@ nav b,
   .question span {
     grid-row: 2;
     grid-column: 1/-1;
-  }
-  .roles button {
-    min-height: 40px;
-    padding-inline: 9px;
   }
 }
 @media (max-width: 365px) {

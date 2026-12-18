@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto';
 import { describe, it, expect, vi } from 'vitest';
 import { DexieQuestionOutbox } from './infrastructure/question-outbox';
 import { QuestionsRepository, QueuedQuestion, targetFor } from './core/domain/questions';
-import { deliverQuestions } from './core/application/questions.service';
+import { deliverQuestions } from './core/application/question-delivery';
 
 const group = {
   id: 'g',

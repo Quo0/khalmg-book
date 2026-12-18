@@ -1,3 +1,4 @@
+import { Workspace, watchDraft } from '../../../core/application/workspace';
 import { Component, inject, computed, signal } from '@angular/core';
 import { RouterLink, ActivatedRoute } from '@angular/router';
 import { FormsModule } from '@angular/forms';
@@ -10,11 +11,13 @@ import { Scan } from './scan';
   template: `
     <div class="heading">
       <h1>Словарь</h1>
-      <button class="outline" (click)="adding = !adding">
-        {{ adding ? 'Закрыть' : '+ Слово' }}
-      </button>
+      @if (workspace.student()) {
+        <button class="outline" (click)="adding = !adding">
+          {{ adding ? 'Закрыть' : '+ Слово' }}
+        </button>
+      }
     </div>
-    @if (adding) {
+    @if (adding && workspace.student()) {
       <form class="box stack" (submit)="$event.preventDefault(); add()">
         <label>Калмыцкое слово<input required [(ngModel)]="word" name="word" /></label>
         <div class="letters">
@@ -35,26 +38,32 @@ import { Scan } from './scan';
         class="grow"
       >
         <option value="0">Текстовые карточки</option>
-        <option value="-1">Мои слова</option>
+        @if (workspace.student()) {
+          <option value="-1">Мои слова</option>
+        }
         @for (s of lessons; track s.id) {
           <option [value]="s.lesson">Урок {{ s.lesson }} · {{ s.title }}</option>
         }
       </select>
-      <a
-        class="primary"
-        routerLink="/train"
-        [queryParams]="{ lesson: +lesson() === -1 ? 'custom' : lesson() === '0' ? '' : lesson() }"
-        >Тренировать</a
-      >
+      @if (!workspace.admin()) {
+        <a
+          class="primary"
+          routerLink="/train"
+          [queryParams]="{ lesson: +lesson() === -1 ? 'custom' : lesson() === '0' ? '' : lesson() }"
+          >{{ workspace.teacher() ? 'Карточки' : 'Тренировать' }}</a
+        >
+      }
     </div>
     @if (scans()) {
       @if (words()[idx()]; as w) {
         <div class="box stack">
           <div class="bar">
-            <b>Фрагмент {{ idx() + 1 }} из {{ words().length }}</b
-            ><button aria-label="Избранное" class="icon" (click)="study.toggle(w.id)">
-              <i [class]="star(w)"></i>
-            </button>
+            <b>Фрагмент {{ idx() + 1 }} из {{ words().length }}</b>
+            @if (workspace.student()) {
+              <button aria-label="Избранное" class="icon" (click)="study.toggle(w.id)">
+                <i [class]="star(w)"></i>
+              </button>
+            }
           </div>
           <kb-scan [entry]="w" />
           <div class="bar">
@@ -95,12 +104,14 @@ import { Scan } from './scan';
                 w.ru
               }}</small>
             </button>
-            @if (study.state().success.has(w.id + ':k')) {
-              <i class="pi pi-check"></i>
+            @if (workspace.student()) {
+              @if (study.state().success.has(w.id + ':k')) {
+                <i class="pi pi-check"></i>
+              }
+              <button class="icon" aria-label="Избранное" (click)="study.toggle(w.id)">
+                <i [class]="star(w)"></i>
+              </button>
             }
-            <button class="icon" aria-label="Избранное" (click)="study.toggle(w.id)">
-              <i [class]="star(w)"></i>
-            </button>
           </div>
           @if (open === w.id) {
             <div class="stack inset">
@@ -110,16 +121,18 @@ import { Scan } from './scan';
               @if (w.crop) {
                 <kb-scan [entry]="w" />
               }
-              <input placeholder="Моя заметка" [(ngModel)]="memo" /><button
-                class="outline"
-                (click)="
-                  study.addNote({ page: w.page, word: w.word, text: memo, question: false });
-                  memo = '';
-                  open = ''
-                "
-              >
-                Сохранить
-              </button>
+              @if (workspace.student()) {
+                <input placeholder="Моя заметка" [(ngModel)]="memo" /><button
+                  class="outline"
+                  (click)="
+                    study.addNote({ page: w.page, word: w.word, text: memo, question: false });
+                    memo = '';
+                    open = ''
+                  "
+                >
+                  Сохранить
+                </button>
+              }
             </div>
           }
         } @empty {
@@ -130,6 +143,16 @@ import { Scan } from './scan';
   `,
 })
 export class Words {
+  readonly workspace = inject(Workspace);
+  constructor() {
+    watchDraft(
+      () =>
+        !!(
+          this.memo.trim() ||
+          (this.adding && (this.word.trim() || this.ru.trim() || this.ipa.trim()))
+        ),
+    );
+  }
   study = inject(StudyService);
   private params = inject(ActivatedRoute).snapshot.queryParams;
   lessons = lessons;
@@ -146,6 +169,7 @@ export class Words {
   words = computed(() =>
     this.study
       .words()
+      .filter((w) => this.workspace.student() || !!w.lesson)
       .filter((w) => (this.lesson() === '0' ? !!w.word : w.lesson === Math.max(0, +this.lesson())))
       .filter((w) => (w.word + ' ' + w.ru).toLowerCase().includes(this.q().trim().toLowerCase())),
   );

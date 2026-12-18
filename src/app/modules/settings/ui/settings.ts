@@ -1,3 +1,4 @@
+import { Workspace } from '../../../core/application/workspace';
 import {
   AfterViewInit,
   Component,
@@ -40,6 +41,7 @@ async function downloadsSize(owner: string, signal: AbortSignal) {
   styleUrl: './settings.scss',
 })
 export class Settings implements AfterViewInit {
+  readonly workspace = inject(Workspace);
   readonly study = inject(StudyService);
   readonly classroom = inject(ClassroomService);
   readonly updates = inject(AppUpdates);

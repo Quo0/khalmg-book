@@ -1,7 +1,8 @@
 import { toSignal } from '@angular/core/rxjs-interop';
-import { Component, computed, effect, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { QuestionsService } from '../../../core/application/questions.service';
+import { Workspace, watchDraft } from '../../../core/application/workspace';
 import { TeacherJournal } from './teacher-journal';
 import { AssignmentInfo } from './assignment-info';
 import { ClassroomService } from '../../../core/application/classroom.service';
@@ -9,7 +10,7 @@ import { Invitations } from './invitations';
 import { RouterLink, Router, ActivatedRoute } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { StudyService } from '../../../core/application/study.service';
-import { FileStorage, Assignment, Material, taskKey, canTeach } from '../../../core/domain/cloud';
+import { Assignment, Material, taskKey } from '../../../core/domain/cloud';
 import { lessons } from '../../books/domain/book';
 import { AssignmentComposer } from './assignment-composer';
 import { MaterialList } from '../../materials/ui/material-list';
@@ -33,7 +34,7 @@ import { QuestionList } from '../../questions/ui/question-list';
 })
 export class GroupPage {
   study = inject(StudyService);
-  private store = inject(FileStorage);
+  readonly workspace = inject(Workspace);
   user = this.study.user()!;
   classroom = inject(ClassroomService);
   readonly questions = inject(QuestionsService);
@@ -41,34 +42,18 @@ export class GroupPage {
   private readonly lastGroup = signal(localStorage.getItem(this.lastKey));
   private readonly router = inject(Router);
   private readonly params = toSignal(inject(ActivatedRoute).queryParamMap, { requireSync: true });
-  readonly mode = computed(() => {
-    const params = this.params();
-    if (!this.classroom.canTeach() || params.has('learn') || params.get('mode') === 'learn')
-      return 'learn';
-    if (
-      this.user.admin &&
-      !params.has('teach') &&
-      (params.get('mode') === 'all' || (params.has('group') && !params.has('mode')))
-    )
-      return 'all';
-    return 'teach';
-  });
+  readonly mode = this.workspace.groupMode;
   navigate(mode: 'learn' | 'teach' | 'all', group?: string) {
     return this.router.navigate(['/group'], { queryParams: { mode, group } });
   }
-  groups = computed(() =>
-    this.classroom
-      .groups()
-      .filter(
-        (g) =>
-          this.mode() === 'all' ||
-          (this.mode() === 'teach'
-            ? g.teacher === this.user.id
-            : g.members.some((m) => m.id === this.user.id)),
-      ),
-  );
+  readonly groups = this.workspace.groups;
   constructor() {
-    void this.study.run(() => this.classroom.refresh());
+    watchDraft(() => !!this.title.trim());
+    effect(() => {
+      const mode = this.workspace.mode();
+      this.title = '';
+      if (mode !== 'student') untracked(() => void this.study.run(() => this.classroom.refresh()));
+    });
     effect(() => {
       const id = this.current()?.id;
       if (
@@ -99,13 +84,10 @@ export class GroupPage {
     () => this.params().get('group') ?? (this.mode() === 'teach' ? this.lastGroup() : null),
   );
   current = computed(() => this.groups().find((g) => g.id === this.selected()) ?? this.groups()[0]);
-  teacher = computed(() => {
-    const group = this.current();
-    return !!group && this.mode() !== 'learn' && canTeach(this.study.user(), group);
-  });
+  readonly managing = computed(() => !this.workspace.student() && !!this.current());
   student = computed(() => this.current()?.members.some((m) => m.id === this.user.id));
   readonly canReadQuestions = computed(
-    () => this.teacher() && this.mode() === 'teach' && this.current()?.teacher === this.user.id,
+    () => this.managing() && this.mode() === 'teach' && this.current()?.teacher === this.user.id,
   );
   readonly waiting = computed(() =>
     this.canReadQuestions()
@@ -130,6 +112,7 @@ export class GroupPage {
   readonly view = computed(() => {
     const p = this.params();
     const view = p.get('view') ?? (p.has('questions') ? 'questions' : 'journal');
+    if (this.workspace.admin() && view === 'new') return 'journal';
     if (view === 'questions' && !this.canReadQuestions()) return 'journal';
     return [
       'assignments',
@@ -162,7 +145,7 @@ export class GroupPage {
   title = '';
   readonly lessons = lessons;
   readonly materials = computed(() =>
-    this.study.classroom().materials.filter((m) => m.group === this.current()?.id),
+    this.workspace.materials().filter((m) => m.group === this.current()?.id),
   );
   readonly folders = computed(() => {
     const folders = new Map<number, Material[]>();
@@ -194,21 +177,8 @@ export class GroupPage {
     this.run(async () => {
       const id = await this.study.groups.create(this.title);
       this.title = '';
-      await this.navigate('teach', id);
+      await this.navigate(this.mode(), id);
     });
-  }
-  book(e: Event) {
-    const f = (e.target as HTMLInputElement).files?.[0];
-    if (f)
-      this.run(async () => {
-        const digest = await crypto.subtle.digest('SHA-256', await f.arrayBuffer());
-        if (
-          Array.from(new Uint8Array(digest), (n) => n.toString(16).padStart(2, '0')).join('') !==
-          '9826681d92ce6b4a2400c9628900b5835f4140a08a5626f68ae5d6de3bc28d67'
-        )
-          throw Error('Проверьте издание');
-        await this.store.put('library/pkkya1.pdf', f);
-      });
   }
   check(a: Assignment, i: number) {
     void this.study.put(taskKey(a, i), this.study.progress(a).tasks.includes(i) ? '' : '1');

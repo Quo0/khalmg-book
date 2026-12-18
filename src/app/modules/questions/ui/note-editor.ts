@@ -1,3 +1,4 @@
+import { watchDraft } from '../../../core/application/workspace';
 import {
   Component,
   computed,
@@ -89,6 +90,10 @@ import { sectionAt } from '../../books/domain/book';
   ],
 })
 export class NoteEditor {
+  constructor() {
+    watchDraft(() => !!this.text().trim());
+  }
+
   private study = inject(StudyService);
   readonly questions = inject(QuestionsService);
   readonly fixed = input<'note' | 'question'>();

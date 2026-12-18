@@ -207,6 +207,17 @@ main {
   justify-content: center;
   flex: none;
 }
+.unread-count {
+  min-width: 18px;
+  padding-inline: 4px;
+  border-radius: 15px;
+  font-size: 12px;
+  line-height: 18px;
+  font-weight: 700;
+  text-align: center;
+  background: var(--accent);
+  color: var(--paper);
+}
 .icon:hover {
   background: var(--bg);
 }

@@ -1,20 +1,43 @@
-import { Component, inject, input, output } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
-import { NavigationEnd, Router, RouterLink } from '@angular/router';
-import { filter, map } from 'rxjs';
+import { Component, computed, inject, input, output } from '@angular/core';
+import { Router, RouterLink } from '@angular/router';
 import { StudyService } from '../application/study.service';
 import { QuestionsService } from '../application/questions.service';
+import { Workspace } from '../application/workspace';
+import { WorkspacePicker } from './workspace-picker';
 
-function section(url: string) {
-  const page = url.split(/[?#]/)[0].split('/')[1];
-  if (['read', 'lesson', 'exercise', 'materials', 'downloads'].includes(page)) return '/book';
-  if (['questions', 'admin', 'group'].includes(page)) return '/mine';
-  return '/' + page;
+interface NavItem {
+  url: string;
+  name: string;
+  icon: string;
+  short?: string;
+  query?: Record<string, string | number>;
 }
+const book = { url: '/book', name: 'Учебник', icon: 'book' };
+const words = { url: '/words', name: 'Словарь', icon: 'list' };
+const student: NavItem[] = [
+  { url: '/', name: 'Сегодня', icon: 'home' },
+  book,
+  { url: '/train', name: 'Тренировка', icon: 'clone' },
+  words,
+  { url: '/mine', name: 'Моё', icon: 'bookmark' },
+];
+const teacher: NavItem[] = [
+  { url: '/group', name: 'Группы', icon: 'users', query: { mode: 'teach' } },
+  book,
+  { url: '/materials', name: 'Материалы', icon: 'paperclip' },
+  words,
+];
+const admin: NavItem[] = [
+  { url: '/admin', name: 'Обзор', icon: 'th-large' },
+  { url: '/admin', name: 'Пользователи', short: 'Люди', icon: 'user', query: { tab: 1 } },
+  { url: '/admin', name: 'Группы', icon: 'users', query: { tab: 2 } },
+  { url: '/admin', name: 'Приглашения', short: 'Ссылки', icon: 'link', query: { tab: 3 } },
+  { url: '/admin', name: 'Журнал', icon: 'history', query: { tab: 4 } },
+];
 
 @Component({
   selector: 'header[kbHeader]',
-  imports: [RouterLink],
+  imports: [RouterLink, WorkspacePicker],
   templateUrl: './app-header.html',
   styleUrl: './app-header.scss',
 })
@@ -25,18 +48,25 @@ export class AppHeader {
   readonly home = output<void>();
   readonly settings = output<void>();
   private readonly router = inject(Router);
-  readonly active = toSignal(
-    this.router.events.pipe(
-      filter((event) => event instanceof NavigationEnd),
-      map((event) => section(event.urlAfterRedirects)),
-    ),
-    { initialValue: section(this.router.url) },
-  );
-  readonly nav = [
-    ['/', 'Сегодня', 'home'],
-    ['/book', 'Учебник', 'book'],
-    ['/train', 'Тренировка', 'clone'],
-    ['/words', 'Словарь', 'list'],
-    ['/mine', 'Моё', 'bookmark'],
-  ];
+  readonly workspace = inject(Workspace);
+  readonly multiple = computed(() => this.workspace.modes().length > 1 && !this.invitation());
+  readonly unread = computed(() => this.questions.unread()[this.workspace.mode()]);
+  readonly nav = computed(() => ({ student, teacher, admin })[this.workspace.mode()]);
+  readonly active = computed(() => {
+    const url = this.router.lastSuccessfulNavigation()?.finalUrl;
+    if (!url) return -1;
+    const page = url.root.children['primary']?.segments[0]?.path ?? '';
+    if (this.workspace.admin()) {
+      if (page !== 'admin') return 2;
+      const tab = Number(url.queryParams['tab']);
+      return admin[tab] ? tab : 0;
+    }
+    let section = '/' + page;
+    if (['read', 'lesson', 'exercise', 'downloads'].includes(page)) section = '/book';
+    if (['questions', 'group'].includes(page))
+      section = this.workspace.teacher() ? '/group' : '/mine';
+    if (page === 'materials' && this.workspace.student()) section = '/book';
+    if (page === 'train' && this.workspace.teacher()) section = '/words';
+    return this.nav().findIndex((n) => n.url === section);
+  });
 }

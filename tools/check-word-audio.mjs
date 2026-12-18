@@ -23,6 +23,8 @@ export async function checkWordAudio(t, s, url, a, b) {
   await expect(s.locator('.summary')).toContainText('Когда учитель добавит произношение');
   await expect(s.locator('.summary')).not.toContainText('Прикрепите');
   await open(t);
+  await expect(button(t, 'Дальше →')).toBeVisible();
+  await expect(button(t, 'Хорошо')).toHaveCount(0);
   const dialog = t.getByRole('dialog', { name: add });
   const all = dialog.getByLabel('Все мои группы');
   const publish = button(dialog, 'Опубликовать');

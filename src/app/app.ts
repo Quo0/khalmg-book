@@ -1,7 +1,9 @@
 import { AppUpdates } from './core/application/app-updates';
 import { Settings } from './modules/settings/ui/settings';
 import { Access, invitationToken } from './modules/groups/ui/access';
-import { Component, inject } from '@angular/core';
+import { Workspace } from './core/application/workspace';
+import { Player } from './modules/materials/application/player';
+import { Component, effect, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { StudyService } from './core/application/study.service';
 import { AppHeader } from './core/ui/app-header';
@@ -24,6 +26,12 @@ export class App {
     if (next && next !== this.token) location.reload();
   }
   constructor() {
+    const workspace = inject(Workspace);
+    const player = inject(Player);
+    effect(() => {
+      workspace.mode();
+      player.stop();
+    });
     document.documentElement.dataset['theme'] = this.theme;
   }
   changeTheme(theme: string) {

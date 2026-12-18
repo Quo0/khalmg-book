@@ -1,5 +1,6 @@
 import { Component, computed, inject } from '@angular/core';
 import { Player } from '../application/player';
+import { Workspace } from '../../../core/application/workspace';
 import { StudyService } from '../../../core/application/study.service';
 @Component({
   selector: 'kb-audio',
@@ -40,17 +41,22 @@ import { StudyService } from '../../../core/application/study.service';
         <button (click)="p.loop()">
           {{ p.b() != null ? 'Сброс' : p.a() != null ? 'B' : 'A–B' }}
         </button>
-        <button aria-label="Маркер" (click)="mark()"><i class="pi pi-flag"></i></button>
-      </div>
-      <div class="bar wrap">
-        @for (m of marks(); track m) {
-          <button class="link" (click)="p.seek(m)">{{ time(m) }}</button>
+        @if (workspace.student()) {
+          <button aria-label="Маркер" (click)="mark()"><i class="pi pi-flag"></i></button>
         }
       </div>
+      @if (workspace.student() && marks().length) {
+        <div class="bar wrap">
+          @for (m of marks(); track m) {
+            <button class="link" (click)="p.seek(m)">{{ time(m) }}</button>
+          }
+        </div>
+      }
     </aside>
   }`,
 })
 export class AudioPanel {
+  readonly workspace = inject(Workspace);
   p = inject(Player);
   study = inject(StudyService);
   prefix = computed(() => 'mark:' + this.p.key() + ':');

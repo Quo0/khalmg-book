@@ -1,3 +1,4 @@
+import { Workspace } from '../../../core/application/workspace';
 import { computed, effect, inject, Injectable } from '@angular/core';
 import { StudyService } from '../../../core/application/study.service';
 import { Player } from '../../materials/application/player';
@@ -5,10 +6,11 @@ import { audioByWord, publicationGroups, wordAudioPath } from '../domain/word-au
 
 @Injectable({ providedIn: 'root' })
 export class CardAudio {
+  readonly workspace = inject(Workspace);
   private study = inject(StudyService);
   private player = inject(Player);
   readonly teaching = computed(() =>
-    publicationGroups(this.study.user(), this.study.classroom().groups),
+    this.workspace.teacher() ? publicationGroups(this.study.user(), this.workspace.groups()) : [],
   );
 
   constructor() {
@@ -28,7 +30,7 @@ export class CardAudio {
   recordings(group?: string) {
     return audioByWord(
       this.study.user(),
-      this.study.classroom(),
+      { ...this.study.classroom(), groups: this.workspace.groups() },
       group,
       this.study.online() ? undefined : this.player.cachedWords(),
     );
@@ -39,6 +41,8 @@ export class CardAudio {
   }
 
   personal(group?: string) {
-    return new Set(group && group !== 'local' ? [] : this.player.names());
+    return new Set(
+      !this.workspace.student() || (group && group !== 'local') ? [] : this.player.names(),
+    );
   }
 }

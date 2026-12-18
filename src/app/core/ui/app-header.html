@@ -1,16 +1,22 @@
-<div class="topinner">
-  <a routerLink="/" (click)="home.emit()" class="brand"
+<div class="topinner" [class.multiple]="multiple()">
+  <a routerLink="/" (click)="home.emit()" class="brand" aria-label="Хальмг book"
     ><img src="icon.svg" width="38" height="38" alt="" />Хальмг <em>book</em></a
   >
   @if (study.user() && (!invitation() || study.user()?.local)) {
-    <nav aria-label="Основные разделы">
-      @for (n of nav; track n[0]) {
+    <nav aria-label="Основные разделы" [class]="workspace.mode()">
+      @for (n of nav(); track n.name) {
         <a
-          [routerLink]="n[0]"
-          [class.current]="active() === n[0]"
-          [attr.aria-current]="active() === n[0] ? 'page' : null"
-          ><i aria-hidden="true" [class]="'pi pi-' + n[2]"></i>{{ n[1] }}</a
-        >
+          [routerLink]="n.url"
+          [queryParams]="n.query"
+          [attr.aria-label]="n.name"
+          [class.current]="active() === $index"
+          [attr.aria-current]="active() === $index ? 'page' : null"
+          ><i aria-hidden="true" [class]="'pi pi-' + n.icon"></i
+          ><span [class.long]="n.short">{{ n.name }}</span>
+          @if (n.short) {
+            <span class="short">{{ n.short }}</span>
+          }
+        </a>
       }
     </nav>
     <div class="bar tools">
@@ -19,22 +25,31 @@
       } @else if (study.syncIssue()) {
         <button class="link status" (click)="settings.emit()">Нет связи</button>
       }
-      @if (!study.user()?.local) {
+      @if (!study.user()?.local && !workspace.admin()) {
         <a
           class="icon bell"
           routerLink="/questions"
-          [attr.aria-label]="'Вопросы · непрочитанных диалогов ' + questions.unread().length"
+          [attr.aria-label]="'Вопросы · непрочитанных диалогов ' + unread()"
           title="Вопросы и ответы"
         >
           <i class="pi pi-bell" aria-hidden="true"></i>
-          @if (questions.unread().length; as count) {
-            <span>{{ count > 99 ? '99+' : count }}</span>
+          @if (unread(); as count) {
+            <span class="unread-count">{{ count > 99 ? '99+' : count }}</span>
           }
         </a>
       }
-      <a class="icon" aria-label="Загрузки" title="Учебник без интернета" routerLink="/downloads"
-        ><i class="pi pi-download"></i
-      ></a>
+      @if (!workspace.admin()) {
+        <a
+          class="icon download"
+          aria-label="Загрузки"
+          title="Учебник без интернета"
+          routerLink="/downloads"
+          ><i class="pi pi-download"></i
+        ></a>
+      }
+      @if (multiple()) {
+        <kb-workspace-picker />
+      }
       <button class="icon" aria-label="Настройки" (click)="settings.emit()">
         <i class="pi pi-cog"></i>
       </button>

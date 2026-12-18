@@ -1,3 +1,4 @@
+import { Workspace, watchDraft } from '../../../core/application/workspace';
 import { Component, computed, inject, input, OnDestroy, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { StudyService } from '../../../core/application/study.service';
@@ -205,8 +206,15 @@ import { fileError, linkPreview, maxBytes } from '../domain/material';
   `,
 })
 export class MaterialComposer implements OnDestroy {
+  constructor() {
+    watchDraft(
+      () => !!(this.recorder.busy() || this.file() || this.link().trim() || this.title.trim()),
+    );
+  }
+
   readonly group = input.required<Group>();
   readonly lesson = input<number>();
+  private readonly workspace = inject(Workspace);
   readonly study = inject(StudyService);
   readonly recorder = inject(VoiceRecorder);
   readonly player = inject(Player);
@@ -270,6 +278,8 @@ export class MaterialComposer implements OnDestroy {
       url = this.preview()?.url ?? '';
     if (
       this.saving() ||
+      !this.workspace.teacher() ||
+      !this.workspace.groups().some((g) => g.id === group.id) ||
       !canTeach(this.study.user(), group) ||
       !(file || url) ||
       this.recorder.busy()

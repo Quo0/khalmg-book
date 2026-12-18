@@ -1,3 +1,4 @@
+import { chooseMode } from './check-workspaces.mjs';
 import { expect } from '@playwright/test';
 
 const button = (page, name) => page.getByRole('button', { name, exact: true });
@@ -43,9 +44,18 @@ export async function checkQuestions(teacher, phone, desktop, url) {
   await expect(teacher.locator('a.question')).toContainText(question, { timeout: 10000 });
   await expect(bell(teacher)).toHaveText('1', { timeout: 10000 });
   await expect(bell(teacher).locator('span')).toHaveCSS('position', 'absolute');
-  await teacher.getByRole('link', { name: 'Сегодня' }).click();
-  await expect(teacher.locator('kb-today-work h2')).toHaveText('Ждут ответа · 1');
-  await teacher.getByRole('link', { name: 'К вопросам' }).click();
+  await chooseMode(teacher, 'Ученик');
+  await expect(teacher.getByRole('heading', { name: 'Сегодня' })).toBeVisible();
+  await expect(bell(teacher)).toHaveText('');
+  await bell(teacher).click();
+  await expect(teacher.getByText(question)).toHaveCount(0);
+  await teacher.getByRole('button', { name: /Сменить кабинет/ }).click();
+  await expect(teacher.getByRole('dialog').locator('.unread-count')).toHaveText('1');
+  await teacher.keyboard.press('Escape');
+  await chooseMode(teacher, 'Преподаватель');
+  await expect(bell(teacher)).toHaveText('1');
+  await teacher.getByRole('button', { name: /^Вопросы/ }).click();
+  await button(teacher, 'Ждут ответа').click();
   await expect(button(teacher, 'Ждут ответа')).toHaveAttribute('aria-pressed', 'true');
   await button(teacher, 'Все').click();
   await expect(button(teacher, 'Все')).toHaveAttribute('aria-pressed', 'true');

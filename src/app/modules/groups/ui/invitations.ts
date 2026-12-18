@@ -1,3 +1,4 @@
+import { watchDraft } from '../../../core/application/workspace';
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -92,6 +93,10 @@ import { InviteRequest } from '../../../core/domain/cloud';
   </section>`,
 })
 export class Invitations {
+  constructor() {
+    watchDraft(() => !!(this.name.trim() || this.email.trim()));
+  }
+
   group = input('');
   service = inject(ClassroomService);
   study = inject(StudyService);

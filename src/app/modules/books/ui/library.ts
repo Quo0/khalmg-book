@@ -1,3 +1,4 @@
+import { Workspace } from '../../../core/application/workspace';
 import { RouteTabs, routeTabs } from '../../../core/ui/route-tabs';
 import { Component, computed, inject } from '@angular/core';
 import { RouterLink, ActivatedRoute } from '@angular/router';
@@ -67,13 +68,13 @@ import {
           }
         </details>
       }
-      @if (mode() === 0 && study.classroom().groups.length) {
+      @if (mode() === 0 && workspace.groups().length) {
         <a class="row box" routerLink="/materials">
           <span class="tile mint"><i aria-hidden="true" class="pi pi-paperclip"></i></span>
-          <b class="grow">Все материалы</b><span>{{ study.classroom().materials.length }} →</span>
+          <b class="grow">Все материалы</b><span>{{ workspace.materials().length }} →</span>
         </a>
       }
-      @if (mode() === 0) {
+      @if (mode() === 0 && workspace.student()) {
         <a class="row box" [routerLink]="['/read', study.page()]"
           ><span class="tile"><i class="pi pi-bookmark"></i></span
           ><b class="grow">Продолжить чтение</b><span>Стр. {{ study.page() }} →</span></a
@@ -107,6 +108,7 @@ import {
   `,
 })
 export class Library {
+  readonly workspace = inject(Workspace);
   study = inject(StudyService);
   readonly sections = routeTabs(() => ['Уроки', 'Фонетика', 'Грамматика', 'Разделы']);
   readonly mode = this.sections.active;
@@ -154,23 +156,33 @@ export class Library {
     <section class="box stack">
       <div class="bar">
         <h2>Слова урока</h2>
-        <b>{{ count() }} / {{ words.length }}</b>
+        @if (workspace.student()) {
+          <b>{{ count() }} / {{ words.length }}</b>
+        } @else {
+          <b>{{ words.length }}</b>
+        }
       </div>
-      <progress [value]="count()" [max]="words.length"></progress>
+      @if (workspace.student()) {
+        <progress [value]="count()" [max]="words.length"></progress>
+      }
       <div class="bar wrap">
-        <a class="primary" routerLink="/train" [queryParams]="{ lesson }">Тренировать</a>
-        <a class="action" routerLink="/train" [queryParams]="{ lesson, mode: 'quiz' }"
-          ><i class="pi pi-list-check"></i> Выбор ответа</a
-        >
+        @if (workspace.student()) {
+          <a class="primary" routerLink="/train" [queryParams]="{ lesson }">Тренировать</a>
+          <a class="action" routerLink="/train" [queryParams]="{ lesson, mode: 'quiz' }"
+            ><i class="pi pi-list-check"></i> Выбор ответа</a
+          >
+        } @else if (workspace.teacher()) {
+          <a class="primary" routerLink="/train" [queryParams]="{ lesson }">Карточки урока</a>
+        }
         <a class="outline" routerLink="/words" [queryParams]="{ lesson }">Все слова</a>
-        @if (lesson !== 1) {
+        @if (workspace.student() && lesson !== 1) {
           <button class="link" (click)="study.put('learn:' + lesson, enabled() ? '' : '1')">
             {{ enabled() ? 'Убрать из ежедневных' : 'Добавить в ежедневные' }}
           </button>
         }
       </div>
     </section>
-    @if (study.classroom().groups.length) {
+    @if (workspace.groups().length) {
       <kb-lesson-materials [lesson]="lesson" />
     }
     <div class="box list">
@@ -207,8 +219,10 @@ export class Library {
             }}</a>
           }
         </div>
-        <a class="action" routerLink="/exercise">Самопроверка · Эн или тер?</a
-        ><a class="link" routerLink="/read/30">Знаете ли вы? История калмыков →</a>
+        @if (workspace.student()) {
+          <a class="action" routerLink="/exercise">Самопроверка · Эн или тер?</a>
+        }
+        <a class="link" routerLink="/read/30">Знаете ли вы? История калмыков →</a>
       </div>
     }
     @if (lesson >= 4) {
@@ -216,9 +230,12 @@ export class Library {
         ><b>Контрольные упражнения</b><span>Стр. {{ controls[lesson - 4] }} →</span></a
       >
     }
-    <a routerLink="/group" class="link">Задания и материалы группы →</a>`,
+    <a routerLink="/group" [queryParams]="{ mode: workspace.groupMode() }" class="link"
+      >Задания и материалы группы →</a
+    >`,
 })
 export class Lesson {
+  readonly workspace = inject(Workspace);
   study = inject(StudyService);
   dl = inject(Downloads);
   private route = inject(ActivatedRoute);

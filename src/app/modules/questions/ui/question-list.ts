@@ -1,3 +1,4 @@
+import { Workspace } from '../../../core/application/workspace';
 import { RouteTabs, routeTabs } from '../../../core/ui/route-tabs';
 import { Component, computed, inject, input } from '@angular/core';
 import { DatePipe } from '@angular/common';
@@ -20,7 +21,7 @@ export class QuestionList {
   readonly inbox = input(false);
   readonly section = sectionAt;
   readonly rows = computed(() =>
-    this.questions.threads().filter((q) => {
+    this.questions.visible().filter((q) => {
       if (this.group()) return q.role === 'teacher' && q.group === this.group();
       if (this.inbox()) return q.role === 'student' || q.role === 'teacher';
       return q.role !== 'teacher';
@@ -43,7 +44,7 @@ export class QuestionList {
       .sort((a, b) => Number(b.unread) - Number(a.unread)),
   );
   readonly queue = computed(() =>
-    this.questions.queue().filter((q) => !this.group() || q.target.group === this.group()),
+    this.questions.visibleQueue().filter((q) => !this.group() || q.target.group === this.group()),
   );
   constructor() {
     void this.questions.refresh();
@@ -76,8 +77,14 @@ export class QuestionList {
   imports: [QuestionList, RouterLink],
   template: `<div class="heading">
       <h1>Вопросы</h1>
-      <a class="link" routerLink="/mine" [queryParams]="{ tab: 4 }">Мои вопросы →</a>
+      @if (workspace.student()) {
+        <a class="link" routerLink="/mine" [queryParams]="{ tab: 4 }">Мои вопросы →</a>
+      } @else {
+        <a class="link" routerLink="/group" [queryParams]="{ mode: 'teach' }">Мои группы →</a>
+      }
     </div>
     <kb-question-list [inbox]="true" />`,
 })
-export class QuestionsInbox {}
+export class QuestionsInbox {
+  readonly workspace = inject(Workspace);
+}

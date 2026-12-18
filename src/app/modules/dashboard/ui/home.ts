@@ -47,9 +47,7 @@ import { catalog, sectionAt } from '../../books/domain/book';
         <a class="action" routerLink="/train">К тренировке <i class="pi pi-arrow-right"></i></a>
       </section>
     </div>
-    @if (study.user()?.admin) {
-      <a class="outline" routerLink="/admin"><i class="pi pi-cog"></i> Управление</a>
-    }
+
     <div class="dash lower">
       <section class="box list">
         <div class="bar inset">

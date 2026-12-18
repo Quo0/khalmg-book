@@ -4,6 +4,7 @@ test('шапка и вкладки сохраняют положение при 
   await page.goto('/book');
   const nav = page.getByRole('navigation', { name: 'Основные разделы' });
   await expect(nav.getByRole('link', { name: 'Учебник' })).toHaveAttribute('aria-current', 'page');
+  await expect(page.locator('kb-workspace-picker')).toHaveCount(0);
   await page.evaluate(() => document.fonts.ready);
   const positions = () =>
     page.locator('header.top, .brand, nav a, .tools').evaluateAll((nodes) =>

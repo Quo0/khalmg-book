@@ -1,3 +1,4 @@
+import { checkWorkspaces } from './check-workspaces.mjs';
 import { checkMaterials } from './check-materials.mjs';
 import { checkTeacherJournal } from './check-teacher-journal.mjs';
 import { checkWordAudio } from './check-word-audio.mjs';
@@ -40,7 +41,7 @@ async function account(teacher, admin = false, verified = true) {
     status: 'active',
     groups: [],
   });
-  return { id, email, uid: u.uid };
+  return { id, email, uid: u.uid, admin };
 }
 async function browser(user, link = '', existing = false, newDevice = false) {
   const client = await context.newContext({ serviceWorkers: 'block' });
@@ -54,7 +55,7 @@ async function browser(user, link = '', existing = false, newDevice = false) {
     if (m.type() === 'error') console.log(m.text().slice(0, 200));
   });
   await client.route('**/config.json', (r) => r.fulfill({ json: cfg }));
-  await p.goto(link || url + '/group');
+  await p.goto(link || url + (user.admin ? '/' : '/group'));
   const email = p.locator('input[name=email]');
   if (link) {
     await p.setViewportSize({ width: 390, height: 844 });
@@ -127,25 +128,33 @@ async function browser(user, link = '', existing = false, newDevice = false) {
     }
     await mail.locator('[autocomplete=new-password]').fill(password);
     await mail.getByRole('button', { name: /Создать аккаунт и/ }).click();
-    await mail.getByRole('heading', { name: 'Моя группа' }).waitFor({ timeout: 18000 });
+    await mail.getByRole('heading', { name: /Моя группа|Мои группы/ }).waitFor({ timeout: 18000 });
     await p.close();
     return mail;
   }
   await email.fill(user.email);
   await p.locator('input[name=pass]').fill(password);
   await p.getByText(link ? 'Войти и принять приглашение' : 'Продолжить', { exact: true }).click();
-  await p.getByRole('heading', { name: 'Моя группа' }).waitFor();
+  await p
+    .getByRole('heading', { name: user.admin ? 'Управление' : /Моя группа|Мои группы/ })
+    .waitFor();
   return p;
 }
 async function checkGroupControls(page, role) {
-  const teaching = role !== 'student';
-  const admin = role === 'admin';
-  for (const name of ['Преподаю', 'Учусь', 'Создать группу']) {
-    await expect(page.getByRole('button', { name, exact: true })).toHaveCount(teaching ? 1 : 0);
+  const picker = page.getByRole('button', { name: /Сменить кабинет/ });
+  await expect(picker).toHaveCount(role === 'student' ? 0 : 1);
+  if (role !== 'student')
+    await expect(picker).toHaveText(role === 'teacher' ? 'Преподаватель' : 'Администратор');
+  for (const name of ['Учусь', 'Преподаю', 'Все группы']) {
+    await expect(page.getByRole('button', { name, exact: true })).toHaveCount(0);
   }
-  await expect(page.getByText('Все группы', { exact: true })).toHaveCount(admin ? 1 : 0);
-  await expect(page.getByText('Управление →', { exact: true })).toHaveCount(admin ? 1 : 0);
-  if (!teaching) {
+  if (role === 'admin') {
+    await expect(page.getByRole('link', { name: 'Обзор' })).toHaveAttribute('aria-current', 'page');
+    await expect(page.locator('.bell')).toHaveCount(0);
+  }
+  if (role === 'teacher')
+    await expect(page.getByRole('button', { name: 'Создать группу' })).toBeVisible();
+  if (role === 'student') {
     await expect(page.getByPlaceholder('Название группы')).toHaveCount(0);
     await expect(page.getByText('Приглашения', { exact: true })).toHaveCount(0);
     await expect(page.getByText('Новое задание', { exact: true })).toHaveCount(0);
@@ -156,7 +165,7 @@ try {
   const admin = await browser(owner);
   await admin.setViewportSize({ width: 390, height: 844 });
   await checkGroupControls(admin, 'admin');
-  await admin.getByText('Управление →').click();
+  await expect(admin.getByRole('link', { name: 'Сегодня' })).toHaveCount(0);
   await admin.getByRole('button', { name: 'Пригласить преподавателя' }).click();
   async function send(p, name, email) {
     await p.getByPlaceholder('Имя', { exact: true }).fill(name);
@@ -282,7 +291,7 @@ try {
     expect(await p.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   }
   await admin.getByRole('button', { name: 'Обновить' }).click();
-  await admin.getByRole('button', { name: 'Обзор' }).click();
+  await admin.getByRole('link', { name: 'Обзор' }).click();
   await expect(admin.getByText('Обновляем данные…')).toHaveCount(0);
   if (process.env.KB_SHOTS) {
     await admin.screenshot({ path: '.local/p53-admin.png' });
@@ -482,6 +491,7 @@ try {
   await expect(admin.getByRole('button', { name: 'Скачать весь учебник' })).toBeEnabled();
   await expect(admin.getByRole('button', { name: /Скачать раздел/ })).toHaveCount(0);
 
+  await checkWorkspaces(admin, t, teacher, url, send);
   const existing = await account(false);
   await admin.goto(url + '/admin');
   await admin.getByRole('button', { name: 'Пригласить преподавателя' }).click();

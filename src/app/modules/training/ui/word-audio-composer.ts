@@ -1,3 +1,4 @@
+import { watchDraft } from '../../../core/application/workspace';
 import {
   Component,
   computed,
@@ -23,6 +24,10 @@ import { CardAudio } from '../application/card-audio';
   styleUrl: './word-audio-composer.scss',
 })
 export class WordAudioComposer implements OnDestroy {
+  constructor() {
+    watchDraft(() => !!(this.recorder.busy() || this.file()));
+  }
+
   readonly word = input.required<Entry>();
   readonly study = inject(StudyService);
   readonly recorder = inject(VoiceRecorder);

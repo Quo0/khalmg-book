@@ -1,3 +1,4 @@
+import { chooseMode } from './check-workspaces.mjs';
 import { expect } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 
@@ -107,9 +108,9 @@ export async function checkTeacherJournal(t, db, teacher, url) {
   await table.getByRole('columnheader').getByRole('button').click();
   await expect(t.getByRole('heading', { name: 'Диалог' })).toBeVisible();
   await fits();
-  await button('Учусь').click();
+  await chooseMode(t, 'Ученик');
   await expect(t.locator('kb-teacher-journal')).toHaveCount(0);
-  await button('Преподаю').click();
+  await chooseMode(t, 'Преподаватель');
   await expect(t.getByRole('heading', { name: 'Вечерняя группа' })).toBeVisible();
   console.log('Teacher journal, archive, tasks, mobile layout and group memory passed');
 }

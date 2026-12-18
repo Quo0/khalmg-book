@@ -1,3 +1,4 @@
+import { Workspace } from '../../../core/application/workspace';
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -53,27 +54,30 @@ import { MaterialList } from './material-list';
   `,
 })
 export class LessonMaterials {
+  readonly workspace = inject(Workspace);
   readonly study = inject(StudyService);
   readonly lesson = input.required<number>();
   private readonly params = inject(ActivatedRoute).snapshot.queryParams;
   readonly expanded = signal(this.params['materials'] === '1');
-  readonly groups = computed(() => this.study.classroom().groups);
+  readonly groups = this.workspace.groups;
   readonly selected = signal<string>(this.params['group'] || '');
   readonly group = computed(() =>
-    this.groups().length === 1
+    this.groups().length === 1 && !this.selected()
       ? this.groups()[0]
       : this.groups().find((g) => g.id === this.selected()),
   );
   readonly publisher = computed(() =>
-    canTeach(this.study.user(), this.group()) ? this.group() : undefined,
+    this.workspace.teacher() && canTeach(this.study.user(), this.group())
+      ? this.group()
+      : undefined,
   );
-  readonly canPublish = computed(() => this.groups().some((g) => canTeach(this.study.user(), g)));
+  readonly canPublish = computed(
+    () => this.workspace.teacher() && this.groups().some((g) => canTeach(this.study.user(), g)),
+  );
   readonly items = computed(() =>
-    this.study
-      .classroom()
-      .materials.filter(
-        (m) => m.lesson === this.lesson() && (!this.group() || this.group()?.id === m.group),
-      ),
+    this.workspace
+      .materials()
+      .filter((m) => m.lesson === this.lesson() && (!this.group() || this.group()?.id === m.group)),
   );
 }
 
@@ -82,8 +86,11 @@ export class LessonMaterials {
   template: `
     <div class="bar wrap">
       <a routerLink="/book" class="link">← Учебник</a>
-      <a routerLink="/group" class="link" [queryParams]="{ group: group() || null }"
-        >Моя группа →</a
+      <a
+        routerLink="/group"
+        class="link"
+        [queryParams]="{ group: group() || null, mode: workspace.groupMode() }"
+        >{{ workspace.student() ? 'Моя группа' : 'Группы' }} →</a
       >
     </div>
     <div class="heading">
@@ -100,14 +107,14 @@ export class LessonMaterials {
     </div>
     <div class="box stack">
       <div class="filters">
-        @if (study.classroom().groups.length > 1) {
+        @if (workspace.groups().length > 1) {
           <select aria-label="Фильтр по группе" [(ngModel)]="group">
             <option value="">Все группы</option>
-            @for (g of study.classroom().groups; track g.id) {
+            @for (g of workspace.groups(); track g.id) {
               <option [value]="g.id">{{ g.title }}</option>
             }
           </select>
-        } @else if (group() && group() !== study.classroom().groups[0]?.id) {
+        } @else if (group() && group() !== workspace.groups()[0]?.id) {
           <button class="outline" (click)="clear()">Все группы</button>
         }
         <select aria-label="Фильтр по уроку" [(ngModel)]="lesson">
@@ -139,7 +146,7 @@ export class LessonMaterials {
       <kb-material-list [items]="items()" [showSource]="true" />
     } @else {
       <div class="box stack">
-        @if (study.classroom().materials.length) {
+        @if (workspace.materials().length) {
           <h2>Ничего не найдено</h2>
           <button class="outline" (click)="clear()">Сбросить фильтры</button>
         } @else {
@@ -170,6 +177,7 @@ export class LessonMaterials {
   `,
 })
 export class MaterialsPage {
+  readonly workspace = inject(Workspace);
   readonly study = inject(StudyService);
   readonly group = signal<string>(inject(ActivatedRoute).snapshot.queryParams['group'] || '');
   readonly lesson = signal(0);
@@ -182,9 +190,9 @@ export class MaterialsPage {
   readonly lessons = lessons;
   readonly items = computed(() => {
     const query = this.query().toLowerCase().trim();
-    return this.study
-      .classroom()
-      .materials.filter(
+    return this.workspace
+      .materials()
+      .filter(
         (m) =>
           (!this.group() || m.group === this.group()) &&
           (!this.lesson() || m.lesson === this.lesson()) &&

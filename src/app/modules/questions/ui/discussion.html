@@ -1,12 +1,12 @@
 <div class="heading wrap">
-  @if (from === 'teach' && questions.current()?.thread; as thread) {
+  @if (from === 'teach' && workspace.teacher() && questions.current()?.thread; as thread) {
     <a
       class="link"
       routerLink="/group"
       [queryParams]="{ group: thread.group, mode: 'teach', view: 'questions' }"
       >← Вопросы учеников</a
     >
-  } @else if (from === 'mine') {
+  } @else if (from === 'mine' && workspace.student()) {
     <a class="link" routerLink="/mine" [queryParams]="{ tab: 4 }">← Мои вопросы</a>
   } @else {
     <a class="link" routerLink="/questions">← Входящие</a>
@@ -62,7 +62,7 @@
         <p class="message">{{ m.text }}</p>
       </div>
     }
-    @for (row of questions.queue(); track row.id) {
+    @for (row of questions.visibleQueue(); track row.id) {
       @if (row.thread === q.id) {
         <div class="bubble mine">
           <small>{{

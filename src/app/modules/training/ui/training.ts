@@ -1,3 +1,4 @@
+import { Workspace } from '../../../core/application/workspace';
 import { Component, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { FormsModule } from '@angular/forms';
@@ -26,12 +27,14 @@ function quantity(n: number, one: string, few: string, many: string) {
   styleUrl: './training.scss',
 })
 export class Training {
+  readonly workspace = inject(Workspace);
   study = inject(StudyService);
   private player = inject(Player);
   private audio = inject(CardAudio);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly params = this.route.snapshot.queryParams;
+  private readonly preview = this.workspace.enteringMode() === 'teacher';
   assignment = this.study
     .myWork()
     .find(
@@ -40,10 +43,12 @@ export class Training {
   lessons = lessons;
   private initialLesson = lessons.find((s) => s.lesson === Number(this.params['lesson']))?.lesson;
   lesson = signal(
-    this.assignment?.lesson ?? this.initialLesson ?? sectionAt(this.study.page())?.lesson ?? 1,
+    this.assignment?.lesson ??
+      this.initialLesson ??
+      (this.preview ? 1 : (sectionAt(this.study.page())?.lesson ?? 1)),
   );
   source = signal<Source>(
-    this.initialLesson
+    this.preview || this.initialLesson
       ? 'lesson'
       : this.params['lesson'] === 'fav'
         ? 'fav'
@@ -54,7 +59,11 @@ export class Training {
   selected = signal<string[]>([]);
   onlyToday = signal(!!this.assignment);
   format = signal<Format>(
-    this.params['mode'] === 'quiz' ? 'quiz' : (this.assignment?.direction ?? 'both'),
+    this.preview
+      ? 'k'
+      : this.params['mode'] === 'quiz'
+        ? 'quiz'
+        : (this.assignment?.direction ?? 'both'),
   );
   quizDirection = signal<Direction>(this.assignment?.direction ?? 'k');
   size = signal<number | null>(null);
@@ -147,8 +156,10 @@ export class Training {
       ? !this.quiz() && this.format() !== 'pairs'
       : !['today', 'enrolled'].includes(this.source()),
   );
-  scheduled = computed(() =>
-    this.canFilter() ? this.onlyToday() : !this.assignment && this.source() === 'today',
+  scheduled = computed(
+    () =>
+      this.workspace.student() &&
+      (this.canFilter() ? this.onlyToday() : !this.assignment && this.source() === 'today'),
   );
   sourceName = computed(
     () =>

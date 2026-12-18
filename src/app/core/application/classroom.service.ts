@@ -12,9 +12,11 @@ import {
 } from '../domain/cloud';
 import { workStatus } from '../domain/journal';
 import { StudyService } from './study.service';
+import { Workspace } from './workspace';
 
 @Injectable({ providedIn: 'root' })
 export class ClassroomService {
+  private workspace = inject(Workspace);
   private study = inject(StudyService);
   private admin = inject(AdministrationRepository, { optional: true });
   private invites = inject(InvitationsRepository, { optional: true });
@@ -29,11 +31,11 @@ export class ClassroomService {
   private sequence = 0;
   async refresh() {
     const user = this.study.user();
-    if (!user || !this.study.online() || !this.canTeach()) return;
+    if (!user || !this.study.online() || !this.canTeach() || this.workspace.student()) return;
     const seq = ++this.sequence;
     const [list, directory] = await Promise.all([
       this.invites!.list(),
-      user.admin ? this.admin!.list() : undefined,
+      this.workspace.admin() ? this.admin!.list() : undefined,
     ]);
     if (seq !== this.sequence) return;
     this.invitations.set(list.sort((a, b) => b.createdAt - a.createdAt));
@@ -80,7 +82,9 @@ export class ClassroomService {
   }
   async accept(token: string) {
     const group = await this.invites!.accept(token);
-    location.replace(group ? '/group?learn=true&group=' + encodeURIComponent(group) : '/group');
+    location.replace(
+      group ? '/group?mode=learn&group=' + encodeURIComponent(group) : '/group?mode=teach',
+    );
   }
   score(a: Assignment, student: string) {
     return this.study

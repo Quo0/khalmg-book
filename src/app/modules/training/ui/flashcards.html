@@ -72,14 +72,16 @@
             <kb-word-audio-composer [word]="w" />
           }
         }
-        <button
-          class="icon"
-          aria-label="В избранное"
-          [attr.aria-pressed]="study.favorites().includes(w.id)"
-          (click)="study.toggle(w.id)"
-        >
-          <i [class]="study.favorites().includes(w.id) ? 'pi pi-star-fill' : 'pi pi-star'"></i>
-        </button>
+        @if (audio.workspace.student()) {
+          <button
+            class="icon"
+            aria-label="В избранное"
+            [attr.aria-pressed]="study.favorites().includes(w.id)"
+            (click)="study.toggle(w.id)"
+          >
+            <i [class]="study.favorites().includes(w.id) ? 'pi pi-star-fill' : 'pi pi-star'"></i>
+          </button>
+        }
       </div>
       <div class="copy" aria-live="polite">
         @let ru = translation();

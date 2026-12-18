@@ -1,3 +1,4 @@
+import { Workspace, watchDraft } from '../../../core/application/workspace';
 import {
   Component,
   inject,
@@ -28,28 +29,30 @@ import { DocumentRenderer, sectionAt } from '../domain/book';
         <small>ПККЯ · Часть I</small>
         <h3>{{ section()?.lesson ? 'Урок ' + section()?.lesson : section()?.title }}</h3>
       </div>
-      @let saved = study.favorites().includes('p' + page());
-      <button
-        class="icon"
-        aria-label="Избранное"
-        [attr.aria-pressed]="saved"
-        (click)="study.toggle('p' + page())"
-      >
-        <i [class]="saved ? 'pi pi-bookmark-fill' : 'pi pi-bookmark'"></i>
-      </button>
-      @for (action of actions; track action.kind) {
-        @let open = writing === action.kind;
-        @let label = open ? action.close : action.label;
+      @if (workspace.student()) {
+        @let saved = study.favorites().includes('p' + page());
         <button
-          class="icon write"
-          [title]="label"
-          [attr.aria-label]="label"
-          [attr.aria-expanded]="open"
-          [disabled]="editor()?.saving()"
-          (click)="writing = open ? null : action.kind"
+          class="icon"
+          aria-label="Избранное"
+          [attr.aria-pressed]="saved"
+          (click)="study.toggle('p' + page())"
         >
-          <i [class]="open ? 'pi pi-times' : action.icon"></i>
+          <i [class]="saved ? 'pi pi-bookmark-fill' : 'pi pi-bookmark'"></i>
         </button>
+        @for (action of actions; track action.kind) {
+          @let open = writing === action.kind;
+          @let label = open ? action.close : action.label;
+          <button
+            class="icon write"
+            [title]="label"
+            [attr.aria-label]="label"
+            [attr.aria-expanded]="open"
+            [disabled]="editor()?.saving()"
+            (click)="writing = open ? null : action.kind"
+          >
+            <i [class]="open ? 'pi pi-times' : action.icon"></i>
+          </button>
+        }
       }
       <button
         class="icon fullscreen"
@@ -143,6 +146,7 @@ import { DocumentRenderer, sectionAt } from '../domain/book';
   </div>`,
 })
 export class Reader implements OnDestroy {
+  readonly workspace = inject(Workspace);
   study = inject(StudyService);
   private router = inject(Router);
   private renderer = inject(DocumentRenderer);
@@ -177,7 +181,9 @@ export class Reader implements OnDestroy {
   pointers = new Map<number, PointerEvent>();
   private origin?: PointerEvent;
   constructor() {
-    void this.study.put('position', String(this.page()));
+    watchDraft(() => !!(this.note.trim() || this.question.trim()));
+    if (this.workspace.enteringMode() === 'student')
+      void this.study.put('position', String(this.page()));
   }
   go(p: number) {
     if (!Number.isInteger(p) || p < 0 || p > 328) return;
@@ -191,7 +197,7 @@ export class Reader implements OnDestroy {
     this.position = 0;
     this.resetView();
     void this.router.navigate(['/read', p], { replaceUrl: true });
-    void this.study.put('position', String(p));
+    if (this.workspace.student()) void this.study.put('position', String(p));
   }
   rememberPosition() {
     const box = this.paper().nativeElement;

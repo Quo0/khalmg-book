@@ -1,3 +1,4 @@
+import { watchDraft } from '../../../core/application/workspace';
 import { RouteTabs, routeTabs } from '../../../core/ui/route-tabs';
 import { Component, inject, computed, effect, OnInit } from '@angular/core';
 import { RouterLink } from '@angular/router';
@@ -157,6 +158,7 @@ export class Mine implements OnInit {
     void this.study.run(() => this.p.open(n));
   }
   constructor() {
+    watchDraft(() => this.recorder.busy());
     effect(() => {
       if (this.mode() !== 2) {
         if (this.recorder.phase() === 'requesting') this.recorder.cancel();

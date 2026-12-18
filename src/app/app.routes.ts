@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 import { Home } from './modules/dashboard/ui/home';
-export const routes: Routes = [
+import { workspaceGuard } from './workspace.guard';
+const pages: Routes = [
   { path: '', component: Home },
   {
     path: 'book',
@@ -53,3 +54,12 @@ export const routes: Routes = [
   },
   { path: '**', redirectTo: '' },
 ];
+export const routes: Routes = pages.map((route) =>
+  route.redirectTo !== undefined
+    ? route
+    : {
+        ...route,
+        canActivate: [workspaceGuard],
+        runGuardsAndResolvers: 'paramsOrQueryParamsChange',
+      },
+);
