@@ -1,7 +1,8 @@
 import { Component, computed, inject } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
-import { ClassroomService, workStatus } from '../../../core/application/classroom.service';
+import { ClassroomService } from '../../../core/application/classroom.service';
+import { workStatus } from '../../../core/domain/journal';
 import { StudyService } from '../../../core/application/study.service';
 import { QuestionsService } from '../../../core/application/questions.service';
 
@@ -35,7 +36,7 @@ export class TodayWork {
         const score = this.study.progress(a);
         return { a, score, status: workStatus(a, score, this.study.now()) };
       })
-      .filter((row) => row.status !== 'Выполнено')
+      .filter((row) => row.status !== 'Выполнено' && row.status !== 'Без содержимого')
       .sort((left, right) => left.a.deadline.localeCompare(right.a.deadline)),
   );
 }

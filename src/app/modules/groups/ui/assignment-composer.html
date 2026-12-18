@@ -1,4 +1,4 @@
-<details class="box" [open]="local">
+<details class="box" open>
   <summary>{{ local ? 'Составить личный план' : 'Новое задание' }}</summary>
   <div class="stack">
     <input placeholder="Название задания" [(ngModel)]="taskTitle" />
@@ -30,7 +30,7 @@
       [(ngModel)]="tasks"
     ></textarea>
     <button
-      [disabled]="!taskTitle.trim() || (!choices.size && !tasks.trim()) || !deadline"
+      [disabled]="saving() || !taskTitle.trim() || (!choices.size && !tasks.trim()) || !deadline"
       class="primary"
       (click)="publish()"
     >

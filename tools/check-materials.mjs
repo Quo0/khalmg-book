@@ -55,6 +55,7 @@ export async function checkMaterials(t, s, url) {
   await expect(t.getByRole('button', { name: /Материалы урока · 2/ })).toBeVisible();
 
   await t.goto(url + '/group');
+  await button(t, 'Материалы').click();
   await start();
   await editor.getByLabel('Урок для материала').selectOption({ index: 1 });
   await button(t, 'Ссылка').click();

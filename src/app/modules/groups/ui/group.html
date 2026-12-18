@@ -1,214 +1,205 @@
-<div class="heading">
-  <h1>Моя группа</h1>
-  @if (!user.local) {
-    <button class="outline" (click)="reload()">Обновить</button>
-  }
-</div>
-@if (user.local) {
-  <section class="box stack">
-    <h2>Личный план</h2>
-    <p>
-      Выберите слова и упражнения для себя. Общие задания, приглашения и сводки появятся после
-      подключения Firebase.
-    </p>
-  </section>
-} @else {
-  <section class="box stack">
-    @if (classroom.canTeach()) {
-      <div class="tabs">
-        <button
-          [class.active]="mode() === 'teach'"
-          [attr.aria-pressed]="mode() === 'teach'"
-          (click)="navigate('teach')"
-        >
-          Преподаю
-        </button>
-        <button
-          [class.active]="mode() === 'learn'"
-          [attr.aria-pressed]="mode() === 'learn'"
-          (click)="navigate('learn')"
-        >
-          Учусь
-        </button>
-        @if (user.admin) {
-          <button
-            [class.active]="mode() === 'all'"
-            [attr.aria-pressed]="mode() === 'all'"
-            (click)="navigate('all')"
-          >
-            Все группы
-          </button>
-          <a routerLink="/admin" class="link">Управление →</a>
-        }
-      </div>
-    }
-    @if (groups().length) {
-      <select
-        [ngModel]="current()?.id"
-        (ngModelChange)="navigate(mode(), $event)"
-        aria-label="Группа"
+<ng-template #roles>
+  <div class="tabs roles">
+    <button
+      [class.active]="mode() === 'teach'"
+      [attr.aria-pressed]="mode() === 'teach'"
+      (click)="navigate('teach')"
+    >
+      Преподаю
+    </button>
+    <button
+      [class.active]="mode() === 'learn'"
+      [attr.aria-pressed]="mode() === 'learn'"
+      (click)="navigate('learn')"
+    >
+      Учусь
+    </button>
+    @if (user.admin) {
+      <button
+        [class.active]="mode() === 'all'"
+        [attr.aria-pressed]="mode() === 'all'"
+        (click)="navigate('all')"
       >
-        @for (g of groups(); track g.id) {
-          <option [value]="g.id">{{ g.title }}</option>
-        }
-      </select>
+        Все группы
+      </button>
+      <a routerLink="/admin" class="link">Управление →</a>
     }
-    @if (current(); as g) {
-      <div class="bar wrap">
-        <small>Преподаватель · {{ g.teacherName || '—' }}</small>
-        <a class="link" routerLink="/materials" [queryParams]="{ group: g.id }"
-          ><i aria-hidden="true" class="pi pi-paperclip"></i> Все материалы ·
-          {{ materials().length }} →</a
-        >
-      </div>
-      @if (user.admin && !student() && g.teacher !== user.id) {
-        <button class="outline" (click)="enrol(g.id)">Записаться учеником</button>
-      }
-      @if (teacher()) {
-        <details>
-          <summary>Приглашения</summary>
-          @for (single of [g]; track single.id) {
-            <kb-invitations [group]="single.id" />
-          }
-        </details>
-      }
-    } @else {
+  </div>
+</ng-template>
+<ng-template #selector>
+  <select [ngModel]="current()?.id" (ngModelChange)="navigate(mode(), $event)" aria-label="Группа">
+    @for (g of groups(); track g.id) {
+      <option [value]="g.id">{{ g.title }}</option>
+    }
+  </select>
+</ng-template>
+@if (!teacher()) {
+  <div class="heading">
+    <h1>Моя группа</h1>
+    @if (!user.local) {
+      <button class="outline" (click)="reload()">Обновить</button>
+    }
+  </div>
+  @if (user.local) {
+    <section class="box stack">
+      <h2>Личный план</h2>
       <p>
-        {{
-          mode() === 'learn'
-            ? 'У вас пока нет групп. Откройте ссылку от преподавателя.'
-            : 'Создайте первую группу, чтобы пригласить учеников.'
-        }}
+        Выберите слова и упражнения для себя. Общие задания, приглашения и сводки появятся после
+        подключения Firebase.
       </p>
-    }
-  </section>
-}
-@if (teacher() && current(); as g) {
-  @if (g.teacher === user.id && mode() === 'teach') {
-    <kb-question-list [group]="g.id" />
-  }
-  <section class="box stack">
-    <h2>Ученики · {{ g.members.length }}</h2>
-    @for (m of g.members; track m.id) {
-      <details>
-        <summary>{{ m.name }} · Выполнено {{ completed(m.id) }} из {{ work().length }}</summary>
-        <div class="stack">
-          @if (m.invitedBy) {
-            <small
-              >Пригласил(а) {{ m.invitedBy.name }} · {{ m.joinedAt | date: 'dd.MM.yyyy' }}</small
-            >
-          }
-          @for (r of classroom.results(g, m.id); track r.a.id) {
-            <div>
-              <div class="bar wrap">
-                <b>{{ r.a.title }}</b><span [class.link]="r.status === 'Просрочено'">{{
-                  r.status
-                }}</span>
-              </div>
-              <p>
-                {{ r.score?.count || 0 }} / {{ r.a.words.length }} слов ·
-                {{ r.score?.tasks?.length || 0 }} / {{ r.a.tasks.length }} пунктов
-              </p>
-              @for (t of r.a.tasks; track $index) {
-                <p>{{ r.score?.tasks?.includes($index) ? '✓' : '○' }} {{ t }}</p>
-              }
-              @if (r.score?.updatedAt) {
-                <small>Изменено {{ r.score?.updatedAt | date: 'dd.MM.yyyy HH:mm' }}</small>
-              }
-            </div>
-          }
-          <button class="link" (click)="remove(g.id, m.id, m.name)">Исключить из группы</button>
-        </div>
-      </details>
-    } @empty {
-      <small>Здесь появятся результаты после вступления учеников.</small>
-    }
-  </section>
-}
-@for (a of work(); track a.id) {
-  <section class="box stack">
-    <div class="bar">
-      <small>Урок {{ a.lesson }}</small
-      ><b>До {{ a.deadline.split('-').reverse().join('.') }}</b>
-    </div>
-    <h2>{{ a.title }}</h2>
-    <div class="bar wrap">
-      <a
-        [routerLink]="['/lesson', a.lesson]"
-        [queryParams]="{ group: user.local ? null : a.group }"
-        class="link"
-        >Открыть урок →</a
-      >
-      @if (!user.local && folders().get(a.lesson); as files) {
-        <a
-          class="link"
-          [routerLink]="['/lesson', a.lesson]"
-          [queryParams]="{ group: a.group, materials: 1 }"
-        >
-          <i aria-hidden="true" class="pi pi-paperclip"></i> Материалы урока ·
-          {{ files.length }}
-        </a>
+    </section>
+  } @else {
+    <section class="box stack">
+      @if (classroom.canTeach()) {
+        <ng-container *ngTemplateOutlet="roles" />
       }
-    </div>
-    <p>
-      {{
-        a.direction === 'both'
-          ? 'В обе стороны'
-          : a.direction === 'k'
-            ? 'Калмыцкий → русский'
-            : 'Русский → калмыцкий'
-      }}
-      · {{ describe(a) }}
-    </p>
-    @if (user.local || (student() && !teacher())) {
-      @if (a.words.length) {
-        <b>Вспомнили {{ study.progress(a).count }} из {{ a.words.length }}</b>
-        <progress [max]="a.words.length" [value]="study.progress(a).count"></progress>
-        <a class="action" routerLink="/train" [queryParams]="{ assignment: a.id, group: a.group }"
-          >Учить выбранные слова →</a
-        >
+
+      @if (groups().length) {
+        <ng-container *ngTemplateOutlet="selector" />
       }
-      @for (t of a.tasks; track $index; let i = $index) {
-        <label
-          ><input
-            type="checkbox"
-            [checked]="study.progress(a).tasks.includes(i)"
-            (change)="check(a, i)"
-          />
-          {{ t }}</label
-        >
-      }
-    }
-    @if (teacher()) {
-      @for (m of current()?.members; track m.id) {
+      @if (current(); as g) {
         <div class="bar wrap">
-          <b>{{ m.name }}</b><span
-            >{{ classroom.score(a, m.id)?.count || 0 }} / {{ a.words.length }} слов ·
-            {{ classroom.score(a, m.id)?.tasks?.length || 0 }} / {{ a.tasks.length }} пунктов</span
+          <small>Преподаватель · {{ g.teacherName || '—' }}</small>
+          <a class="link" routerLink="/materials" [queryParams]="{ group: g.id }"
+            ><i aria-hidden="true" class="pi pi-paperclip"></i> Все материалы ·
+            {{ materials().length }} →</a
           >
         </div>
+        @if (user.admin && !student() && g.teacher !== user.id) {
+          <button class="outline" (click)="enrol(g.id)">Записаться учеником</button>
+        }
+      } @else {
+        <p>
+          {{
+            mode() === 'learn'
+              ? 'У вас пока нет групп. Откройте ссылку от преподавателя.'
+              : 'Создайте первую группу, чтобы пригласить учеников.'
+          }}
+        </p>
+      }
+    </section>
+  }
+  @for (a of work(); track a.id) {
+    <section class="box stack">
+      <div class="bar">
+        <small>Урок {{ a.lesson }}</small>
+        <b>До {{ a.deadline.split('-').reverse().join('.') }}</b>
+      </div>
+      <h2>{{ a.title }}</h2>
+      <kb-assignment-info [assignment]="a" [files]="folders().get(a.lesson)?.length" />
+      @if (user.local || student()) {
+        @if (a.words.length) {
+          <b>Вспомнили {{ study.progress(a).count }} из {{ a.words.length }}</b>
+          <progress [max]="a.words.length" [value]="study.progress(a).count"></progress>
+          <a class="action" routerLink="/train" [queryParams]="{ assignment: a.id, group: a.group }"
+            >Учить выбранные слова →</a
+          >
+        }
+        @for (t of a.tasks; track $index; let i = $index) {
+          <label
+            ><input
+              type="checkbox"
+              [checked]="study.progress(a).tasks.includes(i)"
+              (change)="check(a, i)"
+            />
+            {{ t }}</label
+          >
+        }
+      }
+
+      @if (user.local) {
+        <button class="link" (click)="study.put('plan:' + a.id, '')">Убрать из плана</button>
+      }
+    </section>
+  }
+  @if (user.local) {
+    <kb-assignment-composer group="local" />
+  }
+} @else if (current(); as g) {
+  <div class="bar wrap tools">
+    <ng-container *ngTemplateOutlet="roles" />
+    <button class="refresh" (click)="reload()" [disabled]="study.syncing()">
+      <i class="pi pi-refresh" [class.pi-spin]="study.syncing()" aria-hidden="true"></i> Обновить
+    </button>
+  </div>
+  <div class="bar wrap title">
+    <div class="group-name">
+      <div class="picker">
+        <h1>{{ g.title }}</h1>
+        <i class="pi pi-chevron-down" aria-hidden="true"></i>
+        <ng-container *ngTemplateOutlet="selector" />
+      </div>
+      <small
+        >Учеников · {{ g.members.length }}
+        @if (mode() === 'all') {
+          · Преподаватель {{ g.teacherName || '—' }}
+        }
+      </small>
+    </div>
+    <div class="commands">
+      <button class="outline" (click)="open('invite')">
+        <i class="pi pi-user-plus" aria-hidden="true"></i>Пригласить
+      </button>
+      <button class="primary" (click)="open('new')">
+        <i class="pi pi-plus" aria-hidden="true"></i>Новое задание
+      </button>
+    </div>
+  </div>
+  @if (user.admin && !student() && g.teacher !== user.id) {
+    <button class="outline" (click)="enrol(g.id)">Записаться учеником</button>
+  }
+  <nav aria-label="Разделы группы">
+    @for (tab of tabs; track tab.key) {
+      @if (tab.key !== 'questions' || canReadQuestions()) {
+        <button [attr.aria-current]="view() === tab.key ? 'page' : null" (click)="open(tab.key)">
+          <i aria-hidden="true" [class]="'pi ' + tab.icon"></i>{{ tab.label }}
+          @if (tab.key === 'questions' && waiting().length) {
+            <b>{{ waiting().length }}</b>
+          }
+        </button>
       }
     }
-    @if (user.local) {
-      <button class="link" (click)="study.put('plan:' + a.id, '')">Убрать из плана</button>
+  </nav>
+  @if ((view() === 'journal' || view() === 'assignments') && waiting()[0]; as q) {
+    <a class="question" [routerLink]="['/questions', q.id]" [queryParams]="{ from: 'teach' }">
+      <strong><i aria-hidden="true" class="pi pi-comment"></i> Ждёт ответа</strong>
+      <span>{{ q.studentName || 'Ученик' }} · {{ q.preview }}</span>
+      <strong>Ответить →</strong>
+    </a>
+  }
+  @for (single of [g]; track single.id) {
+    @switch (view()) {
+      @case ('questions') {
+        <kb-question-list [group]="single.id" />
+      }
+      @case ('new') {
+        <kb-assignment-composer [group]="single.id" (published)="open('assignments', $event)" />
+      }
+      @case ('invite') {
+        <kb-invitations class="box" [group]="single.id" />
+      }
+      @case ('materials') {
+        <kb-material-composer class="box" [group]="single" />
+      }
+      @case ('create') {}
+      @default {
+        <kb-teacher-journal
+          [group]="single"
+          [view]="view()"
+          [mode]="mode()"
+          [folders]="folders()"
+        />
+      }
     }
-  </section>
-}
-@if (teacher() || user.local) {
-  @for (group of [current()?.id ?? 'local']; track group) {
-    <kb-assignment-composer [group]="group" />
   }
 }
-@if (teacher() && current(); as group) {
-  @for (g of [group]; track g.id) {
-    <kb-material-composer class="box" [group]="g" />
-  }
-}
-@if (current(); as g) {
+@if ((!teacher() || view() === 'materials') && current(); as g) {
   @if (materials().length) {
     <div class="bar wrap">
       <h2>Материалы группы</h2>
-      <a class="link" routerLink="/materials" [queryParams]="{ group: g.id }">Поиск и фильтры →</a>
+      <a class="link" routerLink="/materials" [queryParams]="{ group: g.id }"
+        >{{ teacher() ? 'Все материалы · ' + materials().length : 'Поиск и фильтры' }} →</a
+      >
     </div>
     @for (l of lessons; track l.id) {
       @if (folders().get(l.lesson!); as files) {
@@ -232,16 +223,23 @@
     }
   }
 }
+
 @if (classroom.canTeach() && mode() !== 'learn') {
-  <div class="bar box wrap">
-    <input class="grow" placeholder="Название группы" [(ngModel)]="title" /><button
-      class="primary"
-      [disabled]="!title.trim()"
-      (click)="create()"
-    >
-      Создать группу
+  @if (teacher() && view() !== 'create') {
+    <button class="link create" (click)="open('create')">
+      <i class="pi pi-plus" aria-hidden="true"></i> Создать группу
     </button>
-  </div>
+  } @else {
+    <div class="bar box wrap">
+      <input class="grow" placeholder="Название группы" [(ngModel)]="title" /><button
+        class="primary"
+        [disabled]="!title.trim()"
+        (click)="create()"
+      >
+        Создать группу
+      </button>
+    </div>
+  }
 }
 @if (user.admin) {
   <details class="box">

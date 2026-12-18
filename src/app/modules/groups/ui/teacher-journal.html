@@ -1,0 +1,296 @@
+@let data = journal();
+<ng-template #name let-m let-i="index">
+  <button class="person" (click)="details(m)">
+    <span aria-hidden="true" [class]="'avatar tone' + (i % 4)">{{ initials(m.name) }}</span>
+    <b>{{ m.name }}</b>
+  </button>
+</ng-template>
+<ng-template #due let-c>
+  <small [class.today]="c.today">{{
+    c.today ? 'Сегодня' : 'До ' + (c.a.deadline | date: 'dd.MM.yyyy')
+  }}</small>
+</ng-template>
+<ng-template #noMembers>
+  <p class="empty">Здесь появятся результаты, когда ученики вступят в группу.</p>
+</ng-template>
+
+@if (member(); as row) {
+  <div class="bar wrap">
+    <button class="link" (click)="change({ member: null, result: null })">
+      ← {{ backLabel() }}
+    </button>
+    @if (result()) {
+      <button class="link" (click)="details(row.member)">Все задания ученика →</button>
+    }
+  </div>
+  <section class="panel">
+    <div class="section">
+      <div class="bar wrap">
+        <h2>{{ row.member.name }}</h2>
+        <b>Выполнено {{ row.done }} из {{ data.total }}</b>
+      </div>
+      @if (row.member.joinedAt) {
+        <small>В группе с {{ row.member.joinedAt | date: 'dd.MM.yyyy' }}</small>
+      }
+      @if (row.member.invitedBy) {
+        <small>Пригласил(а) {{ row.member.invitedBy.name }}</small>
+      }
+    </div>
+    @for (r of result() ? [result()!] : row.results; track r.a.id) {
+      <article class="section">
+        <div class="bar wrap">
+          <h3>{{ r.a.title }}</h3>
+          <b [class.late]="r.status === 'Просрочено'" [class.good]="r.status === 'Выполнено'">{{
+            r.status
+          }}</b>
+        </div>
+        <small>Урок {{ r.a.lesson }} · До {{ r.a.deadline | date: 'dd.MM.yyyy' }}</small>
+        @if (r.a.words.length) {
+          <p>Слова · {{ r.score?.count || 0 }} из {{ r.a.words.length }}</p>
+        }
+        @if (r.a.tasks.length) {
+          <p>Пункты · {{ r.score?.tasks?.length || 0 }} из {{ r.a.tasks.length }}</p>
+          @for (t of r.a.tasks; track $index) {
+            <p [class.good]="r.score?.tasks?.includes($index)">
+              {{ r.score?.tasks?.includes($index) ? '✓' : '○' }} {{ t }}
+            </p>
+          }
+        }
+        @if (r.score?.updatedAt) {
+          <small>Изменено {{ r.score?.updatedAt | date: 'dd.MM.yyyy HH:mm' }}</small>
+        }
+        <button
+          class="link"
+          (click)="
+            change({
+              view: 'assignments',
+              assignment: r.a.id,
+              archive: null,
+              member: null,
+              result: null,
+            })
+          "
+        >
+          К заданию →
+        </button>
+      </article>
+    } @empty {
+      <p class="empty">Заданий пока нет.</p>
+    }
+  </section>
+  @if (!result()) {
+    <button class="link left" (click)="remove(row.member)">Исключить из группы</button>
+  }
+} @else if (view() === 'students') {
+  <section class="panel">
+    <h2 class="section">Ученики · {{ data.rows.length }}</h2>
+    @for (row of data.rows; track row.member.id; let i = $index) {
+      <div class="member">
+        <ng-container *ngTemplateOutlet="name; context: { $implicit: row.member, index: i }" />
+        <span>Выполнено {{ row.done }} из {{ data.total }}</span>
+      </div>
+    } @empty {
+      <ng-container *ngTemplateOutlet="noMembers" />
+    }
+  </section>
+} @else {
+  @let pages = view() === 'journal' && !mobile() && columns().length > pageSize();
+  @if (data.archive.length || archive() || pages) {
+    <div class="bar wrap">
+      @if (data.archive.length || archive()) {
+        <div class="tabs">
+          <button
+            [class.active]="!archive()"
+            [attr.aria-pressed]="!archive()"
+            (click)="change({ archive: null, assignment: null }, true)"
+          >
+            Текущие · {{ data.current.length }}
+          </button>
+          <button
+            [class.active]="archive()"
+            [attr.aria-pressed]="archive()"
+            (click)="change({ archive: '1', assignment: null }, true)"
+          >
+            Архив · {{ data.archive.length }}
+          </button>
+        </div>
+      }
+      @if (pages) {
+        <div class="pager">
+          <button
+            class="icon"
+            aria-label="Предыдущие задания"
+            [disabled]="!start()"
+            (click)="select(columns()[start() - 1].a.id)"
+          >
+            <i class="pi pi-chevron-left" aria-hidden="true"></i>
+          </button>
+          <small
+            >{{ start() + 1 }}–{{ start() + visible().length }} из {{ columns().length }}</small
+          >
+          <button
+            class="icon"
+            aria-label="Следующие задания"
+            [disabled]="start() + visible().length === columns().length"
+            (click)="select(columns()[start() + pageSize()].a.id)"
+          >
+            <i class="pi pi-chevron-right" aria-hidden="true"></i>
+          </button>
+        </div>
+      }
+    </div>
+    @if (archive()) {
+      <small>Здесь задания, чей срок прошёл больше недели назад, и пустые задания.</small>
+    }
+  }
+  @if (!columns().length) {
+    <section class="box stack">
+      <h2>
+        {{
+          archive()
+            ? 'Архив пуст'
+            : data.archive.length
+              ? 'Нет текущих заданий'
+              : 'Заданий пока нет'
+        }}
+      </h2>
+      @if (!archive()) {
+        <p>Нажмите «Новое задание», чтобы выбрать слова и упражнения для группы.</p>
+      }
+      @if (!data.rows.length) {
+        <ng-container *ngTemplateOutlet="noMembers" />
+      }
+    </section>
+  } @else if (view() === 'journal') {
+    @let pickerVisible = mobile() && columns().length > 1;
+    @if (pickerVisible) {
+      <select aria-label="Задание в журнале" #picker (change)="select(picker.value)">
+        @for (c of columns(); track c.a.id) {
+          <option [value]="c.a.id" [selected]="c === selected()">
+            {{ c.a.title }} · {{ c.today ? 'Сегодня' : (c.a.deadline | date: 'dd.MM.yyyy') }}
+          </option>
+        }
+      </select>
+    }
+    <div class="panel">
+      <table aria-label="Журнал группы">
+        <thead>
+          <tr>
+            <th scope="col" class="corner">
+              @if (pickerVisible && !selected().empty) {
+                Готово · {{ selected().done }} из {{ data.rows.length }}
+              } @else {
+                Ученик
+              }
+            </th>
+            @for (c of visible(); track c.a.id) {
+              <th scope="col">
+                <button
+                  class="column"
+                  (click)="change({ view: 'assignments', assignment: c.a.id })"
+                >
+                  @if (pickerVisible) {
+                    <span class="link">К заданию →</span>
+                  } @else {
+                    <span class="bar"
+                      ><b>{{ c.a.title }}</b
+                      ><i class="pi pi-chevron-right" aria-hidden="true"></i
+                    ></span>
+                    <ng-container *ngTemplateOutlet="due; context: { $implicit: c }" />
+                  }
+                </button>
+              </th>
+            }
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of data.rows; track row.member.id; let i = $index) {
+            <tr>
+              <th scope="row">
+                <ng-container
+                  *ngTemplateOutlet="name; context: { $implicit: row.member, index: i }"
+                />
+              </th>
+              @for (c of visible(); track c.a.id) {
+                <td>
+                  <button [kbResult]="c.results[i]" (click)="details(row.member, c.a.id)"></button>
+                </td>
+              }
+            </tr>
+          }
+        </tbody>
+      </table>
+      @if (!data.rows.length) {
+        <ng-container *ngTemplateOutlet="noMembers" />
+      }
+    </div>
+  } @else {
+    <div class="assignments">
+      <div class="choices">
+        @for (c of columns(); track c.a.id) {
+          <button class="choice" [attr.aria-pressed]="c === selected()" (click)="select(c.a.id)">
+            <span class="bar">
+              <ng-container *ngTemplateOutlet="due; context: { $implicit: c }" />
+              <small>Урок {{ c.a.lesson }}</small>
+            </span>
+            <strong>{{ c.a.title }}</strong>
+            <small>{{
+              c.empty ? 'Без содержимого' : 'Выполнили · ' + c.done + ' из ' + data.rows.length
+            }}</small>
+          </button>
+          @if (mobile() && c === selected()) {
+            <ng-container *ngTemplateOutlet="assignment" />
+          }
+        }
+      </div>
+      @if (!mobile()) {
+        <ng-container *ngTemplateOutlet="assignment" />
+      }
+    </div>
+  }
+}
+<ng-template #assignment>
+  @if (selected(); as c) {
+    @let a = c.a;
+    <section class="panel">
+      <div class="section">
+        <div class="bar wrap">
+          <h2>{{ a.title }}</h2>
+          @if (!c.empty) {
+            <b class="good">Выполнили {{ c.done }} из {{ data.rows.length }}</b>
+          }
+        </div>
+        <small
+          >Урок {{ a.lesson }}
+          @if (a.words.length) {
+            · Слов {{ a.words.length }}
+          }
+          @if (a.tasks.length) {
+            · Пунктов {{ a.tasks.length }}
+          }
+        </small>
+        <details>
+          <summary class="link">Состав задания</summary>
+          <kb-assignment-info [assignment]="a" [files]="folders().get(a.lesson)?.length" />
+          @if (a.tasks.length) {
+            <ol>
+              @for (task of a.tasks; track $index) {
+                <li>{{ task }}</li>
+              }
+            </ol>
+          }
+        </details>
+      </div>
+      @if (!c.empty) {
+        @for (r of c.results; track r.member.id; let i = $index) {
+          <div class="member">
+            <ng-container *ngTemplateOutlet="name; context: { $implicit: r.member, index: i }" />
+            <button [kbResult]="r" (click)="details(r.member, a.id)"></button>
+          </div>
+        } @empty {
+          <ng-container *ngTemplateOutlet="noMembers" />
+        }
+      }
+    </section>
+  }
+</ng-template>

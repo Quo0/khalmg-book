@@ -1,4 +1,5 @@
 import { checkMaterials } from './check-materials.mjs';
+import { checkTeacherJournal } from './check-teacher-journal.mjs';
 import { checkWordAudio } from './check-word-audio.mjs';
 import { checkQuestions } from './check-questions.mjs';
 import { createRequire } from 'node:module';
@@ -177,7 +178,7 @@ try {
   await checkGroupControls(t, 'teacher');
   await t.getByPlaceholder('Название группы').fill('Группа A');
   await t.getByText('Создать группу', { exact: true }).click();
-  await t.getByText('Приглашения', { exact: true }).click();
+  await t.getByRole('button', { name: 'Пригласить', exact: true }).click();
   const email = randomUUID() + '@example.test';
   const link = await send(t, 'Мария', email);
   const { page: s, user: student } = await receive(link, email, true);
@@ -195,7 +196,7 @@ try {
   await checkMaterials(t, s, url);
   await t.getByText('Новое задание').click();
   await t.getByPlaceholder('Название задания').fill('К пятнице');
-  await t.locator('input[type=date]').fill('2027-01-15');
+  await t.locator('input[type=date]').fill(new Date().getFullYear() + 1 + '-01-15');
   await t.getByRole('button', { name: 'эн', exact: true }).click();
   await t.getByText('Сохранить задание').click();
   await t.getByRole('heading', { name: 'К пятнице' }).waitFor();
@@ -218,10 +219,10 @@ try {
     )
     .toBe(1);
   await t.getByText('Обновить', { exact: true }).click();
-  await t
-    .locator('span')
-    .filter({ hasText: /1 \/ 1 слов/ })
-    .waitFor();
+  await expect(
+    t.getByRole('button', { name: /Мария · К пятнице · Выполнено · Слова 1 из 1/ }),
+  ).toBeVisible({ timeout: 15000 });
+  await t.getByRole('button', { name: 'Создать группу', exact: true }).click();
   const checks = {};
   // Switching groups must never present the previous group's invitation.
   await t.getByPlaceholder('Название группы').fill('Группа B');
@@ -233,7 +234,7 @@ try {
   checks.inviteIsScoped = (await t.locator('input[readonly]').count()) === 0;
   // A signed-in student accepts a second group without mail, a password change or a new ID.
   if (!(await t.getByPlaceholder('Электронная почта').isVisible()))
-    await t.getByText('Приглашения', { exact: true }).click();
+    await t.getByRole('button', { name: 'Пригласить', exact: true }).click();
   const nextLink = await send(t, 'Не заменять имя', student.email);
   const inboxUrl = 'http://127.0.0.1:9099/emulator/v1/projects/' + projectId + '/oobCodes';
   const mailCount = async () => (await (await fetch(inboxUrl)).json()).oobCodes.length;
@@ -258,8 +259,24 @@ try {
     invitedBy: student.invitedBy,
   });
   await group.selectOption({ label: 'Группа A' });
-  await t.getByText(/Мария · Выполнено 1 из 1/).click();
+  await t.goto(url + '/group');
+  await expect(group.locator('option:checked')).toHaveText('Группа A');
+  const journal = t.getByRole('table', { name: 'Журнал группы' });
+  await journal.getByRole('button', { name: 'Мария', exact: true }).click();
+  await expect(t.getByText('Выполнено 1 из 1')).toBeVisible();
   await expect(t.getByText('Выполнено', { exact: true })).toBeVisible();
+  await t.getByRole('button', { name: '← К журналу' }).click();
+  await journal.getByRole('button', { name: /Мария · К пятнице/ }).click();
+  await expect(t.getByText('Слова · 1 из 1')).toBeVisible();
+  await t.getByRole('button', { name: '← К журналу' }).click();
+  await journal
+    .getByRole('columnheader')
+    .getByRole('button', { name: /К пятнице/ })
+    .click();
+  await expect(t.getByRole('heading', { name: 'К пятнице' })).toBeVisible();
+  await t.getByText('Состав задания').click();
+  await expect(t.getByText(/Калмыцкий → русский · эн/)).toBeVisible();
+  await t.getByRole('button', { name: 'Журнал', exact: true }).click();
   await t.setViewportSize({ width: 390, height: 844 });
   for (const p of [t, admin]) {
     expect(await p.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
@@ -482,6 +499,7 @@ try {
   const another = await browser(existing, anotherLink, true);
   expect((await db.doc('profiles/' + existing.uid).get()).get('teacher')).toBe(true);
   await another.close();
+  await checkTeacherJournal(t, db, teacher, url);
   console.log('Two offline devices converged on three reviews');
   console.log('Teacher → invitation → student → assignment → review → summary → second device OK');
 } finally {

@@ -1,13 +1,16 @@
 import { toSignal } from '@angular/core/rxjs-interop';
-import { Component, computed, inject, signal } from '@angular/core';
-import { DatePipe } from '@angular/common';
+import { Component, computed, effect, inject, signal } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
+import { QuestionsService } from '../../../core/application/questions.service';
+import { TeacherJournal } from './teacher-journal';
+import { AssignmentInfo } from './assignment-info';
 import { ClassroomService } from '../../../core/application/classroom.service';
 import { Invitations } from './invitations';
 import { RouterLink, Router, ActivatedRoute } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { StudyService } from '../../../core/application/study.service';
 import { FileStorage, Assignment, Material, taskKey, canTeach } from '../../../core/domain/cloud';
-import { lessons, catalog } from '../../books/domain/book';
+import { lessons } from '../../books/domain/book';
 import { AssignmentComposer } from './assignment-composer';
 import { MaterialList } from '../../materials/ui/material-list';
 import { MaterialComposer } from '../../materials/ui/material-composer';
@@ -17,19 +20,25 @@ import { QuestionList } from '../../questions/ui/question-list';
     RouterLink,
     FormsModule,
     Invitations,
-    DatePipe,
+    NgTemplateOutlet,
+    TeacherJournal,
+    AssignmentInfo,
     AssignmentComposer,
     MaterialComposer,
     MaterialList,
     QuestionList,
   ],
   templateUrl: './group.html',
+  styleUrl: './group.scss',
 })
 export class GroupPage {
   study = inject(StudyService);
   private store = inject(FileStorage);
   user = this.study.user()!;
   classroom = inject(ClassroomService);
+  readonly questions = inject(QuestionsService);
+  private readonly lastKey = 'kb-teaching-group:' + this.user.id;
+  private readonly lastGroup = signal(localStorage.getItem(this.lastKey));
   private readonly router = inject(Router);
   private readonly params = toSignal(inject(ActivatedRoute).queryParamMap, { requireSync: true });
   readonly mode = computed(() => {
@@ -60,20 +69,25 @@ export class GroupPage {
   );
   constructor() {
     void this.study.run(() => this.classroom.refresh());
+    effect(() => {
+      const id = this.current()?.id;
+      if (
+        this.mode() !== 'teach' ||
+        !id ||
+        id !== this.params().get('group') ||
+        id === this.lastGroup()
+      )
+        return;
+      this.lastGroup.set(id);
+      localStorage.setItem(this.lastKey, id);
+    });
   }
   reload() {
     void this.study.run(async () => {
       await this.study.sync();
       await this.classroom.refresh();
+      if (this.canReadQuestions()) await this.questions.refresh();
     });
-  }
-  completed(student: string) {
-    return this.classroom.results(this.current()!, student).filter((r) => r.status === 'Выполнено')
-      .length;
-  }
-  remove(group: string, id: string, name: string) {
-    if (confirm('Исключить ' + name + ' из группы? Личный прогресс сохранится.'))
-      void this.study.run(() => this.classroom.change({ action: 'remove', group, id }));
   }
   enrol(group: string) {
     void this.study.run(async () => {
@@ -81,13 +95,59 @@ export class GroupPage {
       await this.navigate('learn', group);
     });
   }
-  readonly selected = computed(() => this.params().get('group'));
+  readonly selected = computed(
+    () => this.params().get('group') ?? (this.mode() === 'teach' ? this.lastGroup() : null),
+  );
   current = computed(() => this.groups().find((g) => g.id === this.selected()) ?? this.groups()[0]);
   teacher = computed(() => {
     const group = this.current();
     return !!group && this.mode() !== 'learn' && canTeach(this.study.user(), group);
   });
   student = computed(() => this.current()?.members.some((m) => m.id === this.user.id));
+  readonly canReadQuestions = computed(
+    () => this.teacher() && this.mode() === 'teach' && this.current()?.teacher === this.user.id,
+  );
+  readonly waiting = computed(() =>
+    this.canReadQuestions()
+      ? this.questions
+          .threads()
+          .filter(
+            (q) =>
+              q.role === 'teacher' &&
+              q.group === this.current()?.id &&
+              q.target &&
+              q.last === 'student',
+          )
+      : [],
+  );
+  readonly tabs = [
+    { key: 'journal', label: 'Журнал', icon: 'pi-table' },
+    { key: 'assignments', label: 'Задания', icon: 'pi-check-square' },
+    { key: 'questions', label: 'Вопросы', icon: 'pi-comments' },
+    { key: 'materials', label: 'Материалы', icon: 'pi-paperclip' },
+    { key: 'students', label: 'Ученики', icon: 'pi-users' },
+  ];
+  readonly view = computed(() => {
+    const p = this.params();
+    const view = p.get('view') ?? (p.has('questions') ? 'questions' : 'journal');
+    if (view === 'questions' && !this.canReadQuestions()) return 'journal';
+    return [
+      'assignments',
+      'questions',
+      'students',
+      'materials',
+      'new',
+      'invite',
+      'create',
+    ].includes(view)
+      ? view
+      : 'journal';
+  });
+  open(view: string, assignment?: string) {
+    return this.router.navigate(['/group'], {
+      queryParams: { mode: this.mode(), group: this.current()?.id, view, assignment },
+    });
+  }
   work = computed(() => {
     const items = this.user.local
       ? this.study.myWork()
@@ -122,12 +182,6 @@ export class GroupPage {
   toggle(number: number) {
     const key = this.current()?.id + ':' + number;
     this.expanded.update((values) => ({ ...values, [key]: !this.shown(number) }));
-  }
-  describe(a: Assignment) {
-    return catalog
-      .filter((w) => a.words.includes(w.id))
-      .map((w) => w.word || '№' + w.number)
-      .join(', ');
   }
   run(fn: () => Promise<unknown>) {
     void this.study.run(async () => {

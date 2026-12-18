@@ -1,6 +1,9 @@
 <div class="heading wrap">
   @if (from === 'teach' && questions.current()?.thread; as thread) {
-    <a class="link" routerLink="/group" [queryParams]="{ group: thread.group, teach: 1 }"
+    <a
+      class="link"
+      routerLink="/group"
+      [queryParams]="{ group: thread.group, mode: 'teach', view: 'questions' }"
       >← Вопросы учеников</a
     >
   } @else if (from === 'mine') {

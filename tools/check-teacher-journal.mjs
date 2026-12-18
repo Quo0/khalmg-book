@@ -1,0 +1,115 @@
+import { expect } from '@playwright/test';
+import { randomUUID } from 'node:crypto';
+
+function day(offset) {
+  const d = new Date();
+  d.setDate(d.getDate() + offset);
+  return [d.getFullYear(), d.getMonth() + 1, d.getDate()]
+    .map((n) => String(n).padStart(2, '0'))
+    .join('-');
+}
+
+// Отдельная группа эмулятора, без приглашений и настоящих аккаунтов.
+export async function checkTeacherJournal(t, db, teacher, url) {
+  const ref = db.collection('groups').doc(randomUUID());
+  const members = ['Аюка Б.', 'Саяна Д.', 'Баир К.', 'Нара Э.', 'Эрдни С.'].map((name) => ({
+    name,
+    id: randomUUID(),
+  }));
+  const batch = db.batch();
+  batch.set(ref, {
+    id: ref.id,
+    title: 'Вечерняя группа',
+    teacher: teacher.id,
+    access: [teacher.id],
+    members,
+  });
+  const names = ['Первый день', 'Урок 2.1', 'Повторение', 'Диалог', 'Прошлый месяц', 'Без слов'];
+  for (const [i, title] of names.entries()) {
+    const id = randomUUID();
+    const n = [38, 45, 15, 0, 1, 0][i];
+    const tasks = [
+      ['Прочитать диалог'],
+      ['Упражнение I', 'Упражнение II'],
+      [],
+      ['Прочитать вслух'],
+      [],
+      [],
+    ][i];
+    const lesson = i === 0 ? 1 : 2;
+    const words = Array.from({ length: n }, (_, k) => 'p1-' + lesson + '-' + (k + 1));
+    batch.set(ref.collection('work').doc(id), {
+      id,
+      group: ref.id,
+      title,
+      lesson,
+      direction: 'k',
+      deadline: day([-1, 0, 2, 4, -35, 1][i]),
+      words,
+      tasks,
+    });
+    for (const [k, m] of members.entries()) {
+      const count =
+        [
+          [35, 38, 0, 29, 38],
+          [0, 35, 0, 13, 45],
+          [0, 8, 0, 0, 15],
+        ][i]?.[k] ?? 0;
+      const checked = i === 0 && [1, 3, 4].includes(k) ? [0] : i === 1 && k === 2 ? [1] : [];
+      batch.set(ref.collection('scores').doc(id + '_' + m.id), {
+        assignment: id,
+        student: m.id,
+        count,
+        tasks: checked,
+        updatedAt: Date.now(),
+      });
+    }
+  }
+  await batch.commit();
+  await t.setViewportSize({ width: 1280, height: 900 });
+  await t.emulateMedia({ colorScheme: 'dark' });
+  await t.goto(url + '/group?mode=teach&group=' + ref.id);
+  const table = t.getByRole('table', { name: 'Журнал группы' });
+  const button = (name) => t.getByRole('button', { name });
+  const fits = async () =>
+    expect(await t.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await expect(t.getByRole('heading', { name: 'Вечерняя группа' })).toBeVisible({ timeout: 15000 });
+  await expect(table.getByRole('row')).toHaveCount(6);
+  await expect(table.getByRole('columnheader')).toHaveCount(4);
+  await expect(button(/Аюка Б. · Первый день · Просрочено/)).toContainText('35/38');
+  await expect(button(/Саяна Д. · Первый день · Выполнено/)).toContainText('Готово');
+  await fits();
+  if (process.env.KB_SHOTS) await t.screenshot({ path: '.local/p52-journal.png', fullPage: true });
+  await button('Следующие задания').click();
+  await expect(table).toContainText('Диалог');
+  await expect(table).not.toContainText('Первый день');
+  await button(/Архив · 2/).click();
+  await expect(table).toContainText('Прошлый месяц');
+  await expect(table).toContainText('Без содержимого');
+  await button(/Текущие · 4/).click();
+  await t.setViewportSize({ width: 390, height: 844 });
+  await expect(table.getByRole('columnheader')).toHaveCount(2);
+  const picker = t.getByLabel('Задание в журнале');
+  await picker.selectOption({ index: 1 });
+  await expect(button(/Баир К. · Урок 2.1/)).toBeVisible();
+  await fits();
+  if (process.env.KB_SHOTS) await t.screenshot({ path: '.local/p52-mobile.png' });
+  await button(/Баир К. · Урок 2.1/).click();
+  await expect(t.getByText('✓ Упражнение II')).toBeVisible();
+  await expect(t.getByText('○ Упражнение I')).toBeVisible();
+  await expect(t.getByText(/Изменено /)).toBeVisible();
+  await t.goBack();
+  await expect(picker.locator('option:checked')).toContainText('Урок 2.1');
+  await picker.selectOption({ index: 3 });
+  await expect(table).toContainText('Пункты 0/1');
+  await t.setViewportSize({ width: 320, height: 680 });
+  await fits();
+  await table.getByRole('columnheader').getByRole('button').click();
+  await expect(t.getByRole('heading', { name: 'Диалог' })).toBeVisible();
+  await fits();
+  await button('Учусь').click();
+  await expect(t.locator('kb-teacher-journal')).toHaveCount(0);
+  await button('Преподаю').click();
+  await expect(t.getByRole('heading', { name: 'Вечерняя группа' })).toBeVisible();
+  console.log('Teacher journal, archive, tasks, mobile layout and group memory passed');
+}

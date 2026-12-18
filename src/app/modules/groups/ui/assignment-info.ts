@@ -1,0 +1,55 @@
+import { Component, computed, input } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { Assignment } from '../../../core/domain/cloud';
+import { catalog } from '../../books/domain/book';
+
+@Component({
+  selector: 'kb-assignment-info',
+  imports: [RouterLink],
+  host: { class: 'stack' },
+  template: `
+    @let a = assignment();
+    <div class="bar wrap">
+      <a
+        [routerLink]="['/lesson', a.lesson]"
+        [queryParams]="{ group: a.group === 'local' ? null : a.group }"
+        class="link"
+        >Открыть урок →</a
+      >
+      @if (files()) {
+        <a
+          class="link"
+          [routerLink]="['/lesson', a.lesson]"
+          [queryParams]="{ group: a.group, materials: 1 }"
+        >
+          <i aria-hidden="true" class="pi pi-paperclip"></i> Материалы урока · {{ files() }}
+        </a>
+      }
+    </div>
+    @if (a.words.length) {
+      <p>
+        {{
+          a.direction === 'both'
+            ? 'В обе стороны'
+            : a.direction === 'k'
+              ? 'Калмыцкий → русский'
+              : 'Русский → калмыцкий'
+        }}
+        · {{ words() }}
+      </p>
+    } @else if (!a.tasks.length) {
+      <small>Без содержимого</small>
+    }
+  `,
+})
+export class AssignmentInfo {
+  readonly assignment = input.required<Assignment>();
+  readonly files = input<number>();
+  readonly words = computed(() => {
+    const ids = new Set(this.assignment().words);
+    return catalog
+      .filter((w) => ids.has(w.id))
+      .map((w) => w.word || '№' + w.number)
+      .join(', ');
+  });
+}

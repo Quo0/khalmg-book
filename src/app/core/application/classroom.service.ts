@@ -9,16 +9,10 @@ import {
   InvitationsRepository,
   InviteRequest,
   ManagementAction,
-  Summary,
 } from '../domain/cloud';
+import { workStatus } from '../domain/journal';
 import { StudyService } from './study.service';
 
-export function workStatus(a: Assignment, score: Summary | undefined, now: number) {
-  if (score && score.count === a.words.length && score.tasks.length === a.tasks.length)
-    return 'Выполнено';
-  if (now > new Date(a.deadline + 'T23:59:59.999').getTime()) return 'Просрочено';
-  return score?.count || score?.tasks.length ? 'В процессе' : 'Не начато';
-}
 @Injectable({ providedIn: 'root' })
 export class ClassroomService {
   private study = inject(StudyService);
