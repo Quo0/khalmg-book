@@ -8,17 +8,7 @@
       Обновить вопросы
     </button>
   </div>
-  <div class="tabs">
-    @for (tab of tabs(); track tab; let i = $index) {
-      <button
-        [class.active]="filter() === i"
-        [attr.aria-pressed]="filter() === i"
-        (click)="filter.set(i)"
-      >
-        {{ tab }}
-      </button>
-    }
-  </div>
+  <kb-route-tabs [tabs]="sections" />
   @if (!study.online()) {
     <small>Без сети. Сообщения из очереди отправятся при подключении.</small>
   } @else if (questions.issue()) {
@@ -92,7 +82,7 @@
     @if (study.online() && !questions.issue() && !queue().length) {
       @if (!questions.loaded()) {
         <small role="status">Обновляем вопросы…</small>
-      } @else if (!group() && !inbox() && !filter()) {
+      } @else if (!group() && !inbox() && !sections.active()) {
         <p class="muted">
           Откройте страницу учебника, нажмите на значок заметки и выберите «Вопрос преподавателю».
         </p>

@@ -27,8 +27,7 @@
               [class.late]="item[0] === 'Просрочки' && item[1] > 0"
               (click)="open(item[0], item[2])"
             >
-              <b>{{ item[1] }}</b
-              >{{ item[0] }}
+              <b>{{ item[1] }}</b>{{ item[0] }}
             </button>
           }
         </div>
@@ -38,7 +37,9 @@
             Создайте персональную ссылку и передайте её преподавателю. Когда он создаст группу,
             откройте её и запишитесь учеником.
           </p>
-          <button class="primary" (click)="tab.set('Приглашения')">Пригласить преподавателя</button>
+          <button class="primary" (click)="open('', 'Приглашения')">
+            Пригласить преподавателя
+          </button>
           <a class="outline" routerLink="/group">Мои группы</a>
         </div>
       }

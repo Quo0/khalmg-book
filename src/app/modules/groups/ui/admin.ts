@@ -1,3 +1,4 @@
+import { routeTabs } from '../../../core/ui/route-tabs';
 import { Component, computed, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -70,7 +71,8 @@ export class AdminPage {
   study = inject(StudyService);
   service = inject(ClassroomService);
   tabs = ['Обзор', 'Пользователи', 'Группы', 'Приглашения', 'Журнал'];
-  tab = signal('Обзор');
+  readonly sections = routeTabs(() => this.tabs);
+  readonly tab = computed(() => this.tabs[this.sections.active()]);
   search = signal('');
   role = signal('');
   status = signal('');
@@ -126,7 +128,7 @@ export class AdminPage {
     this.search.set('');
     this.status.set('');
     this.role.set(label === 'Преподаватели' ? 'Преподаватель' : '');
-    this.tab.set(tab);
+    void this.sections.select(this.tabs.indexOf(tab));
   }
   label(u: Profile) {
     return u.admin ? 'Администратор' : u.teacher ? 'Преподаватель' : 'Ученик';

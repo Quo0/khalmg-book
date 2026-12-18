@@ -1,10 +1,11 @@
 import { Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { StudyService } from '../../../core/application/study.service';
+import { TodayWork } from './today-work';
 import { catalog, sectionAt } from '../../books/domain/book';
 
 @Component({
-  imports: [RouterLink],
+  imports: [RouterLink, TodayWork],
   template: `
     <div class="heading today">
       <div>
@@ -13,9 +14,7 @@ import { catalog, sectionAt } from '../../books/domain/book';
       </div>
       <a class="outline" routerLink="/group"><i class="pi pi-users"></i> Моя группа</a>
     </div>
-    @if (study.user()?.admin) {
-      <a class="action" routerLink="/admin"><i class="pi pi-cog"></i> Управление</a>
-    }
+    <kb-today-work />
     <div class="dash">
       <article class="hero">
         <div class="hero-copy">
@@ -48,16 +47,8 @@ import { catalog, sectionAt } from '../../books/domain/book';
         <a class="action" routerLink="/train">К тренировке <i class="pi pi-arrow-right"></i></a>
       </section>
     </div>
-    @if (study.myWork().length) {
-      <section class="box stack">
-        <h2>{{ study.user()?.local ? 'Личный план' : 'План группы' }}</h2>
-        @for (a of study.myWork(); track a.group + ':' + a.id) {
-          <a class="bar" routerLink="/group" [queryParams]="{ group: a.group, learn: true }"
-            ><span>{{ a.title }}</span
-            ><b>{{ study.progress(a).count }} из {{ a.words.length }} слов →</b></a
-          >
-        }
-      </section>
+    @if (study.user()?.admin) {
+      <a class="outline" routerLink="/admin"><i class="pi pi-cog"></i> Управление</a>
     }
     <div class="dash lower">
       <section class="box list">

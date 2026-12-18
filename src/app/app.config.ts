@@ -5,7 +5,12 @@ import {
   Provider,
   provideZonelessChangeDetection,
 } from '@angular/core';
-import { provideRouter, withInMemoryScrolling, withRouterConfig } from '@angular/router';
+import {
+  provideRouter,
+  withInMemoryScrolling,
+  withRouterConfig,
+  withViewTransitions,
+} from '@angular/router';
 import { provideServiceWorker } from '@angular/service-worker';
 import { routes } from './app.routes';
 import {
@@ -50,6 +55,16 @@ export async function appConfig(): Promise<ApplicationConfig> {
         routes,
         withInMemoryScrolling({ scrollPositionRestoration: 'enabled' }),
         withRouterConfig({ onSameUrlNavigation: 'reload' }),
+        withViewTransitions({
+          skipInitialTransition: true,
+          onViewTransitionCreated: ({ transition, from, to }) => {
+            if (
+              matchMedia('(prefers-reduced-motion: reduce)').matches ||
+              from.firstChild?.routeConfig === to.firstChild?.routeConfig
+            )
+              transition.skipTransition();
+          },
+        }),
       ),
       provideServiceWorker('ngsw-worker.js', {
         enabled: !isDevMode(),

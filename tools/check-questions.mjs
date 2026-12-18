@@ -38,7 +38,13 @@ export async function checkQuestions(teacher, phone, desktop, url) {
   await button(teacher, 'Обновить вопросы').click();
   await expect(bell(teacher)).toHaveText('1', { timeout: 10000 });
   await expect(bell(teacher).locator('span')).toHaveCSS('position', 'absolute');
-  await button(teacher, 'Ждут ответа').click();
+  await teacher.getByRole('link', { name: 'Сегодня' }).click();
+  await expect(teacher.locator('kb-today-work h2')).toHaveText('Ждут ответа · 1');
+  await teacher.getByRole('link', { name: 'К вопросам' }).click();
+  await expect(button(teacher, 'Ждут ответа')).toHaveAttribute('aria-pressed', 'true');
+  await expect(teacher.getByLabel('Группа', { exact: true }).locator('option:checked')).toHaveText(
+    'Группа A',
+  );
   const topic = teacher.locator('a.topic').filter({ hasText: question });
   await expect(topic).toContainText('Мария');
   await expect(topic).toContainText('Стр. 25');

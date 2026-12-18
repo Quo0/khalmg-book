@@ -1,4 +1,5 @@
-import { Component, computed, inject, input, signal } from '@angular/core';
+import { RouteTabs, routeTabs } from '../../../core/ui/route-tabs';
+import { Component, computed, inject, input } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { StudyService } from '../../../core/application/study.service';
@@ -8,7 +9,7 @@ import { sectionAt } from '../../books/domain/book';
 
 @Component({
   selector: 'kb-question-list',
-  imports: [RouterLink, DatePipe],
+  imports: [RouteTabs, RouterLink, DatePipe],
   templateUrl: './question-list.html',
   styleUrl: './questions.scss',
 })
@@ -17,7 +18,6 @@ export class QuestionList {
   readonly questions = inject(QuestionsService);
   readonly group = input('');
   readonly inbox = input(false);
-  readonly filter = signal(0);
   readonly section = sectionAt;
   readonly rows = computed(() =>
     this.questions.threads().filter((q) => {
@@ -36,6 +36,7 @@ export class QuestionList {
         ? ['Все', 'Непрочитанные']
         : ['Мои вопросы', 'В группе', 'Архив'],
   );
+  readonly sections = routeTabs(this.tabs, 'questions');
   readonly filtered = computed(() =>
     this.rows()
       .filter((q) => this.matches(q))
@@ -48,7 +49,7 @@ export class QuestionList {
     void this.questions.refresh();
   }
   private matches(q: QuestionThread) {
-    const f = this.filter();
+    const f = this.sections.active();
     if (this.group())
       return !f || (f === 1 ? !!q.target && q.last === 'student' : q.last === 'teacher');
     if (this.inbox()) return !f || q.unread;

@@ -1,0 +1,88 @@
+@if (classroom.canTeach()) {
+  @let groups = teaching().groups;
+  @let waiting = teaching().waiting;
+  <section class="box priority">
+    <i class="tile pi pi-comments" aria-hidden="true"></i>
+    <div>
+      <p class="eyebrow">Преподаю · Групп {{ groups.length }}</p>
+      @if (waiting.length) {
+        <h2>Ждут ответа · {{ waiting.length }}</h2>
+        <small>{{ waiting[0].title }} · стр. {{ waiting[0].page }}</small>
+      } @else {
+        <h2>{{ groups.length ? 'Мои группы' : 'Первая группа' }}</h2>
+        <small>{{
+          groups.length
+            ? 'Задания, вопросы и результаты учеников'
+            : 'Создайте группу, чтобы пригласить учеников.'
+        }}</small>
+      }
+    </div>
+    @if (waiting.length) {
+      <a
+        class="action"
+        routerLink="/group"
+        [queryParams]="{ group: waiting[0].group, mode: 'teach', questions: 1 }"
+      >
+        К вопросам <i aria-hidden="true" class="pi pi-arrow-right"></i>
+      </a>
+    } @else {
+      <a class="action" routerLink="/group" [queryParams]="{ mode: 'teach' }"
+        >{{ groups.length ? 'Открыть группы' : 'Создать группу' }}
+        <i aria-hidden="true" class="pi pi-arrow-right"></i
+      ></a>
+    }
+  </section>
+}
+@if (pending()[0]; as row) {
+  @let a = row.a;
+  <section class="box priority">
+    <i class="tile pi pi-calendar" aria-hidden="true"></i>
+    <div>
+      <p class="eyebrow">
+        {{ study.user()?.local ? 'Личный план' : 'План группы' }} ·
+        {{ row.status === 'Просрочено' ? 'Срок прошёл' : 'До' }}
+        {{ a.deadline | date: 'dd.MM.yyyy' }}
+      </p>
+      <h2>{{ a.title }}</h2>
+      <small>
+        @if (a.words.length) {
+          Слова {{ row.score.count }} из {{ a.words.length }}
+        }
+        @if (a.tasks.length) {
+          {{ a.words.length ? ' · ' : '' }}Пункты {{ row.score.tasks.length }} из
+          {{ a.tasks.length }}
+        }
+      </small>
+    </div>
+    @if (row.score.count < a.words.length) {
+      <a class="action" routerLink="/train" [queryParams]="{ group: a.group, assignment: a.id }"
+        >Учить слова <i aria-hidden="true" class="pi pi-arrow-right"></i
+      ></a>
+    } @else {
+      <a
+        class="action"
+        routerLink="/group"
+        [queryParams]="{ group: a.group, mode: 'learn', assignment: a.id }"
+        >К заданию <i aria-hidden="true" class="pi pi-arrow-right"></i
+      ></a>
+    }
+  </section>
+  @if (pending().length > 1) {
+    <details class="box">
+      <summary>Остальные задания · {{ pending().length - 1 }}</summary>
+      @for (other of pending().slice(1); track other.a.group + ':' + other.a.id) {
+        <a
+          class="row"
+          routerLink="/group"
+          [queryParams]="{ group: other.a.group, mode: 'learn', assignment: other.a.id }"
+        >
+          <b>{{ other.a.title }}</b><small>{{ other.a.deadline | date: 'dd.MM.yyyy' }} →</small>
+        </a>
+      }
+    </details>
+  }
+} @else if (study.myWork().length) {
+  <a class="bar box" routerLink="/group" [queryParams]="{ mode: 'learn' }"
+    ><b>Все задания выполнены</b><span class="link">К плану →</span></a
+  >
+}

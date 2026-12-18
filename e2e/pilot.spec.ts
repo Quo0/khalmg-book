@@ -101,6 +101,11 @@ test('local assignment credits earlier answers and both directions independently
   await page.getByPlaceholder(/Каждый пункт/).fill('Стр. 27');
   await page.getByText('Сохранить задание').click();
   await expect(page.getByText('Вспомнили 1 из 1')).toBeVisible();
+  await page.getByRole('link', { name: 'Сегодня' }).click();
+  const priority = page.locator('kb-today-work');
+  await expect(priority.getByRole('heading')).toHaveText('Домашнее задание');
+  await expect(priority.getByRole('link', { name: 'К заданию' })).toBeInViewport();
+  await priority.getByRole('link', { name: 'К заданию' }).click();
   await page.getByLabel('Стр. 27').check();
   await page.reload();
   await expect(page.getByLabel('Стр. 27')).toBeChecked();

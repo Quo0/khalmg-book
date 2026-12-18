@@ -1,0 +1,40 @@
+<details class="box" [open]="local">
+  <summary>{{ local ? 'Составить личный план' : 'Новое задание' }}</summary>
+  <div class="stack">
+    <input placeholder="Название задания" [(ngModel)]="taskTitle" />
+    <label>Срок<input type="date" [(ngModel)]="deadline" /></label>
+    <select [(ngModel)]="lesson" (ngModelChange)="choices.clear()" aria-label="Урок">
+      @for (l of lessons; track l.id) {
+        <option [ngValue]="l.lesson">Урок {{ l.lesson }} · {{ l.title }}</option>
+      }
+    </select>
+    <a class="link" [routerLink]="['/read', lessons[lesson - 1].vocab]">Список слов в учебнике ↗</a>
+    <div class="bar">
+      <span>Слов выбрано · {{ choices.size }}</span
+      ><button class="link" (click)="all()">Все / снять</button>
+    </div>
+    <div class="letters wrap">
+      @for (w of words(); track w.id) {
+        <button [class.active]="choices.has(w.id)" (click)="pick(w.id)">
+          {{ w.word || '№ ' + w.number }}
+        </button>
+      }
+    </div>
+    <select [(ngModel)]="direction" aria-label="Направление">
+      <option value="k">Калмыцкий → русский</option>
+      <option value="r">Русский → калмыцкий</option>
+      <option value="both">В обе стороны</option>
+    </select>
+    <textarea
+      placeholder="Каждый пункт с новой строки, например стр. 27 · упражнение I"
+      [(ngModel)]="tasks"
+    ></textarea>
+    <button
+      [disabled]="!taskTitle.trim() || (!choices.size && !tasks.trim()) || !deadline"
+      class="primary"
+      (click)="publish()"
+    >
+      Сохранить задание
+    </button>
+  </div>
+</details>

@@ -1,3 +1,4 @@
+import { RouteTabs, routeTabs } from '../../../core/ui/route-tabs';
 import { Component, computed, inject } from '@angular/core';
 import { RouterLink, ActivatedRoute } from '@angular/router';
 import { FormsModule } from '@angular/forms';
@@ -15,7 +16,7 @@ import {
 } from '../domain/book';
 
 @Component({
-  imports: [RouterLink, FormsModule],
+  imports: [RouteTabs, RouterLink, FormsModule],
   template: `
     <div class="heading">
       <div>
@@ -24,12 +25,8 @@ import {
       </div>
       <a class="outline" routerLink="/downloads"><i class="pi pi-download"></i> Загрузки</a>
     </div>
-    <div class="tabs">
-      @for (label of ['Уроки', 'Фонетика', 'Грамматика', 'Разделы']; track label; let i = $index) {
-        <button [class.active]="mode === i" (click)="mode = i">{{ label }}</button>
-      }
-    </div>
-    @if (mode === 1) {
+    <kb-route-tabs [tabs]="sections" />
+    @if (mode() === 1) {
       <div class="box stack">
         <div class="bar">
           <h2>Алфавит</h2>
@@ -57,7 +54,7 @@ import {
         >
       }
     } @else {
-      @if (mode === 2) {
+      @if (mode() === 2) {
         <a class="row box" routerLink="/read/304"
           ><b>Грамматический справочник</b><span>304–321 →</span></a
         >
@@ -70,24 +67,24 @@ import {
           }
         </details>
       }
-      @if (mode === 0 && study.classroom().groups.length) {
+      @if (mode() === 0 && study.classroom().groups.length) {
         <a class="row box" routerLink="/materials">
           <span class="tile mint"><i aria-hidden="true" class="pi pi-paperclip"></i></span>
           <b class="grow">Все материалы</b><span>{{ study.classroom().materials.length }} →</span>
         </a>
       }
-      @if (mode === 0) {
+      @if (mode() === 0) {
         <a class="row box" [routerLink]="['/read', study.page()]"
           ><span class="tile"><i class="pi pi-bookmark"></i></span
           ><b class="grow">Продолжить чтение</b><span>Стр. {{ study.page() }} →</span></a
         >
       }
       <div class="box list">
-        @for (s of mode === 3 ? other : lessons; track s.id) {
+        @for (s of mode() === 3 ? other : lessons; track s.id) {
           <a
             class="row"
             [routerLink]="
-              mode === 2
+              mode() === 2
                 ? ['/read', s.grammar]
                 : s.lesson
                   ? ['/lesson', s.lesson]
@@ -96,10 +93,10 @@ import {
           >
             <span class="tile">{{ s.lesson || '§' }}</span>
             <div class="grow">
-              <b>{{ mode === 2 ? s.topic : s.title }}</b><small
+              <b>{{ mode() === 2 ? s.topic : s.title }}</b><small
                 >{{ s.lesson ? 'Урок ' + s.lesson + ' · ' : '' }}Стр.
-                {{ mode === 2 ? s.grammar : s.start - 1
-                }}{{ mode === 2 ? '' : '–' + (s.end - 1) }}</small
+                {{ mode() === 2 ? s.grammar : s.start - 1
+                }}{{ mode() === 2 ? '' : '–' + (s.end - 1) }}</small
               >
             </div>
             <i class="pi pi-chevron-right"></i
@@ -111,7 +108,8 @@ import {
 })
 export class Library {
   study = inject(StudyService);
-  mode = Number(inject(ActivatedRoute).snapshot.queryParams['tab'] || 0);
+  readonly sections = routeTabs(() => ['Уроки', 'Фонетика', 'Грамматика', 'Разделы']);
+  readonly mode = this.sections.active;
   lessons = lessons;
   other = sections.filter((s) => !s.lesson);
   alphabet = alphabet;

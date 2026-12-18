@@ -1,5 +1,6 @@
-import { Component, inject, computed, OnInit } from '@angular/core';
-import { RouterLink, ActivatedRoute } from '@angular/router';
+import { RouteTabs, routeTabs } from '../../../core/ui/route-tabs';
+import { Component, inject, computed, effect, OnInit } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { NoteEditor } from '../../questions/ui/note-editor';
 import { QuestionList } from '../../questions/ui/question-list';
 import { VoiceRecorder } from '../application/voice-recorder';
@@ -7,18 +8,14 @@ import { Player } from '../application/player';
 import { StudyService } from '../../../core/application/study.service';
 @Component({
   providers: [VoiceRecorder],
-  imports: [RouterLink, NoteEditor, QuestionList],
+  imports: [RouteTabs, RouterLink, NoteEditor, QuestionList],
   template: `
     <div class="heading">
       <h1>Моё</h1>
       <a class="outline" routerLink="/group">Моя группа →</a>
     </div>
-    <div class="tabs">
-      @for (label of tabs; track label; let i = $index) {
-        <button [class.active]="mode === i" (click)="changeTab(i)">{{ label }}</button>
-      }
-    </div>
-    @if (mode === 0) {
+    <kb-route-tabs [tabs]="sections" />
+    @if (mode() === 0) {
       @if (items().length) {
         <a class="link" routerLink="/train" [queryParams]="{ lesson: 'fav' }"
           >Тренировать избранные слова →</a
@@ -44,7 +41,7 @@ import { StudyService } from '../../../core/application/study.service';
           Отменить удаление
         </button>
       }
-    } @else if (mode === 1) {
+    } @else if (mode() === 1) {
       <kb-note-editor #editor [(page)]="page" />
       @for (n of study.notes(); track n.key) {
         <div class="box stack">
@@ -64,9 +61,9 @@ import { StudyService } from '../../../core/application/study.service';
           </div>
         </div>
       }
-    } @else if (mode === 4 && !study.user()?.local) {
+    } @else if (mode() === 4 && !study.user()?.local) {
       <kb-question-list />
-    } @else if (mode === 2) {
+    } @else if (mode() === 2) {
       <section class="box stack">
         <h2>Записи на устройстве</h2>
         <div class="bar wrap">
@@ -118,7 +115,8 @@ export class Mine implements OnInit {
   ];
   p = inject(Player);
   recorder = inject(VoiceRecorder);
-  mode = Number(inject(ActivatedRoute).snapshot.queryParams['tab'] ?? 0);
+  readonly sections = routeTabs(() => this.tabs);
+  readonly mode = this.sections.active;
   page = this.study.page();
   removed = '';
   items = computed(() =>
@@ -158,12 +156,13 @@ export class Mine implements OnInit {
   play(n: string) {
     void this.study.run(() => this.p.open(n));
   }
-  changeTab(tab: number) {
-    if (this.mode === 2 && tab !== 2) {
-      if (this.recorder.phase() === 'requesting') this.recorder.cancel();
-      else this.recorder.stop();
-    }
-    this.mode = tab;
+  constructor() {
+    effect(() => {
+      if (this.mode() !== 2) {
+        if (this.recorder.phase() === 'requesting') this.recorder.cancel();
+        else this.recorder.stop();
+      }
+    });
   }
   record() {
     if (this.recorder.phase() === 'requesting') return this.recorder.cancel();

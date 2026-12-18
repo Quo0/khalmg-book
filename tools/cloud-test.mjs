@@ -199,7 +199,11 @@ try {
   await t.getByText('Сохранить задание').click();
   await t.getByRole('heading', { name: 'К пятнице' }).waitFor();
   await s.getByText('Обновить', { exact: true }).click();
-  await s.getByText('Учить выбранные слова →').click();
+  await expect(s.getByText('Учить выбранные слова →')).toBeVisible();
+  await s.getByRole('link', { name: 'Сегодня' }).click();
+  await expect(s.locator('kb-today-work h2')).toHaveText('К пятнице');
+  await expect(s.locator('kb-today-work')).not.toContainText('Преподаю');
+  await s.getByRole('link', { name: 'Учить слова', exact: true }).click();
   await s.getByText(/Начать ·/).click();
   await s.getByText('Показать ответ').click();
   await s.getByText('Хорошо').click();
@@ -405,7 +409,8 @@ try {
     .get();
   checks.reportIsScoped = reported.get('count') === 0 && reported.get('tasks').length === 0;
   await pc.getByText('Учить выбранные слова →').click();
-  checks.trainingIsScoped = (await pc.locator('h2').first().textContent()).trim() === 'Четверг';
+  await expect(pc.locator('.summary h2')).toHaveText('Четверг');
+  checks.trainingIsScoped = (await pc.locator('.assignment h3').textContent()).trim() === 'Четверг';
   await pc.getByRole('button', { name: 'Выбор ответа' }).click();
   await pc.getByText(/Начать ·/).click();
   await pc.context().setOffline(true);
