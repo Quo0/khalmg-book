@@ -53,6 +53,12 @@ import {
   emptyClass,
 } from '../core/domain/cloud';
 import { Change } from '../modules/training/domain/study';
+import {
+  Discussion,
+  OutgoingQuestion,
+  QuestionsRepository,
+  QuestionThread,
+} from '../core/domain/questions';
 
 export function firebaseProviders(config: {
   firebase: FirebaseOptions;
@@ -234,6 +240,31 @@ export function firebaseProviders(config: {
       return call<void>('addMember', d);
     }
   }
+  class FirebaseQuestions implements QuestionsRepository {
+    list() {
+      return call<QuestionThread[]>('questions', { action: 'list' });
+    }
+    open(id: string) {
+      return call<Discussion>('questions', { action: 'open', id });
+    }
+    send({ id, owner, thread, target, page, text }: OutgoingQuestion) {
+      return call<string>('questions', {
+        action: 'send',
+        id,
+        owner,
+        target,
+        page,
+        text,
+        ...(thread && { thread }),
+      });
+    }
+    read(id: string, seq: number) {
+      return call<void>('questions', { action: 'read', id, seq });
+    }
+    hide(id: string) {
+      return call<void>('questions', { action: 'hide', id });
+    }
+  }
   class FirebaseProgress implements ProgressRepository {
     report(group: string, data: Summary) {
       return call<void>('report', { group, ...data });
@@ -330,6 +361,7 @@ export function firebaseProviders(config: {
     { provide: InvitationsRepository, useClass: FirebaseInvitations },
     { provide: AdministrationRepository, useClass: FirebaseAdmin },
     { provide: ProgressRepository, useClass: FirebaseProgress },
+    { provide: QuestionsRepository, useClass: FirebaseQuestions },
     { provide: AuthRepository, useClass: FirebaseAuthRepository },
     { provide: FileStorage, useClass: FirebaseFiles },
     { provide: RemoteReviewsRepository, useClass: FirebaseReviews },

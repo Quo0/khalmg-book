@@ -1,0 +1,115 @@
+<section class="box stack">
+  <div class="bar wrap">
+    <div class="tabs">
+      <button [class.active]="!asking()" [attr.aria-pressed]="!asking()" (click)="mode(false)">
+        Заметка
+      </button>
+      <button [class.active]="asking()" [attr.aria-pressed]="asking()" (click)="mode(true)">
+        Вопрос преподавателю
+      </button>
+    </div>
+    @if (!fixed()) {
+      <label
+        >Стр.
+        <input
+          aria-label="Страница заметки"
+          type="number"
+          min="0"
+          max="328"
+          class="short"
+          [(ngModel)]="page"
+      /></label>
+    } @else if (asking()) {
+      <small>
+        @if (section()?.lesson) {
+          Урок {{ section()?.lesson }} ·
+        }
+        Стр. {{ page() }}</small
+      >
+    }
+  </div>
+  @if (asking()) {
+    @if (questions.groups().length) {
+      <div class="recipient">
+        @if (questions.groups().length > 1 || !group()) {
+          <select
+            aria-label="Группа для вопроса"
+            [ngModel]="group()?.id || ''"
+            (ngModelChange)="selected.set($event); shared.set(false)"
+          >
+            <option value="" disabled>Выберите группу</option>
+            @for (g of questions.groups(); track g.id) {
+              <option [value]="g.id">{{ g.title }}</option>
+            }
+          </select>
+        } @else {
+          <strong>{{ group()?.title }}</strong>
+        }
+        @if (group(); as g) {
+          <span>Преподаватель · {{ g.teacherName || '—' }}</span>
+        }
+      </div>
+    } @else {
+      <small>Чтобы отправлять вопросы, вступите в группу. Пока можно сохранить вопрос себе.</small>
+    }
+  }
+  <textarea
+    #area
+    [disabled]="saving()"
+    [placeholder]="
+      asking() ? 'Что хотите спросить?' : fixed() ? 'Заметка на полях…' : 'Что важно запомнить?'
+    "
+    [(ngModel)]="text"
+  ></textarea>
+  @if (asking() && group()) {
+    <div class="choices" role="radiogroup" aria-label="Кто увидит вопрос">
+      <label
+        ><input
+          type="radio"
+          name="visibility"
+          [checked]="!shared()"
+          (change)="shared.set(false)"
+        />Только преподаватель</label
+      >
+      <label
+        ><input
+          type="radio"
+          name="visibility"
+          [checked]="shared()"
+          (change)="shared.set(true)"
+        />Поделиться с группой без моего имени</label
+      >
+    </div>
+    @if (shared()) {
+      <small class="notice"
+        >Все участники группы, в том числе будущие, увидят весь диалог. Ваше имя увидит
+        преподаватель. Уберите из текста личные данные. Снять публикацию может только
+        преподаватель.</small
+      >
+    }
+    @if (text().length > 4000) {
+      <small role="alert">Для отправки сократите текст до 4000 символов.</small>
+    }
+  }
+  <div class="bar wrap controls">
+    @if (editing) {
+      <button class="link" (click)="reset()" [disabled]="saving()">Отмена</button>
+    }
+    <button
+      [class]="asking() && questions.groups().length ? 'outline' : 'primary'"
+      [disabled]="!valid() || saving()"
+      (click)="submit(false)"
+    >
+      {{ asking() ? 'Сохранить себе' : 'Сохранить' }}
+    </button>
+    @if (asking() && questions.groups().length) {
+      <button
+        class="primary"
+        [disabled]="!valid() || !group() || text().length > 4000 || saving()"
+        (click)="submit(true)"
+      >
+        {{ shared() ? 'Опубликовать' : 'Отправить' }}
+      </button>
+    }
+  </div>
+</section>

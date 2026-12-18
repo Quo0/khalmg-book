@@ -1,19 +1,20 @@
 import { Component, inject, computed, OnInit } from '@angular/core';
 import { RouterLink, ActivatedRoute } from '@angular/router';
-import { FormsModule } from '@angular/forms';
+import { NoteEditor } from '../../questions/ui/note-editor';
+import { QuestionList } from '../../questions/ui/question-list';
 import { VoiceRecorder } from '../application/voice-recorder';
 import { Player } from '../application/player';
 import { StudyService } from '../../../core/application/study.service';
 @Component({
   providers: [VoiceRecorder],
-  imports: [RouterLink, FormsModule],
+  imports: [RouterLink, NoteEditor, QuestionList],
   template: `
     <div class="heading">
       <h1>Моё</h1>
       <a class="outline" routerLink="/group">Моя группа →</a>
     </div>
     <div class="tabs">
-      @for (label of ['Избранное', 'Заметки', 'Аудио', 'Прогресс']; track label; let i = $index) {
+      @for (label of tabs; track label; let i = $index) {
         <button [class.active]="mode === i" (click)="changeTab(i)">{{ label }}</button>
       }
     </div>
@@ -44,43 +45,27 @@ import { StudyService } from '../../../core/application/study.service';
         </button>
       }
     } @else if (mode === 1) {
-      <section class="box stack">
-        <textarea [(ngModel)]="text" placeholder="Что важно запомнить?"></textarea>
-        <div class="bar wrap">
-          <label
-            >Стр. <input type="number" min="0" max="328" class="short" [(ngModel)]="page"
-          /></label>
-          <label><input type="checkbox" [(ngModel)]="question" /> Вопрос преподавателю</label
-          ><button
-            class="primary"
-            [disabled]="!text.trim() || page == null || page < 0 || page > 328"
-            (click)="save()"
-          >
-            Сохранить
-          </button>
-        </div>
-      </section>
+      <kb-note-editor #editor [(page)]="page" />
       @for (n of study.notes(); track n.key) {
         <div class="box stack">
           <div class="bar">
             <a class="link" [routerLink]="['/read', n.page]"
               >{{ n.word || '' }} Стр. {{ n.page }} ↗</a
             >
-            <small>{{ n.question ? 'Вопрос преподавателю' : 'Личная запись' }}</small>
+            <small>{{ n.question ? 'Вопрос · сохранён для себя' : 'Личная запись' }}</small>
           </div>
           <p class="note">{{ n.text }}</p>
-          <div class="bar">
-            <button
-              class="link"
-              (click)="
-                editing = n.key; text = n.text; page = n.page; question = n.question; word = n.word
-              "
-            >
-              Изменить</button
-            ><button (click)="remove(n.key)">Удалить</button>
+          <div class="bar wrap">
+            <button class="link" (click)="editor.edit(n)">Изменить</button>
+            @if (!study.user()?.local) {
+              <button class="link" (click)="editor.edit(n, true)">Задать вопрос по записи</button>
+            }
+            <button (click)="remove(n.key)">Удалить</button>
           </div>
         </div>
       }
+    } @else if (mode === 4 && !study.user()?.local) {
+      <kb-question-list />
     } @else if (mode === 2) {
       <section class="box stack">
         <h2>Записи на устройстве</h2>
@@ -124,15 +109,18 @@ import { StudyService } from '../../../core/application/study.service';
 })
 export class Mine implements OnInit {
   study = inject(StudyService);
+  readonly tabs = [
+    'Избранное',
+    'Заметки',
+    'Аудио',
+    'Прогресс',
+    ...(this.study.user()?.local ? [] : ['Вопросы']),
+  ];
   p = inject(Player);
   recorder = inject(VoiceRecorder);
   mode = Number(inject(ActivatedRoute).snapshot.queryParams['tab'] ?? 0);
-  text = '';
-  question = false;
   page = this.study.page();
   removed = '';
-  editing?: string;
-  word?: string;
   items = computed(() =>
     this.study.favorites().map((key) => {
       const w = this.study.words().find((w) => w.id === key);
@@ -156,15 +144,6 @@ export class Mine implements OnInit {
   );
   ngOnInit() {
     void this.p.refresh();
-  }
-  async save() {
-    await this.study.addNote(
-      { page: this.page, text: this.text, question: this.question, word: this.word },
-      this.editing,
-    );
-    this.editing = this.word = undefined;
-    this.text = '';
-    this.question = false;
   }
   remove(key: string) {
     if (confirm('Удалить заметку?')) void this.study.put(key, '');

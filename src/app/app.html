@@ -21,6 +21,19 @@
         @if (study.syncIssue()) {
           <button class="link" (click)="settings = true">Нет связи</button>
         }
+        @if (!study.user()?.local) {
+          <a
+            class="icon bell"
+            routerLink="/questions"
+            [attr.aria-label]="'Вопросы · непрочитанных диалогов ' + questions.unread().length"
+            title="Вопросы и ответы"
+          >
+            <i class="pi pi-bell" aria-hidden="true"></i>
+            @if (questions.unread().length; as count) {
+              <span>{{ count > 99 ? '99+' : count }}</span>
+            }
+          </a>
+        }
         <a class="icon" aria-label="Загрузки" routerLink="/downloads"
           ><i class="pi pi-download"></i
         ></a>

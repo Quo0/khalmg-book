@@ -9,6 +9,9 @@ service cloud.firestore {
  function member(g){return active() && (profile().admin || me() in classroom(g).access);}
  function teacher(g){return active() && (profile().admin || (profile().teacher && me()==classroom(g).teacher));}
  match /profiles/{uid}{allow get: if request.auth!=null && uid==request.auth.uid;}
+ // Only the questions callable returns role-specific views, including anonymous group posts.
+ match /questions/{path=**}{allow read,write: if false;}
+ match /questionDeliveries/{id}{allow read,write: if false;}
  match /users/{owner}/events/{event}{
  allow read: if active() && owner==me();
  function validEvent(e){

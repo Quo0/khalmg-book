@@ -124,6 +124,8 @@ try {
   await denied(prepare(invalidated, s.email));
   await denied(join(s, invalidated));
   await denied(join(unverified, await invite(owner, unverified)));
+  s.name = 'Имя автора';
+  await s.ref.update({ name: s.name });
   const token = await invite(a, s, group);
   assert.equal((await describe(token)).existing, true);
   await assert.rejects(
@@ -167,6 +169,75 @@ try {
   await denied(invoke(s, 'report', { ...report, tasks: [1] }));
   await denied(invoke(b, 'report', report));
   await denied(adminAction(b, { action: 'remove', group, id: s.id }));
+  const ask = (p, data) => invoke(p, 'questions', data);
+  const list = (p) => ask(p, { action: 'list' });
+  const open = (p, id) => ask(p, { action: 'open', id });
+  const target = {
+    group,
+    teacher: a.id,
+    teacherEpoch: 0,
+    joinedAt: members.find((m) => m.id === s.id).joinedAt,
+    visibility: 'private',
+  };
+  const message = {
+    action: 'send',
+    owner: s.id,
+    id: randomUUID(),
+    page: 25,
+    text: 'Почему ө?',
+    target,
+  };
+  const privateId = await ask(s, message);
+  assert.equal(await ask(s, message), privateId);
+  assert.equal((await open(a, privateId)).messages.length, 1);
+  assert.equal((await list(a))[0].unread, true);
+  for (const p of [owner, b, outsider]) await denied(open(p, privateId));
+  assert.deepEqual(await list(owner), []);
+  await denied(ask(owner, { ...message, id: randomUUID() }));
+  await denied(ask(s, { ...message, text: 'Подмена' }));
+  await denied(ask(s, { ...message, id: randomUUID(), target: { ...target, teacher: b.id } }));
+  await ask(a, { action: 'read', id: privateId, seq: 1 });
+  assert.equal((await list(a))[0].unread, false);
+  const reply = { ...message, owner: a.id, id: randomUUID(), thread: privateId, text: 'Ответ' };
+  await Promise.all([ask(a, reply), ask(a, reply)]);
+  assert.equal((await open(s, privateId)).messages.length, 2);
+  await ask(s, { action: 'read', id: privateId, seq: 1 });
+  assert.equal((await list(s))[0].unread, true);
+  await ask(s, { action: 'read', id: privateId, seq: 2 });
+  assert.equal((await list(s))[0].unread, false);
+  await ask(s, { ...message, id: randomUUID(), thread: privateId, text: 'Уточнение' });
+  assert.equal((await list(a))[0].unread, true);
+  const shared = { ...message, id: randomUUID(), target: { ...target, visibility: 'group' } };
+  const publicId = await ask(s, shared);
+  const anonymous = await open(owner, publicId);
+  assert.equal(anonymous.thread.role, 'reader');
+  assert.equal(anonymous.thread.target, undefined);
+  for (const secret of [s.id, s.name, s.email])
+    assert.ok(!JSON.stringify(anonymous).includes(secret));
+  assert.equal(anonymous.thread.studentName, undefined);
+  assert.equal((await open(a, publicId)).thread.studentName, s.name);
+  await denied(
+    ask(owner, {
+      ...shared,
+      owner: owner.id,
+      id: randomUUID(),
+      thread: publicId,
+      target: { ...shared.target, joinedAt: members.find((m) => m.id === owner.id).joinedAt },
+    }),
+  );
+  await denied(ask(s, { action: 'hide', id: publicId }));
+  await ask(a, { action: 'hide', id: publicId });
+  await denied(open(owner, publicId));
+  await denied(ask(s, { ...shared, id: randomUUID(), thread: publicId }));
+  const remains = await ask(s, { ...shared, id: randomUUID() });
+  await adminAction(a, { action: 'remove', group, id: s.id });
+  assert.equal((await open(s, privateId)).thread.role, 'archive');
+  await denied(open(a, privateId));
+  await denied(open(s, remains));
+  assert.equal((await open(a, remains)).thread.target, undefined);
+  await join(s, await invite(a, s, group));
+  await denied(ask(s, { ...message, id: randomUUID() }));
+  await denied(open(a, privateId));
   await adminAction(a, { action: 'remove', group, id: s.id });
   await denied(invoke(s, 'report', report));
   assert.equal((await s.ref.get()).get('enrolled'), false);
@@ -179,6 +250,7 @@ try {
   const unbound = await invite(b, a, thirdGroup);
   await ref(unbound).update({ uid: '', awaitingAccount: true });
   await adminAction(owner, block);
+  await denied(list(a));
   assert.equal((await ref(unbound).get()).get('status'), 'revoked');
   assert.equal((await auth.getUser(a.ref.id)).disabled, true);
   await denied(invoke(a, 'registerProfile', {}));
@@ -190,6 +262,51 @@ try {
   await delay(1100);
   a.token = await login(a.email);
   assert.equal((await invoke(a, 'registerProfile', {})).id, a.id);
+  const fromAdmin = {
+    ...message,
+    owner: owner.id,
+    id: randomUUID(),
+    target: { ...target, joinedAt: members.find((m) => m.id === owner.id).joinedAt },
+  };
+  const archive = await ask(owner, fromAdmin);
+  const continued = await ask(owner, {
+    ...fromAdmin,
+    id: randomUUID(),
+    target: { ...fromAdmin.target, visibility: 'group' },
+  });
+  await ask(a, {
+    ...fromAdmin,
+    owner: a.id,
+    id: randomUUID(),
+    thread: continued,
+    text: 'Первый ответ',
+    target: { ...fromAdmin.target, visibility: 'group' },
+  });
+  await denied(open(b, archive));
+  await adminAction(owner, { action: 'transfer', group, id: b.id });
+  await denied(open(a, archive));
+  await denied(open(b, archive));
+  assert.equal((await open(owner, archive)).thread.role, 'archive');
+  const moved = (await open(b, continued)).thread;
+  assert.equal(moved.target.teacher, b.id);
+  await ask(b, {
+    ...fromAdmin,
+    id: randomUUID(),
+    thread: continued,
+    owner: b.id,
+    target: moved.target,
+    text: 'Продолжим',
+  });
+  const history = (await open(owner, continued)).messages;
+  assert.deepEqual(
+    history.slice(1).map((m) => m.teacherEpoch),
+    [0, 1],
+  );
+  assert.equal(history[0].teacherName, undefined);
+  await denied(ask(owner, { ...fromAdmin, id: randomUUID() }));
+  await adminAction(owner, { action: 'transfer', group, id: a.id });
+  await denied(open(a, archive));
+  await denied(ask(owner, { ...fromAdmin, id: randomUUID() }));
   await adminAction(owner, { action: 'transfer', group, id: b.id });
   assert.equal((await doc.get()).get('teacher'), b.id);
   await denied(invite(a, s, group));

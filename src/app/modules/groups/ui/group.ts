@@ -10,8 +10,17 @@ import { lessons, catalog } from '../../books/domain/book';
 import { Direction } from '../../training/domain/study';
 import { MaterialList } from '../../materials/ui/material-list';
 import { MaterialComposer } from '../../materials/ui/material-composer';
+import { QuestionList } from '../../questions/ui/question-list';
 @Component({
-  imports: [RouterLink, FormsModule, Invitations, DatePipe, MaterialComposer, MaterialList],
+  imports: [
+    RouterLink,
+    FormsModule,
+    Invitations,
+    DatePipe,
+    MaterialComposer,
+    MaterialList,
+    QuestionList,
+  ],
   template: `
     <div class="heading">
       <h1>Моя группа</h1>
@@ -96,6 +105,9 @@ import { MaterialComposer } from '../../materials/ui/material-composer';
       </section>
     }
     @if (teacher() && current(); as g) {
+      @if (g.teacher === user.id && mode() === 'teach') {
+        <kb-question-list [group]="g.id" />
+      }
       <section class="box stack">
         <h2>Ученики · {{ g.members.length }}</h2>
         @for (m of g.members; track m.id) {
@@ -316,7 +328,7 @@ export class GroupPage {
   mode = signal<'learn' | 'teach' | 'all'>(
     !this.classroom.canTeach() || this.params['learn']
       ? 'learn'
-      : this.params['group'] && this.user.admin
+      : this.params['group'] && this.user.admin && !this.params['teach']
         ? 'all'
         : 'teach',
   );
