@@ -68,3 +68,30 @@ test('назад из занятия возвращает подборку, пр
   await expect(page).toHaveURL(/\/train\?lesson=1$/);
   await expect(page.locator('.summary h2')).toContainText('Урок 1');
 });
+
+test('View Transitions для разделов учитывают системную настройку движения', async ({ page }) => {
+  await page.addInitScript(() => {
+    const start = document.startViewTransition.bind(document);
+    document.startViewTransition = (options) => {
+      const transition = start(options);
+      transition.ready.then(
+        () => {
+          document.documentElement.dataset['motion'] = 'started';
+        },
+        () => {
+          document.documentElement.dataset['motion'] = 'skipped';
+        },
+      );
+      return transition;
+    };
+  });
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/book');
+  await expect(page.getByRole('heading', { name: 'Учебник' })).toBeVisible();
+  const nav = page.getByRole('navigation');
+  await nav.getByRole('link', { name: 'Тренировка' }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-motion', 'started');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await nav.getByRole('link', { name: 'Сегодня' }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-motion', 'skipped');
+});

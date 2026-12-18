@@ -1,4 +1,13 @@
-import { Component, computed, ElementRef, input, model, signal, viewChild } from '@angular/core';
+import {
+  Component,
+  computed,
+  ElementRef,
+  input,
+  linkedSignal,
+  model,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import type { Direction } from '../domain/study';
 
@@ -19,7 +28,7 @@ export class RoundOptions {
   readonly count = input.required<number>();
   readonly explanation = input.required<string>();
   readonly opened = signal(false);
-  readonly custom = signal<number | null>(null);
+  readonly custom = linkedSignal<number | null>(() => this.count());
   readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('settings');
   readonly invalid = computed(() => {
     const n = this.custom();

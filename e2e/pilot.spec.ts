@@ -155,6 +155,9 @@ test('audio on personal card and backup restore', async ({ page }) => {
   await page.getByText(/Аудирование/).click();
   await page.getByRole('button', { name: /Все изучаемые слова/ }).click();
   await expect(page.getByText('Начать · 1 карточка')).toBeVisible();
+  await page.getByRole('button', { name: 'Настроить тренировку' }).click();
+  await expect(page.getByLabel('Слов за занятие')).toHaveAttribute('max', '1');
+  await page.getByRole('button', { name: 'Готово' }).click();
   await page.getByRole('button', { name: 'Настройки' }).click();
   const saved = page.waitForEvent('download');
   await page.getByText('Экспорт прогресса').click();

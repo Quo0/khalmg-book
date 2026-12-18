@@ -14,7 +14,8 @@
   min-height: var(--header-height);
   padding-inline: 44px;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  grid-template-columns: minmax(max-content, 1fr) auto minmax(0, 1fr);
+  column-gap: 12px;
   align-items: center;
 }
 .brand,
@@ -105,7 +106,7 @@ nav a.current {
     font-size: 22px;
   }
 }
-@media (max-width: 1000px) {
+@media (max-width: 1160px) {
   .status {
     position: absolute;
     top: 100%;
@@ -118,6 +119,7 @@ nav a.current {
 @media (max-width: 880px) {
   .topinner {
     grid-template-columns: 1fr auto;
+    column-gap: 4px;
   }
   nav {
     position: fixed;
@@ -130,6 +132,7 @@ nav a.current {
   }
   nav a {
     flex: 1;
+    min-width: max-content;
     flex-direction: column;
     padding: 6px 0 4px;
     font-size: clamp(10px, 2.8vw, 13px);
