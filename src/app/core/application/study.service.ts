@@ -220,7 +220,7 @@ export class StudyService {
   async addNote(note: Note, key = 'note:' + id()) {
     if (!note.text.trim()) return;
     await this.put(key, JSON.stringify(note));
-    this.flash('Заметка сохранена');
+    this.flash(note.question ? 'Вопрос сохранён для себя' : 'Заметка сохранена');
   }
   async grade(key: string, grade: number, at: number, work?: Assignment) {
     const eventId = id();

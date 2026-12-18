@@ -4,6 +4,7 @@ import {
   ElementRef,
   inject,
   input,
+  linkedSignal,
   model,
   output,
   signal,
@@ -90,12 +91,12 @@ import { sectionAt } from '../../books/domain/book';
 export class NoteEditor {
   private study = inject(StudyService);
   readonly questions = inject(QuestionsService);
-  readonly fixed = input(false);
+  readonly fixed = input<'note' | 'question'>();
   readonly text = model('');
   readonly page = model.required<number>();
   readonly done = output<void>();
   readonly area = viewChild.required<ElementRef<HTMLTextAreaElement>>('area');
-  readonly asking = signal(false);
+  readonly asking = linkedSignal(() => this.fixed() === 'question');
   readonly selected = signal('');
   readonly shared = signal(false);
   readonly saving = signal(false);

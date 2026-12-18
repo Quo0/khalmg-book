@@ -12,7 +12,10 @@ export async function checkQuestions(teacher, phone, desktop, url) {
   const clarify = 'А если ударение меняется?';
   await phone.goto(url + '/read/25');
   await button(phone, 'Заметка').click();
+  await expect(button(phone, 'Отправить')).toHaveCount(0);
+  await phone.getByPlaceholder('Заметка на полях…').fill('Личный черновик');
   await button(phone, 'Вопрос преподавателю').click();
+  await expect(phone.getByPlaceholder('Что хотите спросить?')).toHaveValue('');
   await phone.getByPlaceholder('Что хотите спросить?').fill(question);
   await expect(button(phone, 'Отправить')).toBeDisabled();
   await choose(phone);
@@ -22,7 +25,7 @@ export async function checkQuestions(teacher, phone, desktop, url) {
   if (process.env.KB_SHOTS)
     await phone.locator('kb-note-editor').screenshot({ path: '.local/p57-editor.png' });
   await button(phone, 'Сохранить себе').click();
-  await expect(phone.getByText('Заметка сохранена')).toBeVisible();
+  await expect(phone.getByText('Вопрос сохранён для себя')).toBeVisible();
   await phone.getByRole('link', { name: 'Моё' }).click();
   await button(phone, 'Заметки').click();
   await button(phone, 'Задать вопрос по записи').click();
@@ -79,7 +82,6 @@ export async function checkQuestions(teacher, phone, desktop, url) {
   await fits(phone);
 
   await desktop.goto(url + '/read/26');
-  await button(desktop, 'Заметка').click();
   await button(desktop, 'Вопрос преподавателю').click();
   await choose(desktop);
   await desktop.getByLabel(/Поделиться с группой/).check();

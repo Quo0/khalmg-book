@@ -50,6 +50,7 @@ test('читалка занимает весь экран, в том числе 
       'Назад',
       'Избранное',
       'Заметка',
+      'Вопрос преподавателю',
       'Предыдущая страница',
       'Страница',
       'Следующая страница',
@@ -60,6 +61,9 @@ test('читалка занимает весь экран, в том числе 
     }
     await expect(page.getByRole('button', { name: 'Повторить' })).toBeInViewport({ ratio: 1 });
   }
+  await page.getByLabel('Вопрос преподавателю').click();
+  await expect(page.getByPlaceholder('Что хотите спросить?')).toBeInViewport();
+  await page.getByLabel('Закрыть вопрос').click();
   await page.getByLabel('Назад').click();
   await expect(page).toHaveURL(/\/lesson\/1$/);
   await expect(page.getByRole('navigation')).toBeVisible();
