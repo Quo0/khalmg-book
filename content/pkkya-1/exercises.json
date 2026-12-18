@@ -3790,5 +3790,181 @@
     "number": "XXII",
     "page": 253,
     "endPage": 253
+  },
+  {
+    "id": "p1-4-control-1",
+    "lesson": 4,
+    "kind": "control",
+    "number": null,
+    "page": 292,
+    "endPage": 292
+  },
+  {
+    "id": "p1-5-control-1",
+    "lesson": 5,
+    "kind": "control",
+    "number": null,
+    "page": 292,
+    "endPage": 293
+  },
+  {
+    "id": "p1-6-control-1",
+    "lesson": 6,
+    "kind": "control",
+    "number": null,
+    "page": 293,
+    "endPage": 293
+  },
+  {
+    "id": "p1-7-control-1",
+    "lesson": 7,
+    "kind": "control",
+    "number": null,
+    "page": 293,
+    "endPage": 294
+  },
+  {
+    "id": "p1-8-control-1",
+    "lesson": 8,
+    "kind": "control",
+    "number": null,
+    "page": 294,
+    "endPage": 294
+  },
+  {
+    "id": "p1-9-control-1",
+    "lesson": 9,
+    "kind": "control",
+    "number": null,
+    "page": 294,
+    "endPage": 295
+  },
+  {
+    "id": "p1-10-control-1",
+    "lesson": 10,
+    "kind": "control",
+    "number": null,
+    "page": 295,
+    "endPage": 295
+  },
+  {
+    "id": "p1-11-control-1",
+    "lesson": 11,
+    "kind": "control",
+    "number": null,
+    "page": 295,
+    "endPage": 296
+  },
+  {
+    "id": "p1-12-control-1",
+    "lesson": 12,
+    "kind": "control",
+    "number": null,
+    "page": 296,
+    "endPage": 296
+  },
+  {
+    "id": "p1-13-control-1",
+    "lesson": 13,
+    "kind": "control",
+    "number": null,
+    "page": 296,
+    "endPage": 297
+  },
+  {
+    "id": "p1-14-control-1",
+    "lesson": 14,
+    "kind": "control",
+    "number": null,
+    "page": 297,
+    "endPage": 297
+  },
+  {
+    "id": "p1-15-control-1",
+    "lesson": 15,
+    "kind": "control",
+    "number": null,
+    "page": 297,
+    "endPage": 298
+  },
+  {
+    "id": "p1-16-control-1",
+    "lesson": 16,
+    "kind": "control",
+    "number": null,
+    "page": 298,
+    "endPage": 299
+  },
+  {
+    "id": "p1-17-control-1",
+    "lesson": 17,
+    "kind": "control",
+    "number": null,
+    "page": 299,
+    "endPage": 299
+  },
+  {
+    "id": "p1-18-control-1",
+    "lesson": 18,
+    "kind": "control",
+    "number": null,
+    "page": 299,
+    "endPage": 300
+  },
+  {
+    "id": "p1-19-control-1",
+    "lesson": 19,
+    "kind": "control",
+    "number": null,
+    "page": 300,
+    "endPage": 300
+  },
+  {
+    "id": "p1-20-control-1",
+    "lesson": 20,
+    "kind": "control",
+    "number": null,
+    "page": 300,
+    "endPage": 300
+  },
+  {
+    "id": "p1-21-control-1",
+    "lesson": 21,
+    "kind": "control",
+    "number": null,
+    "page": 301,
+    "endPage": 301
+  },
+  {
+    "id": "p1-22-control-1",
+    "lesson": 22,
+    "kind": "control",
+    "number": null,
+    "page": 301,
+    "endPage": 301
+  },
+  {
+    "id": "p1-23-control-1",
+    "lesson": 23,
+    "kind": "control",
+    "number": null,
+    "page": 302,
+    "endPage": 302
+  },
+  {
+    "id": "p1-24-control-1",
+    "lesson": 24,
+    "kind": "control",
+    "number": null,
+    "page": 302,
+    "endPage": 302
+  },
+  {
+    "id": "p1-25-control-1",
+    "lesson": 25,
+    "kind": "control",
+    "number": null,
+    "page": 302,
+    "endPage": 303
   }
 ]
