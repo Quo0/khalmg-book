@@ -1,16 +1,51 @@
 @if (current(); as w) {
   <header class="bar">
-    <h1>{{ plan().title }}</h1>
+    <h1 [title]="plan().title">{{ plan().title }}</h1>
     <b>{{ index() }} / {{ plan().keys.length }}</b>
+    @if (last()) {
+      <button
+        class="icon"
+        aria-label="Отменить ответ"
+        title="Отменить ответ"
+        [disabled]="busy()"
+        (click)="undo()"
+      >
+        <i class="pi pi-undo" aria-hidden="true"></i>
+      </button>
+    }
     <button class="outline" [disabled]="busy()" (click)="finish()">Завершить</button>
   </header>
   <progress aria-label="Пройдено карточек" [value]="index()" [max]="plan().keys.length"></progress>
-  <section class="flashcard">
+  @let photo = cardIllustration(w);
+  @let playing = player.key() === audioKey(w) && player.playing();
+  <section class="flashcard" [class.text-only]="!photo">
     <div class="front">
       <div class="bar source">
         <a class="link" [routerLink]="['/read', w.page]"
           >{{ w.lesson ? 'Урок ' + w.lesson + ' · стр. ' + w.page : 'Моё слово' }} ↗</a
         >
+        @if (revealed()) {
+          @if (player.names().includes(audioKey(w))) {
+            @let audioLabel = playing ? 'Пауза' : 'Слушать запись';
+            <button
+              class="icon"
+              [attr.aria-label]="audioLabel"
+              [title]="audioLabel"
+              (click)="listen(w)"
+            >
+              <i [class]="playing ? 'pi pi-pause' : 'pi pi-volume-up'" aria-hidden="true"></i>
+            </button>
+          }
+          <button
+            class="icon"
+            aria-label="Прикрепить аудио"
+            title="Прикрепить аудио"
+            (click)="upload.click()"
+          >
+            <i class="pi pi-paperclip"></i>
+          </button>
+          <input #upload type="file" accept="audio/*" hidden (change)="attach($event, w)" />
+        }
         <button
           class="icon"
           aria-label="В избранное"
@@ -20,72 +55,77 @@
           <i [class]="study.favorites().includes(w.id) ? 'pi pi-star-fill' : 'pi pi-star'"></i>
         </button>
       </div>
-      <div class="prompt" aria-live="polite">
-        <small>{{ forward() ? 'Переведите на русский' : 'Вспомните по-калмыцки' }}</small>
-        @if (plan().listening) {
-          <button class="action" (click)="listen(w)">
-            <i class="pi pi-volume-up"></i> Послушать
-          </button>
-        } @else if (w.word) {
-          @let term = forward() ? w.word : w.ru;
-          <h2 [class.long]="term.length > 15">{{ term }}</h2>
+      <div class="copy" aria-live="polite">
+        @let ru = translation();
+        <div class="prompt">
+          @if (plan().listening && !revealed()) {
+            <button class="action" (click)="listen(w)">
+              <i [class]="playing ? 'pi pi-pause' : 'pi pi-volume-up'" aria-hidden="true"></i>
+              {{ playing ? 'Пауза' : 'Послушать' }}
+            </button>
+          } @else if (w.word) {
+            @let term = forward() ? w.word : ru.main;
+            <h2 [class.long]="term.length > 14" [attr.lang]="forward() ? 'xal' : 'ru'">
+              {{ term }}
+              @if (!forward() && ru.detail) {
+                <small>{{ ru.detail }}</small>
+              }
+            </h2>
+          } @else {
+            <kb-scan [entry]="w" [side]="forward() ? 'k' : 'r'" />
+          }
+        </div>
+        @if (revealed()) {
+          <div class="solution">
+            @if (w.word) {
+              @let answer = forward() ? ru.main : w.word;
+              <h2 [class.long]="answer.length > 14" [attr.lang]="forward() ? 'ru' : 'xal'">
+                {{ answer }}
+                @if (forward() && ru.detail) {
+                  <small>{{ ru.detail }}</small>
+                }
+              </h2>
+              @if (w.ipa || w.pos) {
+                <p [class.first]="forward()">{{ w.ipa ? '[' + w.ipa + ']' : '' }} {{ w.pos }}</p>
+              }
+            } @else {
+              <kb-scan [entry]="w" />
+            }
+          </div>
         } @else {
-          <kb-scan [entry]="w" [side]="forward() ? 'k' : 'r'" />
+          <small>{{ forward() ? 'Переведите на русский' : 'Вспомните по-калмыцки' }}</small>
         }
       </div>
     </div>
-    <div class="back" aria-live="polite">
-      @if (revealed()) {
-        <div class="solution">
-          @if (cardIllustration(w); as id) {
-            <kb-card-photo class="illustration" [id]="id" [entry]="w" />
-          }
-          @if (w.word) {
-            @let answer = forward() ? w.ru : w.word;
-            @if (plan().listening) {
-              <b>{{ w.word }}</b>
-            }
-            <h2 [class.long]="answer.length > 15">{{ answer }}</h2>
-            @if (w.ipa || w.pos) {
-              <p>{{ w.ipa ? '[' + w.ipa + ']' : '' }} {{ w.pos }}</p>
-            }
-          } @else {
-            <kb-scan [entry]="w" />
-          }
-        </div>
-        <div class="recording">
-          @if (player.names().includes(audioKey(w))) {
-            <button class="link" (click)="listen(w)">▶ Запись</button>
-          }
-          <button class="link" (click)="upload.click()">
-            <i class="pi pi-paperclip"></i> Прикрепить аудио
-          </button>
-          <input #upload type="file" accept="audio/*" hidden (change)="attach($event, w)" />
-        </div>
-      } @else {
-        <svg
-          class="cover"
-          viewBox="0 0 360 200"
-          fill="none"
-          stroke="currentColor"
-          aria-hidden="true"
-        >
-          <circle cx="180" cy="94" r="73" stroke-dasharray="1 6" stroke-width="2" />
-          <path
-            d="M75 94h-34m292 0h-47M87 94l-6-6-6 6 6 6zm186 0 6-6 6 6-6 6zM115 94a65 65 0 0 1 130 0"
-          />
-          <path
-            d="M49 134q42-23 95 3t122-4q25-9 49-6M68 145q39-15 76 1t99 3q42-10 53-8M115 160q12 1 31 8t80-1l28-7"
-          />
-          <circle cx="180" cy="81" r="20" fill="currentColor" stroke="none" />
-          <path
-            stroke-width="4"
-            stroke-linecap="round"
-            d="M135 82q24 0 45 24 21-24 45-24M135 94q24 0 45 24 21-24 45-24M135 106q24 0 45 24 21-24 45-24"
-          />
-        </svg>
-      }
-    </div>
+    @if (photo) {
+      <div class="back">
+        @if (revealed()) {
+          <kb-card-photo class="illustration" [id]="photo" />
+        } @else {
+          <svg
+            class="cover"
+            viewBox="0 0 360 200"
+            fill="none"
+            stroke="currentColor"
+            aria-hidden="true"
+          >
+            <circle cx="180" cy="94" r="73" stroke-dasharray="1 6" stroke-width="2" />
+            <path
+              d="M75 94h-34m292 0h-47M87 94l-6-6-6 6 6 6zm186 0 6-6 6 6-6 6zM115 94a65 65 0 0 1 130 0"
+            />
+            <path
+              d="M49 134q42-23 95 3t122-4q25-9 49-6M68 145q39-15 76 1t99 3q42-10 53-8M115 160q12 1 31 8t80-1l28-7"
+            />
+            <circle cx="180" cy="81" r="20" fill="currentColor" stroke="none" />
+            <path
+              stroke-width="4"
+              stroke-linecap="round"
+              d="M135 82q24 0 45 24 21-24 45-24M135 94q24 0 45 24 21-24 45-24M135 106q24 0 45 24 21-24 45-24"
+            />
+          </svg>
+        }
+      </div>
+    }
   </section>
   <div class="actions">
     @if (!revealed()) {
@@ -107,7 +147,7 @@
     <button class="primary" (click)="finish()">К выбору слов</button>
     <a class="link" routerLink="/">На главную →</a>
   </section>
-}
-@if (last()) {
-  <button class="link undo" [disabled]="busy()" (click)="undo()">↶ Отменить ответ</button>
+  @if (last()) {
+    <button class="link undo" [disabled]="busy()" (click)="undo()">↶ Отменить ответ</button>
+  }
 }

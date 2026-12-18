@@ -26,6 +26,8 @@ type Pack = Record<string, Photo>;
 
 @Injectable({ providedIn: 'root' })
 export class CardPhotos {
+  // При открытии настроек показываем авторов последней иллюстрации за этот сеанс.
+  lastShown?: string;
   private readonly packs = new Map<string, Promise<Pack>>();
 
   private pack(prefix: string) {

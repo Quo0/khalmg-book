@@ -25,16 +25,37 @@
       </section>
     } @else {
       <div class="exercise">
-        <section class="box question">
-          <small>{{ q.side === 'k' ? 'Выберите перевод' : 'Выберите слово на калмыцком' }}</small>
-          @if (pictures.value(); as pics) {
-            <img [src]="pics[q.target.id + ':' + q.side]" alt="Задание из учебника" />
-          } @else {
-            <h2 class="quiz-prompt" [class.long]="q.side === 'r' && q.target.ru.length > 18">
-              {{ q.side === 'k' ? q.target.word : q.target.ru }}
-            </h2>
-          }
-        </section>
+        @if (selected(); as answer) {
+          @let hit = answer.id === q.target.id;
+          @let photo = cardIllustration(q.target);
+          <section class="box feedback" [class.with-photo]="photo" aria-live="polite">
+            <div>
+              <b [class.miss]="!hit">{{ hit ? 'Верно!' : 'Ошибка. Правильный ответ' }}</b>
+              @if (pictures.value(); as pics) {
+                <img [src]="pics[q.target.id + ':all']" alt="Слово с транскрипцией и переводом" />
+              } @else {
+                <p>
+                  <strong lang="xal">{{ q.target.word }}</strong>
+                  {{ q.target.ipa ? '[' + q.target.ipa + ']' : '' }} — {{ q.target.ru }}
+                </p>
+              }
+            </div>
+            @if (photo) {
+              <kb-card-photo class="illustration" [id]="photo" />
+            }
+          </section>
+        } @else {
+          <section class="box question">
+            <small>{{ q.side === 'k' ? 'Выберите перевод' : 'Выберите слово на калмыцком' }}</small>
+            @if (pictures.value(); as pics) {
+              <img [src]="pics[q.target.id + ':' + q.side]" alt="Задание из учебника" />
+            } @else {
+              <h2 class="quiz-prompt" [class.long]="q.side === 'r' && q.target.ru.length > 18">
+                {{ q.side === 'k' ? q.target.word : q.target.ru }}
+              </h2>
+            }
+          </section>
+        }
         <div class="answers" role="group" aria-label="Варианты ответа">
           @for (option of q.options; track option.id; let i = $index) {
             @let right = !!selected() && option.id === q.target.id;
@@ -69,22 +90,7 @@
           }
         </div>
       </div>
-      @if (selected(); as answer) {
-        @let hit = answer.id === q.target.id;
-        <section class="feedback" aria-live="polite">
-          @if (cardIllustration(q.target); as id) {
-            <kb-card-photo class="illustration" [id]="id" [entry]="q.target" />
-          }
-          <b [class.miss]="!hit">{{ hit ? 'Верно!' : 'Ошибка. Правильный ответ' }}</b>
-          @if (pictures.value(); as pics) {
-            <img [src]="pics[q.target.id + ':all']" alt="Слово с транскрипцией и переводом" />
-          } @else {
-            <p>
-              <strong>{{ q.target.word }}</strong>
-              {{ q.target.ipa ? '[' + q.target.ipa + ']' : '' }} — {{ q.target.ru }}
-            </p>
-          }
-        </section>
+      @if (selected()) {
         <button class="action next" (click)="next()">
           {{ index() + 1 === round().length ? 'Результат' : 'Дальше' }}
           <i class="pi pi-arrow-right"></i>

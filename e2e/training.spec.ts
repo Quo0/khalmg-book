@@ -145,25 +145,45 @@ test('illustrations appear with the answer and never hint at a quiz choice', asy
   const bounds = () => page.locator('.actions').boundingBox();
   const before = await bounds();
   await choose(page, /Показать ответ/);
-  const photo = picture.locator('.preview img');
+  const photo = picture.locator('img');
   await expect(photo).toHaveAttribute('data-photo', 'b52');
   await expect(photo).toBeVisible();
   await expect
     .poll(() => photo.evaluate((node: HTMLImageElement) => node.naturalWidth))
     .toBeGreaterThan(0);
   expect(await bounds()).toEqual(before);
-  const image = await picture.boundingBox();
-  const answer = await page.locator('.solution h2').boundingBox();
-  expect(image!.y + image!.height).toBeLessThanOrEqual(answer!.y);
+  const image = (await photo.boundingBox())!;
+  const answer = (await page.locator('.solution h2').boundingBox())!;
+  const card = (await page.locator('.flashcard').boundingBox())!;
+  const phone = page.viewportSize()!.width <= 710;
+  expect(image.width).toBeGreaterThan(card.width * (phone ? 0.95 : 0.48));
+  expect(image.height).toBeGreaterThan(card.height * (phone ? 0.48 : 0.95));
+  if (phone) expect(image.y).toBeGreaterThanOrEqual(answer.y + answer.height);
+  else expect(image.x).toBeGreaterThanOrEqual(answer.x + answer.width);
+  await photo.click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(picture.locator('button')).toHaveCount(0);
   await choose(page, /Завершить/);
   await choose(page, /Выбор ответа/);
   await start(page).click();
   await expect(page.locator('.quiz-prompt')).toHaveText('тег');
   await expect(picture).toHaveCount(0);
   await page.locator('.quiz-option').filter({ hasNotText: 'степь' }).first().click();
-  await expect(page.locator('.feedback .illustration .preview img')).toBeVisible();
+  await expect(page.locator('.feedback .illustration img')).toBeVisible();
   await expect(photo).toHaveAttribute('data-photo', 'b52');
   await expect(page.locator('.feedback')).toContainText('степь');
+  const feedback = (await picture.boundingBox())!;
+  const next = (await page.locator('.next').boundingBox())!;
+  expect(feedback.y + feedback.height).toBeLessThanOrEqual(next.y);
+  expect(feedback.width).toBeGreaterThan(phone ? 150 : 400);
+  if (phone) {
+    await page.setViewportSize({ width: 844, height: 390 });
+    await expect(photo).toBeInViewport({ ratio: 1 });
+    await expect(page.locator('.next')).toBeInViewport({ ratio: 1 });
+    const options = (await page.locator('.answers').boundingBox())!;
+    const scene = (await picture.boundingBox())!;
+    expect(scene.x + scene.width).toBeLessThan(options.x);
+  }
 });
 
 test('офлайн доступны все рисунки, при смене карточки ответ снова скрыт', async ({
@@ -200,7 +220,7 @@ test('офлайн доступны все рисунки, при смене к�
     await expect(picture).toHaveCount(0);
     await choose(page, /Показать ответ/);
     await expect(page.locator('.solution h2')).toHaveText(word);
-    const img = picture.locator('.preview img');
+    const img = picture.locator('img');
     await expect(img).toHaveAttribute('data-photo', id);
     await expect
       .poll(() => img.evaluate((node: HTMLImageElement) => node.naturalWidth))
@@ -208,7 +228,14 @@ test('офлайн доступны все рисунки, при смене к�
     await expect(picture).toBeInViewport();
   };
   await reveal(first[0][0], 'c52');
-  await expect(picture.locator('.preview .example strong')).toHaveText('Это');
+  await expect(picture.locator('.example strong')).toHaveText('Это');
+  await page.getByRole('button', { name: 'Настройки' }).click();
+  await page.getByText('Авторы фотографий').click();
+  await expect(page.locator('kb-photo-credits a').last()).toHaveAttribute(
+    'href',
+    /^https:\/\/commons\.wikimedia\.org\//,
+  );
+  await page.keyboard.press('Escape');
   await choose(page, /Хорошо/);
   await reveal(first[1][0], 'c72');
   await choose(page, /Отменить ответ/);
@@ -216,7 +243,7 @@ test('офлайн доступны все рисунки, при смене к�
   await expect(picture).toHaveCount(0);
 });
 
-test('Дополнительные слова урока 21 открываются с уровнем воды и источником', async ({ page }) => {
+test('Уровень воды остаётся на снимке, а источник доступен в настройках', async ({ page }) => {
   await page.goto('/train?lesson=21');
   await choose(page, /Настроить подборку/);
   await choose(page, /Выбрать отдельные слова/);
@@ -230,17 +257,51 @@ test('Дополнительные слова урока 21 открываютс
   await expect(page.locator('.prompt h2')).toHaveText('өвдгцә');
   await choose(page, /Показать ответ/);
   await expect(page.locator('.solution h2')).toHaveText('по колено');
-  await expect(page.locator('.preview .water')).toBeVisible();
-  await choose(page, /Увеличить фото/);
-  const detail = page.getByRole('dialog', { name: 'өвдгцә' });
-  await expect(detail.locator('.water')).toBeVisible();
-  await expect(detail.getByRole('link', { name: 'CC BY-SA 4.0' })).toHaveAttribute(
+  const picture = page.locator('.flashcard .illustration');
+  await expect(picture.locator('.water')).toBeVisible();
+  await expect(picture.locator('img')).toHaveAttribute('data-photo', 'g1');
+  const marked = (await picture.locator('.picture').boundingBox())!;
+  expect(marked.width / marked.height).toBeCloseTo(1.5, 2);
+  await expect(picture.getByRole('link')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Настройки' }).click();
+  await page.getByText('Авторы фотографий').click();
+  const credits = page.locator('kb-photo-credits');
+  await expect(credits.getByLabel('Слово на карточке').locator('option:checked')).toContainText(
+    'по колено',
+  );
+  await expect(credits.getByRole('link', { name: 'CC BY-SA 4.0' })).toHaveAttribute(
     'href',
     /creativecommons\.org/,
   );
-  await expect(detail.locator('img')).toHaveAttribute('data-photo', 'g1');
-  await choose(page, /Закрыть фото/);
-  await expect(detail).toBeHidden();
+  await credits.getByLabel('Урок с фотографией').selectOption({ label: 'Урок 1' });
+  await credits.getByLabel('Слово на карточке').selectOption('p1-1-3');
+  await expect(credits).toContainText('menergo');
+});
+
+test('«тер» показывает целиком перевод, пояснение и пример без прокрутки', async ({ page }) => {
+  await page.goto('/train');
+  await choose(page, /Все изучаемые слова/);
+  await choose(page, /Слово → перевод/);
+  await start(page).click();
+  for (let i = 0; i < 2; i++) {
+    await choose(page, /Показать ответ/);
+    await choose(page, /Дальше/);
+  }
+  await expect(page.locator('.prompt h2')).toHaveText('тер');
+  await choose(page, /Показать ответ/);
+  const title = page.locator('.solution h2');
+  await expect(title).toHaveText(first[2][3]);
+  const detail = title.locator('small');
+  await expect(detail).toContainText('отдалённое в пространстве или во времени');
+  const size = (node: Element) => parseFloat(getComputedStyle(node).fontSize);
+  expect(await detail.evaluate(size)).toBeLessThan(await title.evaluate(size));
+  await expect(page.locator('.example')).toHaveText('То дерево вдали');
+  await expect(page.getByRole('button', { name: 'Прикрепить аудио' })).toBeVisible();
+  await expect(page.locator('.actions')).toBeInViewport({ ratio: 1 });
+  await expect(page.locator('.illustration img')).toBeInViewport({ ratio: 1 });
+  expect(
+    await page.locator('.copy').evaluate((el) => el.scrollHeight - el.clientHeight),
+  ).toBeLessThanOrEqual(1);
 });
 
 test('five visible pairs, wrong match, stable gaps and three new pairs', async ({ page }) => {
@@ -283,7 +344,10 @@ test('reveal keeps the word, controls and viewport stable in both themes', async
 }, info) => {
   const screens =
     info.project.name === 'phone'
-      ? [[390, 844]]
+      ? [
+          [390, 844],
+          [375, 667],
+        ]
       : [
           [1280, 900],
           [1024, 768],
@@ -312,9 +376,9 @@ test('reveal keeps the word, controls and viewport stable in both themes', async
       await expect(page.getByText(first[0][3], { exact: true })).toHaveCount(0);
       await choose(page, /Показать ответ/);
       await expect(page.getByText(first[0][3], { exact: true })).toBeVisible();
-      await expect(page.locator('.solution .illustration .preview img')).toBeVisible();
+      await expect(page.locator('.flashcard .illustration img')).toBeVisible();
       expect(
-        await page.locator('.solution').evaluate((el) => el.scrollHeight - el.clientHeight),
+        await page.locator('.copy').evaluate((el) => el.scrollHeight - el.clientHeight),
       ).toBeLessThanOrEqual(1);
       const after = await bounds();
       after.forEach((v, i) => expect(Math.abs(v - before[i])).toBeLessThanOrEqual(2));
@@ -332,6 +396,48 @@ test('reveal keeps the word, controls and viewport stable in both themes', async
       ).toBe(true);
     }
   }
+});
+
+test('поворот телефона сохраняет ответ и оставляет фото, оценки и отмену в поле зрения', async ({
+  page,
+}) => {
+  await page.goto('/train');
+  await start(page).click();
+  await choose(page, /Показать ответ/);
+  await choose(page, /Хорошо/);
+  await choose(page, /Показать ответ/);
+  const photo = page.locator('.illustration img');
+  const undo = page.getByRole('button', { name: 'Отменить ответ' });
+  await expect(photo).toHaveAttribute('data-photo', 'c72');
+  for (const [width, height] of [
+    [320, 568],
+    [568, 320],
+    [844, 390],
+    [390, 844],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await expect(undo).toBeInViewport({ ratio: 1 });
+    await expect(page.locator('.actions')).toBeInViewport({ ratio: 1 });
+    await expect(photo).toBeInViewport({ ratio: 1 });
+    await expect(page.locator('.prompt h2')).toHaveText('ширә');
+    const card = (await page.locator('.flashcard').boundingBox())!;
+    const actions = (await page.locator('.actions').boundingBox())!;
+    const image = (await photo.boundingBox())!;
+    if (width > height) {
+      expect(actions.x).toBeGreaterThanOrEqual(card.x + card.width);
+      expect(image.height).toBeGreaterThan(card.height * 0.95);
+    } else {
+      const nav = (await page.locator('nav').boundingBox())!;
+      expect(actions.y + actions.height).toBeLessThan(nav.y);
+      expect(image.width).toBeGreaterThan(card.width * 0.95);
+      if (height >= 800) expect(image.height).toBeGreaterThan(300);
+    }
+    await expect(page.locator('.actions button')).toHaveCount(4);
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  }
+  await undo.click();
+  await expect(page.locator('.prompt h2')).toHaveText('эн');
+  await expect(photo).toHaveCount(0);
 });
 
 test('в парах урока 6 видны пять слов с транскрипцией и пять верных переводов', async ({

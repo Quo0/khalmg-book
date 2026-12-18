@@ -1,3 +1,10 @@
+// Портретные экраны и телефоны, повёрнутые горизонтально.
+@mixin phone-training {
+  @media (max-width: 710px), (max-width: 1024px) and (max-height: 500px) {
+    @content;
+  }
+}
+
 @mixin phone-landscape {
   @media (orientation: landscape) and (max-height: 500px) and (max-width: 1024px) {
     @content;

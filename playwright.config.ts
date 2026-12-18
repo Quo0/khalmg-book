@@ -1,14 +1,19 @@
 import { defineConfig } from '@playwright/test';
+// В параллельных рабочих деревьях можно запускать отдельные сборки на разных портах.
+const port = process.env.KB_E2E_PORT ?? '4370';
+const baseURL = 'http://127.0.0.1:' + port;
+
 export default defineConfig({
   testDir: './e2e',
   workers: 2,
   timeout: 60000,
   expect: { timeout: 12000 },
-  use: { baseURL: 'http://127.0.0.1:4370', locale: 'ru-RU', screenshot: 'only-on-failure' },
+  use: { baseURL, locale: 'ru-RU', screenshot: 'only-on-failure' },
   webServer: {
     command: 'node tools/preview.mjs',
-    url: 'http://127.0.0.1:4370',
-    reuseExistingServer: true,
+    env: { PORT: port },
+    url: baseURL,
+    reuseExistingServer: !process.env.KB_E2E_PORT,
   },
   projects: [
     {

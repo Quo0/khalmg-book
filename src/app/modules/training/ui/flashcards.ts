@@ -44,16 +44,29 @@ export class Flashcards {
   key = computed(() => this.plan().keys[this.index()]);
   current = computed(() => this.study.words().find((w) => w.id === this.key()?.slice(0, -2)));
   forward = computed(() => this.key()?.endsWith(':k'));
+  readonly translation = computed(() => {
+    const ru = this.current()?.ru ?? '';
+    // Сохраняем пробел и скобки в полном тексте перевода.
+    const detail = ru.match(/ \([^()]+\)$/u)?.[0] ?? '';
+    return { main: ru.slice(0, ru.length - detail.length), detail };
+  });
   times: string[] = [];
   audioKey(w: Entry) {
     return 'Аудиокарточка · ' + w.id;
   }
   listen(w: Entry) {
-    void this.study.run(() => this.player.open(this.audioKey(w)));
+    const key = this.audioKey(w);
+    if (this.player.key() === key) this.player.toggle();
+    else void this.study.run(() => this.player.open(key));
   }
   attach(event: Event, w: Entry) {
     const file = (event.target as HTMLInputElement).files?.[0];
-    if (file) void this.study.run(() => this.player.add(file, this.audioKey(w)));
+    if (!file) return;
+    const key = this.audioKey(w);
+    void this.study.run(async () => {
+      await this.player.add(file, key);
+      if (this.player.key() === key) this.player.stop();
+    });
   }
   private stopAudio() {
     const word = this.current();

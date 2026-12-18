@@ -188,7 +188,7 @@ test('FSRS undo, reload and no records during practice', async ({ page }) => {
   await page.getByText(/Начать ·/).click();
   await page.getByText('Показать ответ').click();
   await page.getByText('Хорошо').click();
-  await page.getByText(/Отменить ответ/).click();
+  await page.getByRole('button', { name: /Отменить ответ/ }).click();
   await expect(page.getByText('0 / 10')).toBeVisible();
   await page.getByText('Показать ответ').click();
   await page.getByText('Легко').click();
@@ -278,10 +278,27 @@ test('audio on personal card and backup restore', async ({ page }) => {
   await page.goto('/train');
   await page.getByText(/Начать ·/).click();
   await page.getByText('Показать ответ').click();
-  await page
-    .locator('input[type=file]')
-    .setInputFiles({ name: 'one.wav', mimeType: 'audio/wav', buffer: Buffer.from('test') });
-  await expect(page.getByText('▶ Запись')).toBeVisible();
+  const attach = async (name: string) => {
+    const chooser = page.waitForEvent('filechooser');
+    await page.getByRole('button', { name: 'Прикрепить аудио' }).click();
+    // Восемь секунд тишины PCM 8 кГц, чтобы проверить паузу в настоящем плеере.
+    const buffer = Buffer.alloc(128044);
+    buffer.write('RIFF');
+    buffer.writeUInt32LE(buffer.length - 8, 4);
+    buffer.write('WAVEfmt ', 8);
+    buffer.writeUInt32LE(16, 16);
+    buffer.writeUInt16LE(1, 20);
+    buffer.writeUInt16LE(1, 22);
+    buffer.writeUInt32LE(8000, 24);
+    buffer.writeUInt32LE(16000, 28);
+    buffer.writeUInt16LE(2, 32);
+    buffer.writeUInt16LE(16, 34);
+    buffer.write('data', 36);
+    buffer.writeUInt32LE(buffer.length - 44, 40);
+    await (await chooser).setFiles({ name, mimeType: 'audio/wav', buffer });
+  };
+  await attach('one.wav');
+  await expect(page.getByRole('button', { name: 'Слушать запись' })).toBeVisible();
   await page.getByText('Хорошо').click();
   await expect(page.getByText('1 / 10')).toBeVisible();
   await page.getByText('Завершить').click();
@@ -291,6 +308,19 @@ test('audio on personal card and backup restore', async ({ page }) => {
   await page.getByRole('button', { name: 'Настроить тренировку' }).click();
   await expect(page.getByLabel('Слов за занятие')).toHaveAttribute('max', '1');
   await page.getByRole('button', { name: 'Готово' }).click();
+  await page.getByText('Начать · 1 карточка').click();
+  await page.getByRole('button', { name: 'Послушать' }).click();
+  await expect(page.getByRole('button', { name: 'Пауза' })).toBeVisible();
+  await expect(page.locator('.illustration')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Показать ответ' }).click();
+  await expect(page.locator('.prompt h2')).toHaveText('эн');
+  await page.locator('.source').getByRole('button', { name: 'Пауза' }).click();
+  await page.locator('.source').getByRole('button', { name: 'Слушать запись' }).click();
+  await expect(page.locator('.source').getByRole('button', { name: 'Пауза' })).toBeVisible();
+  await attach('two.wav');
+  await expect(page.locator('.player')).toHaveCount(0);
+  await expect(page.locator('.illustration img')).toBeInViewport();
+  await page.getByRole('button', { name: 'Завершить' }).click();
   await page.getByRole('button', { name: 'Настройки' }).click();
   const saved = page.waitForEvent('download');
   await page.getByText('Экспорт прогресса').click();

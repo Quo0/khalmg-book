@@ -4,108 +4,68 @@
   </svg>
 } @else if (scene.hasValue()) {
   @let art = scene.value();
-  <ng-template #picture>
-    <span class="picture" [class.person]="art.level && art.keys[0] === 'g1'">
-      @for (frame of art.frames; track $index) {
-        <span
-          class="frame"
-          [class.focus]="$index === art.focus"
-          [class.dim]="art.focus >= 0 && $index !== art.focus"
-        >
-          <img
-            [src]="frame.photo.src"
-            alt=""
-            [attr.data-photo]="frame.key"
-            [class.fit]="frame.photo.pos === 'f' && art.frames.length === 1"
-            [style.object-position]="frame.position"
-            (error)="failed.set(id())"
-          />
-        </span>
-      }
-      @if (art.level) {
-        <span class="water" [style.top.%]="art.level"></span>
-      }
-      @if (art.layer) {
-        <span class="layer" [style.height.%]="art.layer"></span>
-      }
-      @if (art.op === '>' || art.op === '=') {
-        <span class="join">{{ art.op === '>' ? '→' : '=' }}</span>
-      }
-      @if (art.point; as p) {
-        <span
-          class="spot"
-          [style.left.%]="p[0]"
-          [style.top.%]="p[1]"
-          [style.width.%]="p[2]"
-          [style.height.%]="p[3]"
-        ></span>
-      } @else if (art.parts) {
-        <span class="example" [class.long]="(art.caption?.length ?? 0) > 23">
-          @for (part of art.parts; track $index) {
-            @if ($odd) {
-              <strong>{{ part }}</strong>
-            } @else {
-              <span>{{ part }}</span>
-            }
-          }
-        </span>
-      }
-      @if (art.keys.includes('d62')) {
-        <small>© Yann Forget</small>
-      }
-    </span>
-  </ng-template>
-  <button
-    type="button"
-    class="preview"
-    (click)="expanded.set(true); detail.showModal()"
-    [attr.aria-label]="'Увеличить фото · ' + entry().ru"
+  <span
+    class="picture"
+    [class.person]="art.level && art.keys[0] === 'g1'"
+    [class.marked]="art.level || art.layer || art.point || art.frames.length > 1"
   >
-    <ng-container [ngTemplateOutlet]="picture" />
-    <i class="pi pi-search-plus" aria-hidden="true"></i>
-  </button>
-  <dialog #detail [attr.aria-label]="entry().word" (close)="expanded.set(false)">
-    <header>
-      <b lang="xal">{{ entry().word }}</b>
-      <button
-        type="button"
-        class="icon"
-        aria-label="Закрыть фото"
-        (click)="detail.close()"
-        autofocus
+    @for (frame of art.frames; track $index) {
+      @let fit = frame.photo.pos === 'f' && art.frames.length === 1;
+      <span
+        class="frame"
+        [class.full]="fit && !art.level"
+        [style.background-image]="fit && !art.level ? 'url(' + frame.photo.src + ')' : null"
+        [class.focus]="$index === art.focus"
+        [class.dim]="art.focus >= 0 && $index !== art.focus"
       >
-        <i class="pi pi-times"></i>
-      </button>
-    </header>
-    @if (expanded()) {
-      <ng-container [ngTemplateOutlet]="picture" />
-      <div class="info">
-        <b>{{ entry().ru }}</b>
-        @if (art.note) {
-          <p>{{ art.note }}</p>
-        }
-        @if (art.level) {
-          <p>Бирюзовая линия показывает уровень воды.</p>
-        }
-        <p class="muted">
-          Wikimedia Commons · уменьшено и сжато в WebP{{
-            art.level || art.layer || art.point
-              ? ' · добавлена отметка'
-              : art.parts
-                ? ' · добавлен пример'
-                : ''
-          }}
-        </p>
-        @for (pic of art.sources; track pic.page) {
-          <p>
-            {{ pic.credit }} ·
-            <a [href]="pic.link" target="_blank" rel="noopener noreferrer">{{
-              pic.license === 'Public domain' ? 'Общественное достояние' : pic.license
-            }}</a><br />
-            <a [href]="pic.page" target="_blank" rel="noopener noreferrer">{{ pic.name }}</a>
-          </p>
-        }
-      </div>
+        <img
+          [src]="frame.photo.src"
+          alt=""
+          [attr.data-photo]="frame.key"
+          [class.fit]="fit"
+          [style.object-position]="frame.position"
+          (error)="failed.set(id())"
+        />
+      </span>
     }
-  </dialog>
+    @if (art.level) {
+      <span
+        class="water"
+        role="img"
+        aria-label="Бирюзовая линия показывает уровень воды"
+        [style.top.%]="art.level"
+      ></span>
+    }
+    @if (art.layer) {
+      <span class="layer" [style.height.%]="art.layer"></span>
+    }
+    @if (art.op === '>' || art.op === '=') {
+      <span class="join">{{ art.op === '>' ? '→' : '=' }}</span>
+    }
+    @if (art.point; as p) {
+      <span
+        class="spot"
+        [style.left.%]="p[0]"
+        [style.top.%]="p[1]"
+        [style.width.%]="p[2]"
+        [style.height.%]="p[3]"
+      ></span>
+    } @else if (art.parts) {
+      <span class="example">
+        @for (part of art.parts; track $index) {
+          @if ($odd) {
+            <strong>{{ part }}</strong>
+          } @else {
+            <span>{{ part }}</span>
+          }
+        }
+      </span>
+    }
+    @if (art.note && !art.point) {
+      <span class="example">{{ art.note }}</span>
+    }
+    @if (art.keys.includes('d62')) {
+      <small>© Yann Forget</small>
+    }
+  </span>
 }

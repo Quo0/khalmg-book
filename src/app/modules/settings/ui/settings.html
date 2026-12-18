@@ -173,6 +173,12 @@
         <section>
           <h3>Приложение</h3>
           <div class="card version" [class.ready]="updates.available()">
+            <details>
+              <summary #credits>Авторы фотографий</summary>
+              @defer (on interaction(credits)) {
+                <kb-photo-credits />
+              }
+            </details>
             <div class="bar">
               <span class="tile mint"><i class="pi pi-cloud-download" aria-hidden="true"></i></span>
               <div class="grow">

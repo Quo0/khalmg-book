@@ -579,7 +579,7 @@ kb-scan {
   box-shadow: 0 3px 22px #0002;
   padding: 12px 22px;
 }
-main:has(kb-flashcards) .player {
+main:has(kb-flashcards, kb-choice-quiz) .player {
   position: static;
   transform: none;
   margin: 16px auto;
@@ -750,7 +750,20 @@ body:has(kb-settings dialog[open]) {
     gap: 5px;
   }
 }
+// Во время занятия оставляем место под навигацию и системную область жестов.
+@include viewport.phone-training {
+  main:has(kb-flashcards .flashcard, kb-choice-quiz .session) {
+    --session-height: calc(100dvh - var(--header-height) - 1px - var(--session-top) - var(--session-bottom));
+    --session-top: clamp(6px, 1.5dvh, 14px);
+    --session-bottom: calc(74px + env(safe-area-inset-bottom));
+    padding-block: var(--session-top) var(--session-bottom);
+  }
+}
 @include viewport.phone-landscape {
+  main:has(kb-flashcards .flashcard, kb-choice-quiz .session) {
+    --session-top: 6px;
+    --session-bottom: max(8px, env(safe-area-inset-bottom));
+  }
   :root {
     --header-height: 50px;
     scroll-padding-bottom: env(safe-area-inset-bottom);
