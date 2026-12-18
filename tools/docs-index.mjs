@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 const raw = fs.readFileSync('ROADMAP.md', 'utf8').replaceAll('\r\n', '\n');
 const table = raw.split('\nДля работы по веткам')[0].trim();
 const rows = table.split('\n').filter((l) => l.startsWith('| [P'));
-assert.equal(rows.length, 60);
+assert.equal(rows.length, 61);
 for (const [i, row] of rows.entries()) {
   const id = 'P' + String(i).padStart(2, '0');
   const filename = 'docs/tasks/' + id + '.md';
@@ -26,4 +26,4 @@ if (process.argv.includes('--check'))
     'Run npm run docs:index',
   );
 else fs.writeFileSync(dest, index);
-console.log('Проверено ' + rows.length + ' задач');
+console.log('Проверено задач — ' + rows.length);
