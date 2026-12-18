@@ -13,7 +13,7 @@ import { StudyService } from '../../../core/application/study.service';
 import { Assignment } from '../../../core/domain/cloud';
 import { Entry } from '../../books/domain/book';
 import { QuizImages } from '../application/quiz-images';
-import { illustrations } from './illustrations';
+import { cardIllustration } from './illustrations';
 import { buildRound, makeQuestion, optionsFor, Question, QuizPlan } from '../domain/quiz';
 
 @Component({
@@ -24,7 +24,7 @@ import { buildRound, makeQuestion, optionsFor, Question, QuizPlan } from '../dom
   styleUrl: './choice-quiz.scss',
 })
 export class ChoiceQuiz implements OnInit {
-  readonly illustrations = illustrations;
+  readonly cardIllustration = cardIllustration;
   private study = inject(StudyService);
   private images = inject(QuizImages);
   plan = input.required<QuizPlan>();

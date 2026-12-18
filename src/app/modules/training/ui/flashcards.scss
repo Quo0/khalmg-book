@@ -95,11 +95,10 @@ progress {
   gap: 8px;
 }
 .solution .illustration {
+  width: 100%;
   height: 58%;
   min-height: 48px;
   flex-shrink: 1;
-  object-fit: contain;
-  border-radius: 12px;
 }
 .recording {
   position: absolute;

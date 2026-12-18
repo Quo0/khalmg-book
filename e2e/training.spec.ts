@@ -139,15 +139,17 @@ test('illustrations appear with the answer and never hint at a quiz choice', asy
   await choose(page, /Готово/);
   await choose(page, /Слово → перевод/);
   await start(page).click();
-  const picture = page.locator('img.illustration');
+  const picture = page.locator('svg.illustration');
   await expect(page.locator('.prompt h2')).toHaveText('тег');
   await expect(picture).toHaveCount(0);
   const bounds = () => page.locator('.actions').boundingBox();
   const before = await bounds();
   await choose(page, /Показать ответ/);
-  await expect(picture).toHaveAttribute('src', '/saiga.png');
+  await expect(picture.locator('use')).toHaveAttribute('href', '/cards.svg#p1-3-45');
   await expect(picture).toBeVisible();
-  await picture.evaluate((img: HTMLImageElement) => img.decode());
+  await expect
+    .poll(() => picture.locator('use').evaluate((node: SVGUseElement) => node.getBBox().width))
+    .toBeGreaterThan(0);
   expect(await bounds()).toEqual(before);
   const image = await picture.boundingBox();
   const answer = await page.locator('.solution h2').boundingBox();
@@ -158,12 +160,15 @@ test('illustrations appear with the answer and never hint at a quiz choice', asy
   await expect(page.locator('.quiz-prompt')).toHaveText('тег');
   await expect(picture).toHaveCount(0);
   await page.locator('.quiz-option').filter({ hasNotText: 'степь' }).first().click();
-  await expect(page.locator('.feedback img.illustration')).toBeVisible();
-  await expect(page.locator('.feedback img.illustration')).toHaveAttribute('src', '/steppe.svg');
+  await expect(page.locator('.feedback svg.illustration')).toBeVisible();
+  await expect(page.locator('.feedback svg.illustration use')).toHaveAttribute(
+    'href',
+    '/cards.svg#p1-3-45',
+  );
   await expect(page.locator('.feedback')).toContainText('степь');
 });
 
-test('card preview is available offline and hidden again on next and undo', async ({
+test('офлайн доступны все рисунки, при смене карточки ответ снова скрыт', async ({
   page,
   context,
 }) => {
@@ -171,20 +176,32 @@ test('card preview is available offline and hidden again on next and undo', asyn
   await expect(page.getByText('Приложение готово к работе без сети')).toBeVisible();
   await context.setOffline(true);
   await page.goto('/train');
+  const cached = await page.evaluate(async () => {
+    const response = await fetch('/cards.svg');
+    const svg = new DOMParser().parseFromString(await response.text(), 'image/svg+xml');
+    return {
+      ok: response.ok && !svg.querySelector('parsererror'),
+      cards: svg.querySelectorAll('g[id^="p1-"]').length,
+      extra: svg.querySelectorAll('g[id^="p1-21-extra-"]').length,
+    };
+  });
+  expect(cached).toEqual({ ok: true, cards: 1219, extra: 7 });
   await choose(page, /Перевод → слово/);
   await start(page).click();
-  const picture = page.locator('.flashcard img.illustration');
-  const reveal = async (word: string) => {
+  const picture = page.locator('.flashcard svg.illustration');
+  const reveal = async (word: string, id: string) => {
     await expect(picture).toHaveCount(0);
     await choose(page, /Показать ответ/);
     await expect(page.locator('.solution h2')).toHaveText(word);
-    await expect(picture).toHaveAttribute('src', '/saiga.png');
-    await picture.evaluate((img: HTMLImageElement) => img.decode());
+    await expect(picture.locator('use')).toHaveAttribute('href', '/cards.svg#' + id);
+    await expect
+      .poll(() => picture.locator('use').evaluate((node: SVGUseElement) => node.getBBox().width))
+      .toBeGreaterThan(0);
     await expect(picture).toBeInViewport();
   };
-  await reveal(first[0][0]);
+  await reveal(first[0][0], 'p1-1-1');
   await choose(page, /Хорошо/);
-  await reveal(first[1][0]);
+  await reveal(first[1][0], 'p1-1-2');
   await choose(page, /Отменить ответ/);
   await expect(page.locator('.prompt h2')).toHaveText(first[0][3]);
   await expect(picture).toHaveCount(0);
@@ -259,7 +276,7 @@ test('reveal keeps the word, controls and viewport stable in both themes', async
       await expect(page.getByText(first[0][3], { exact: true })).toHaveCount(0);
       await choose(page, /Показать ответ/);
       await expect(page.getByText(first[0][3], { exact: true })).toBeVisible();
-      await expect(page.locator('.solution img.illustration')).toBeVisible();
+      await expect(page.locator('.solution svg.illustration')).toBeVisible();
       expect(
         await page.locator('.solution').evaluate((el) => el.scrollHeight - el.clientHeight),
       ).toBeLessThanOrEqual(1);

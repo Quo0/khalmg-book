@@ -37,8 +37,10 @@
     <div class="back" aria-live="polite">
       @if (revealed()) {
         <div class="solution">
-          @if (cardIllustration(w.id); as src) {
-            <img class="illustration" [src]="src" alt="" />
+          @if (cardIllustration(w); as src) {
+            <svg class="illustration" viewBox="0 0 180 100" aria-hidden="true">
+              <use [attr.href]="src" />
+            </svg>
           }
           @if (w.word) {
             @let answer = forward() ? w.ru : w.word;

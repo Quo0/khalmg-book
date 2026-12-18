@@ -1,0 +1,46 @@
+мини	мой, моя, мое, мои	boy-light :Мой_мяч
+дү	младший (брат, сестра)	boy-light *.girl-light
+зусн	клей	glue
+хәәч	ножницы	scissors
+мана	наш, наша, наше, наши	group :Наш_дом
+сурһуль	школа; образование	school
+чолун	камень; каменный	rock
+гер	дом	house
+эк	мать	*woman-light .boy-light
+эцк	отец	*man-light .girl-light
+бичкн	маленький	*.red-apple red-apple
+чини	твой, твоя, твое, твои	boy-light :Твой_мяч
+богц	сумка; рюкзак, ранец	backpack
+тадн	вы	plural-you
+тадна	ваш, ваша, ваше, ваши	group :Ваш_дом
+келн	язык	speech-balloon :Ә_Ө_Ү
+та	Вы (форма вежливости)	polite-you
+тана	Ваш (форма вежливости)	man-light :Ваш_чай
+энүнә (үүнә)	его, ее	girl-light :Её_мяч
+кимзә	линейка	straight-ruler
+биллүр	канцелярская резинка	eraser
+терүнә (түүнә)	его, ее	boy-light :Его_мяч
+орс	русский	russia
+толь	словарь	dictionary
+тедн	они	they-far
+теднә	их	group :Их_дом
+маштг	низкий	short-tree
+эдн	они	they-near
+эднә	их	group :Их_мяч
+өндр	высокий	tall-tree
+ик	большой	.red-apple *red-apple
+ах	старший; брат	*boy-light .girl-light
+нурһн	спина; рост	back
+цогц	тело	body
+улс	1. народ, люди; 2. государство	group group
+тод	ясный, отчетливый; ясно, отчетливо	blur > clear
+бичг	письмо; письменность	envelope fountain-pen
+намтр	биография	open-book person-light
+залу	мужчина; муж	man-light
+күүкд күн	женщина	woman-light
+чирә	лицо	person-light
+зег	складки века	eyelid
+нүдн	глаза	eyes
+зах	1. воротник; 2. край, окраина	collar
+тег	степь	steppe
+аң	зверь	deer

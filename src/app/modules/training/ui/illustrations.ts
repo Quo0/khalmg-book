@@ -1,11 +1,11 @@
-// Ключ — постоянный идентификатор слова в учебнике. Изображения лежат в public.
-export const illustrations: Readonly<Partial<Record<string, string>>> = {
-  'p1-3-45': '/steppe.svg', // тег · степь
-};
+import { catalog, Entry } from '../../books/domain/book';
 
-// Пока примеряем один рисунок ко всем карточкам. null вернёт иллюстрации по ключу слова.
-const cardPreview: string | null = '/saiga.png';
+const ids = new Set(catalog.map((entry) => entry.id));
 
-export function cardIllustration(wordId: string) {
-  return cardPreview ?? illustrations[wordId];
+export function cardIllustration(entry: Entry) {
+  // По одному русскому переводу нельзя отличить, например, лук для стрельбы от овоща.
+  const id = entry.lesson
+    ? entry.id
+    : catalog.find((row) => row.word === entry.word && row.ru === entry.ru)?.id;
+  return id && ids.has(id) ? '/cards.svg#' + id : undefined;
 }

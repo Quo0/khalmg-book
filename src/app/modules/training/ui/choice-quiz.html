@@ -72,8 +72,10 @@
       @if (selected(); as answer) {
         @let hit = answer.id === q.target.id;
         <section class="feedback" aria-live="polite">
-          @if (illustrations[q.target.id]; as src) {
-            <img class="illustration" [src]="src" alt="" />
+          @if (cardIllustration(q.target); as src) {
+            <svg class="illustration" viewBox="0 0 180 100" aria-hidden="true">
+              <use [attr.href]="src" />
+            </svg>
           }
           <b [class.miss]="!hit">{{ hit ? 'Верно!' : 'Ошибка. Правильный ответ' }}</b>
           @if (pictures.value(); as pics) {

@@ -137,11 +137,10 @@ img {
 }
 .feedback .illustration {
   float: right;
-  max-width: 38%;
+  width: min(38%, 212px);
   height: clamp(72px, 11dvh, 118px);
   margin: 0 0 0 12px;
   border-radius: 12px;
-  object-fit: contain;
 }
 .miss {
   color: var(--accent);
