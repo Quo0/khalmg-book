@@ -1,0 +1,89 @@
+.back,
+h1,
+label,
+li {
+  overflow-wrap: anywhere;
+}
+.back,
+button.link {
+  align-self: flex-start;
+  max-width: 100%;
+}
+.meta {
+  color: var(--dim);
+  font-size: 15px;
+  gap: 8px 14px;
+}
+.meta b,
+li {
+  padding: 5px 12px;
+  border-radius: 12px;
+  background: var(--mint);
+  color: var(--green);
+}
+.meta .late {
+  color: var(--accent);
+  background: var(--soft);
+}
+.parts {
+  display: grid;
+  gap: 20px;
+  align-items: start;
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (min-width: 760px) {
+  .split {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.parts b {
+  color: var(--green);
+  white-space: nowrap;
+}
+.vocabulary {
+  background: var(--mint);
+  border-color: transparent;
+  color: var(--green);
+}
+progress::-webkit-progress-bar {
+  background: color-mix(in srgb, var(--green) 15%, transparent);
+}
+summary {
+  font-size: 16px;
+}
+ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+li {
+  background: var(--paper);
+  color: var(--ink);
+}
+.learned {
+  background: transparent;
+  color: var(--green);
+}
+.learned i {
+  font-size: 12px;
+}
+.tasks label {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 13px 0;
+  border-top: 1px solid var(--line);
+  line-height: 1.5;
+  cursor: pointer;
+}
+input {
+  flex: none;
+  margin: 3px 0;
+}
+input:checked + span {
+  color: var(--dim);
+  text-decoration: line-through;
+}

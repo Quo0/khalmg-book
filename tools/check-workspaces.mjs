@@ -80,7 +80,7 @@ export async function checkWorkspaces(admin, t, teacher, url, send) {
   await expect(admin.getByRole('button', { name: 'Новое задание' })).toHaveCount(0);
   await admin.getByRole('button', { name: 'Записаться учеником' }).click();
   await expect(picker(admin)).toHaveText('Ученик');
-  await expect(admin.getByText('Учить выбранные слова →')).toBeVisible();
+  await expect(admin.getByRole('link', { name: /К пятнице/ })).toBeVisible();
   await expect(admin.getByLabel('Группа', { exact: true }).locator('option')).toHaveCount(1);
   await expect(admin.locator('kb-teacher-journal')).toHaveCount(0);
   await section(admin, 'Сегодня').click();

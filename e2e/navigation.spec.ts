@@ -1,5 +1,25 @@
 import { test, expect } from '@playwright/test';
 
+test('на узком экране «Личный план» помещается в одну строку с отступом от «Сегодня»', async ({
+  page,
+}) => {
+  await page.goto('/');
+  const title = page.getByRole('heading', { name: 'Сегодня', exact: true });
+  const plan = page.getByRole('link', { name: 'Личный план', exact: true });
+  await expect(plan).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  for (const width of [320, 359, 360, 390]) {
+    await page.setViewportSize({ width, height: 844 });
+    const heading = (await title.boundingBox())!;
+    const link = (await plan.boundingBox())!;
+    expect(link.x - heading.x - heading.width).toBeGreaterThanOrEqual(16);
+    expect(link.y).toBeLessThanOrEqual(heading.y);
+    expect(link.height).toBeGreaterThanOrEqual(44);
+    expect(link.height).toBeLessThan(50);
+    expect(link.x + link.width).toBeLessThanOrEqual(width - 16);
+  }
+});
+
 test('шапка и вкладки сохраняют положение при прокрутке и смене страниц', async ({ page }) => {
   await page.goto('/book');
   const nav = page.getByRole('navigation', { name: 'Основные разделы' });

@@ -81,9 +81,6 @@ time {
   font-weight: 600;
   color: var(--dim);
 }
-.overdue {
-  color: var(--accent);
-}
 h2 {
   font-size: clamp(22px, 2.4vw, 27px);
   overflow-wrap: anywhere;
@@ -112,19 +109,18 @@ progress::-webkit-progress-bar {
   justify-self: start;
 }
 .done,
-summary {
+h2 a {
   color: var(--green);
 }
-details {
-  grid-column: 1 / -1;
+h2 a:hover {
+  text-decoration: underline;
 }
-summary {
-  font-size: 15px;
-}
-details[open] summary {
-  margin-bottom: 6px;
+.history {
+  justify-self: start;
+  color: var(--dim);
 }
 .row {
+  grid-column: 1 / -1;
   border-top: 1px solid var(--line);
   padding: 10px 0;
 }
@@ -147,6 +143,9 @@ details[open] summary {
   }
   .plans:not(.multiple) .action {
     align-self: center;
+  }
+  .plans:not(.multiple) kb-unfinished-work ~ .history {
+    grid-column: 1 / -1;
   }
 }
 @media (max-width: 580px) {

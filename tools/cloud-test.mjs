@@ -232,7 +232,7 @@ try {
   await t.getByText('Сохранить задание').click();
   await t.getByRole('heading', { name: 'К пятнице' }).waitFor();
   await s.getByText('Обновить', { exact: true }).click();
-  await expect(s.getByText('Учить выбранные слова →')).toBeVisible();
+  await expect(s.getByRole('link', { name: /К пятнице/ })).toBeVisible();
   await s.getByRole('link', { name: 'Сегодня' }).click();
   await expect(s.locator('kb-today-work').getByRole('link', { name: 'Группа A' })).toBeVisible();
   await expect(s.locator('kb-today-work')).toContainText('Преподаватель · Анна');
@@ -349,7 +349,8 @@ try {
   }
   const pc = await browser(student);
   await pc.getByRole('link', { name: /Группа A/ }).click();
-  await pc.getByText('Вспомнили 1 из 1').waitFor();
+  await pc.getByText('Выполненные · 1').click();
+  await expect(pc.getByRole('link', { name: /К пятнице/ })).toContainText('Слова 1 из 1');
   await checkQuestions(t, s, pc, url);
   // Grade the very same card independently offline. The server must retain both IDs.
   const devices = [s, pc];
@@ -423,6 +424,17 @@ try {
   await checkWordAudio(t, s, url, a.ref, b.ref);
   const w = (await a.ref.collection('work').get()).docs[0];
   await w.ref.update({ tasks: ['Пункт A'] });
+  // Это же слово уже оценено в первом задании, срок личного повторения ещё не наступил.
+  const second = a.ref.collection('work').doc();
+  await second.set({ ...w.data(), id: second.id, title: 'Повторение', deadline: '2099-10-10' });
+  const past = b.ref.collection('work').doc();
+  await past.set({
+    ...w.data(),
+    id: past.id,
+    group: b.id,
+    title: 'Первый день',
+    deadline: '2020-01-01',
+  });
   expect(b.get('members')[0].id).toBe(student.id);
   await b.ref
     .collection('work')
@@ -456,8 +468,9 @@ try {
   await checkGroupControls(pc, 'student');
   await pc.getByRole('button', { name: 'Настройки' }).click();
   await expect(pc.getByRole('dialog')).not.toContainText('Преподаю');
-  await pc.getByLabel('Закрыть').click();
+  await pc.getByLabel('Закрыть', { exact: true }).click();
   await selector.selectOption({ label: 'Группа A' });
+  await pc.getByRole('link', { name: /К пятнице/ }).click();
   await pc.getByLabel('Пункт A').check();
   await expect
     .poll(async () =>
@@ -469,7 +482,12 @@ try {
       ).get('tasks'),
     )
     .toEqual([0]);
+  await pc.getByRole('link', { name: '← Группа A' }).click();
   await selector.selectOption({ label: 'Группа B' });
+  await pc.getByText('Срок прошёл · 1').click();
+  await expect(pc.getByRole('link', { name: /Первый день/ })).toBeVisible();
+  await pc.getByRole('link', { name: /Четверг/ }).click();
+  await expect(pc.locator('main')).not.toContainText('Первый день');
   checks.checklistIsScoped = !(await pc.getByLabel('Пункт B').isChecked());
   await expect
     .poll(
@@ -487,7 +505,7 @@ try {
     .doc(w.id + '_' + student.id)
     .get();
   checks.reportIsScoped = reported.get('count') === 0 && reported.get('tasks').length === 0;
-  await pc.getByText('Учить выбранные слова →').click();
+  await pc.getByRole('link', { name: 'Учить слова' }).click();
   await expect(pc.locator('.summary h2')).toHaveText('Четверг');
   checks.trainingIsScoped = (await pc.locator('.assignment h3').textContent()).trim() === 'Четверг';
   await pc.getByRole('button', { name: 'Выбор ответа' }).click();

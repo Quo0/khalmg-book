@@ -4,14 +4,14 @@ import { NgTemplateOutlet } from '@angular/common';
 import { QuestionsService } from '../../../core/application/questions.service';
 import { Workspace, watchDraft } from '../../../core/application/workspace';
 import { TeacherJournal } from './teacher-journal';
-import { AssignmentInfo } from './assignment-info';
+import { StudentAssignments } from './student-assignments';
 import { ClassroomService } from '../../../core/application/classroom.service';
 import { Invitations } from './invitations';
 import { RouterLink, Router, ActivatedRoute } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { StudyService } from '../../../core/application/study.service';
 import { assignmentCount, deadlineDate } from '../../../core/ui/format';
-import { Assignment, Material, taskKey } from '../../../core/domain/cloud';
+import { Material } from '../../../core/domain/cloud';
 import { lessons } from '../../books/domain/book';
 import { AssignmentComposer } from './assignment-composer';
 import { MaterialList } from '../../materials/ui/material-list';
@@ -24,7 +24,7 @@ import { QuestionList } from '../../questions/ui/question-list';
     Invitations,
     NgTemplateOutlet,
     TeacherJournal,
-    AssignmentInfo,
+    StudentAssignments,
     AssignmentComposer,
     MaterialComposer,
     MaterialList,
@@ -142,17 +142,11 @@ export class GroupPage {
       queryParams: { mode: this.mode(), group: this.current()?.id, view, assignment },
     });
   }
-  work = computed(() => {
-    const items = this.user.local
-      ? this.study.myWork()
-      : this.study.classroom().work.filter((a) => a.group === this.current()?.id);
-    const selected = this.params().get('assignment');
-    return [...items].sort(
-      (a, b) =>
-        Number(b.id === selected) - Number(a.id === selected) ||
-        a.deadline.localeCompare(b.deadline),
-    );
-  });
+  readonly plan = computed(() =>
+    this.user.local
+      ? this.workspace.localPlan()
+      : this.workspace.studentPlans().find((plan) => plan.group.id === this.current()?.id),
+  );
   title = '';
   readonly lessons = lessons;
   readonly materials = computed(() =>
@@ -220,8 +214,5 @@ export class GroupPage {
         this.creating.set(false);
       }
     });
-  }
-  check(a: Assignment, i: number) {
-    void this.study.put(taskKey(a, i), this.study.progress(a).tasks.includes(i) ? '' : '1');
   }
 }

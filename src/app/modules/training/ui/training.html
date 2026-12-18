@@ -1,5 +1,18 @@
 <router-outlet (activate)="active.set(true)" (deactivate)="finish()" />
-@if (!active()) {
+@let assignment = this.assignment();
+@if (!active() && requested() && !assignment) {
+  @if (study.syncing()) {
+    <p role="status">Загружаем задание…</p>
+  } @else {
+    <h1>Задание недоступно</h1>
+    <a class="link" routerLink="/group" [queryParams]="{ mode: 'learn' }"
+      >← {{ workspace.studentGroupLabel() }}</a
+    >
+  }
+} @else if (!active()) {
+  @if (assignment) {
+    <a class="link" [routerLink]="['/assignment', assignment.group, assignment.id]">← К заданию</a>
+  }
   <h1>{{ workspace.teacher() ? 'Карточки урока' : 'Тренировка' }}</h1>
   <section class="summary box">
     <div aria-live="polite">
@@ -24,7 +37,7 @@
               Верные ответы идут в зачёт задания.
             }
           </p>
-        } @else if (scheduled()) {
+        } @else if (graded()) {
           <p>Оценка задаёт дату повторения.</p>
           @if (assignment) {
             <p>«Хорошо» и «Легко» идут в зачёт задания.</p>
@@ -61,7 +74,7 @@
       <button class="action" (click)="format.set('k')">К карточкам</button>
     } @else if (source() === 'today' && !assignment) {
       <button class="action" (click)="selectSource('enrolled')">Повторить всё изучаемое</button>
-    } @else if (scheduled()) {
+    } @else if (graded() && !assignment) {
       <button class="action" (click)="onlyToday.set(false)">Снять ограничение на сегодня</button>
     }
   </section>
@@ -89,8 +102,12 @@
             {{ work.lesson }}
           </p>
           <h3>{{ work.title }}</h3>
+          @if (!remaining().length) {
+            <b>Все слова зачтены</b>
+          } @else {
+            <b>Зачтено слов · {{ study.progress(work).count }} из {{ work.words.length }}</b>
+          }
           <p>
-            {{ wordCount(work.words.length) }} ·
             {{
               work.direction === 'k'
                 ? 'С калмыцкого на русский'
@@ -162,11 +179,19 @@
           }
           @if (workspace.student() && canFilter()) {
             <label class="check">
-              <input type="checkbox" [(ngModel)]="onlyToday" />
-              <span
-                >Только на сегодня
-                <small>Личные повторения и новые слова в пределах вашего лимита.</small>
-              </span>
+              @if (assignment) {
+                <input type="checkbox" [(ngModel)]="practice" />
+                <span
+                  >Повторить все слова без оценок
+                  <small>Отключите, чтобы продолжить с незачтённых карточек.</small>
+                </span>
+              } @else {
+                <input type="checkbox" [(ngModel)]="onlyToday" />
+                <span
+                  >Только на сегодня
+                  <small>Личные повторения и новые слова в пределах вашего лимита.</small>
+                </span>
+              }
             </label>
           }
           <button class="primary" (click)="sourceOptions.close()">Готово</button>

@@ -63,7 +63,7 @@ export class AppHeader {
     }
     let section = '/' + page;
     if (['read', 'lesson', 'exercise', 'downloads'].includes(page)) section = '/book';
-    if (['questions', 'group'].includes(page))
+    if (['questions', 'group', 'assignment'].includes(page))
       section = this.workspace.teacher() ? '/group' : '/mine';
     if (page === 'materials' && this.workspace.student()) section = '/book';
     if (page === 'train' && this.workspace.teacher()) section = '/words';

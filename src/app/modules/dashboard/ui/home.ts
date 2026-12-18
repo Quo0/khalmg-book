@@ -94,16 +94,29 @@ import { catalog, sectionAt } from '../../books/domain/book';
   styles: `
     @media (max-width: 580px) {
       .today {
-        display: grid;
-        grid-template-columns: 1fr auto;
-        gap: 4px;
+        gap: 6px 16px;
       }
       .today > div {
         display: contents;
       }
       .today .eyebrow {
-        grid-column: 1 / -1;
+        flex-basis: 100%;
         margin: 0;
+      }
+      .today .outline {
+        flex: none;
+        max-width: 100%;
+      }
+    }
+    @media (max-width: 359px) {
+      .today h1 {
+        font-size: clamp(28px, 8.75vw, 32px);
+      }
+      .today .outline {
+        padding-inline: 12px;
+      }
+      .today .outline .pi {
+        display: none;
       }
     }
   `,

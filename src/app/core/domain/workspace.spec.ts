@@ -55,5 +55,6 @@ describe('Кабинеты', () => {
     expect(resolve('train', 'lesson=custom')).toBe('student');
     expect(resolve('words', 'lesson=-1')).toBe('student');
     expect(resolve('train', 'assignment=x&group=b')).toBe('student');
+    expect(resolve('assignment', '')).toBe('student');
   });
 });

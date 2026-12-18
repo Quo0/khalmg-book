@@ -1,5 +1,6 @@
 import { Workspace } from '../../../core/application/workspace';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, linkedSignal, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { StudyService } from '../../../core/application/study.service';
@@ -8,7 +9,7 @@ import { Player } from '../../materials/application/player';
 import { CardAudio } from '../application/card-audio';
 import type { Round } from './session';
 import { lessons, sectionAt } from '../../books/domain/book';
-import { Direction } from '../domain/study';
+import { assignmentQueue, Direction } from '../domain/study';
 import { quizTargets } from '../domain/quiz';
 import { WordPicker } from './word-picker';
 import { RoundOptions } from './round-options';
@@ -29,42 +30,48 @@ export class Training {
   private audio = inject(CardAudio);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
-  private readonly params = this.route.snapshot.queryParams;
+  private readonly params = toSignal(this.route.queryParamMap, { requireSync: true });
   private readonly preview = this.workspace.enteringMode() === 'teacher';
-  assignment = this.study
-    .myWork()
-    .find(
-      (a) => a.id === this.params['assignment'] && a.group === (this.params['group'] ?? 'local'),
-    );
+  readonly requested = computed(() => this.params().get('assignment'));
+  readonly assignment = computed(() =>
+    this.study
+      .myWork()
+      .find(
+        (a) => a.id === this.requested() && a.group === (this.params().get('group') ?? 'local'),
+      ),
+  );
+  private readonly assignedDirection = computed(() => this.assignment()?.direction);
   readonly assignmentGroup = computed(
-    () => this.workspace.groups().find((group) => group.id === this.assignment?.group)?.title,
+    () => this.workspace.groups().find((group) => group.id === this.assignment()?.group)?.title,
   );
   lessons = lessons;
-  private initialLesson = lessons.find((s) => s.lesson === Number(this.params['lesson']))?.lesson;
+  private initialLesson = lessons.find((s) => s.lesson === Number(this.params().get('lesson')))
+    ?.lesson;
   lesson = signal(
-    this.assignment?.lesson ??
+    this.assignment()?.lesson ??
       this.initialLesson ??
       (this.preview ? 1 : (sectionAt(this.study.page())?.lesson ?? 1)),
   );
   source = signal<Source>(
     this.preview || this.initialLesson
       ? 'lesson'
-      : this.params['lesson'] === 'fav'
+      : this.params().get('lesson') === 'fav'
         ? 'fav'
-        : this.params['lesson'] === 'custom'
+        : this.params().get('lesson') === 'custom'
           ? 'custom'
           : 'today',
   );
   selected = signal<string[]>([]);
-  onlyToday = signal(!!this.assignment);
-  format = signal<Format>(
+  onlyToday = signal(false);
+  practice = signal(false);
+  format = linkedSignal<Format>(() =>
     this.preview
       ? 'k'
-      : this.params['mode'] === 'quiz'
+      : this.params().get('mode') === 'quiz'
         ? 'quiz'
-        : (this.assignment?.direction ?? 'both'),
+        : (this.assignedDirection() ?? 'both'),
   );
-  quizDirection = signal<Direction>(this.assignment?.direction ?? 'k');
+  quizDirection = linkedSignal<Direction>(() => this.assignedDirection() ?? 'k');
   size = signal<number | null>(null);
   previous = signal(true);
   formats = [
@@ -91,7 +98,7 @@ export class Training {
       ({
         k: 'С калмыцкого на русский',
         r: 'С русского на калмыцкий',
-        both: this.assignment ? 'В обе стороны' : 'Чередовать направления',
+        both: this.assignment() ? 'В обе стороны' : 'Чередовать направления',
       })[this.quizDirection()],
   );
   readonly active = signal(false);
@@ -149,20 +156,34 @@ export class Training {
         },
       ] as const,
   );
-  scope = computed(() => this.assignment?.words ?? this.ids()[this.source()]);
+  readonly remaining = computed(() => {
+    const a = this.assignment();
+    return a ? assignmentQueue(this.study.state(), a) : [];
+  });
+  scope = computed(() => {
+    const a = this.assignment();
+    if (!a) return this.ids()[this.source()];
+    if (!this.remaining().length || this.format() === 'pairs' || (!this.quiz() && this.practice()))
+      return a.words;
+    return [...new Set(this.remaining().map((key) => key.slice(0, -2)))];
+  });
   canFilter = computed(() =>
-    this.assignment
-      ? !this.quiz() && this.format() !== 'pairs'
+    this.assignment()
+      ? !!this.remaining().length && !this.quiz() && this.format() !== 'pairs'
       : !['today', 'enrolled'].includes(this.source()),
   );
-  scheduled = computed(
+  graded = computed(
     () =>
       this.workspace.student() &&
-      (this.canFilter() ? this.onlyToday() : !this.assignment && this.source() === 'today'),
+      (this.assignment()
+        ? this.canFilter() && !this.practice()
+        : this.canFilter()
+          ? this.onlyToday()
+          : this.source() === 'today'),
   );
   sourceName = computed(
     () =>
-      this.assignment?.title ??
+      this.assignment()?.title ??
       (this.source() === 'lesson' && !this.selected().length
         ? 'Урок ' + this.lesson()
         : this.sources().find((s) => s.id === this.source())!.name),
@@ -172,26 +193,30 @@ export class Training {
     return f === 'pairs' ? 'both' : f === 'audio' ? 'k' : f === 'quiz' ? this.quizDirection() : f;
   });
   audioIds = computed(() => {
-    const recordings = this.audio.recordings(this.assignment?.group);
-    const personal = this.audio.personal(this.assignment?.group);
+    const recordings = this.audio.recordings(this.assignment()?.group);
+    const personal = this.audio.personal(this.assignment()?.group);
     return this.scope().filter(
       (id) => recordings.has(id) || personal.has(this.audio.personalKey(id)),
     );
   });
   noAudio = computed(() => this.format() === 'audio' && !this.audioIds().length);
-  keys = computed(() =>
-    this.study.plan(
-      this.format() === 'audio' ? this.audioIds() : this.scope(),
+  keys = computed(() => {
+    const audio = this.format() === 'audio';
+    if (this.assignment() && this.graded()) {
+      if (!audio) return this.remaining();
+      const available = new Set(this.audioIds());
+      return this.remaining().filter((key) => available.has(key.slice(0, -2)));
+    }
+    return this.study.plan(
+      audio ? this.audioIds() : this.scope(),
       this.direction(),
-      !this.scheduled(),
-    ),
-  );
+      !this.graded(),
+    );
+  });
   targets = computed(() => quizTargets(this.study.words(), this.keys()));
   total = computed(() => this.targets().length);
   count = computed(() => Math.min(this.total(), this.size() ?? (this.quiz() ? 10 : Infinity)));
-  cardKeys = computed(() =>
-    roundKeys(this.keys(), this.targets(), this.count(), !this.scheduled()),
-  );
+  cardKeys = computed(() => roundKeys(this.keys(), this.targets(), this.count(), !this.graded()));
   roundInfo = computed(() => {
     if (!this.total()) return this.empty();
     const hint =
@@ -202,14 +227,16 @@ export class Training {
           : this.format() === 'both'
             ? 'У одного слова может быть две карточки. '
             : '';
-    const order = this.scheduled()
-      ? 'Объём занятия не меняет дневной лимит.'
+    const order = this.graded()
+      ? this.assignment()
+        ? 'Дневной лимит не ограничивает задание.'
+        : 'Объём занятия не меняет дневной лимит.'
       : this.count() < this.total()
         ? 'Слова выбираются случайно.'
         : 'Вся подборка за одно занятие.';
     return hint + this.countText() + ' за занятие. ' + order;
   });
-  questionCount = computed(() => this.count() * (this.assignment?.direction === 'both' ? 2 : 1));
+  questionCount = computed(() => this.count() * (this.assignedDirection() === 'both' ? 2 : 1));
   countText = computed(() =>
     this.format() === 'pairs'
       ? quantity(this.count(), 'пара', 'пары', 'пар')
@@ -232,7 +259,7 @@ export class Training {
       if (this.study.user()?.local)
         return 'Здесь ещё нет записей. Прикрепите аудио после показа ответа на карточке.';
       if (!this.study.online()) return 'Нет сохранённых записей. Подключитесь к интернету.';
-      return this.audio.teaching().length && !this.assignment
+      return this.audio.teaching().length && !this.assignment()
         ? 'Здесь ещё нет записей. Добавьте произношение после показа ответа на карточке учебника.'
         : 'Здесь ещё нет записей. Когда учитель добавит произношение, слова появятся в аудировании.';
     }
@@ -249,14 +276,14 @@ export class Training {
         words: quizTargets(this.study.words(), this.cardKeys()).map((t) => t.word),
       };
     }
-    const assignment = this.assignment;
+    const assignment = this.assignment();
     if (this.quiz()) {
       return {
         kind: 'quiz',
         assignment,
         plan: {
           entries: this.study.words(),
-          targets: this.scheduled() ? this.targets().slice(0, this.count()) : this.targets(),
+          targets: this.graded() ? this.targets().slice(0, this.count()) : this.targets(),
           limit: this.count(),
           previous: !!this.previousLesson() && this.previous(),
           double: assignment?.direction === 'both',
@@ -269,7 +296,7 @@ export class Training {
       plan: {
         keys: this.cardKeys(),
         title: this.sourceName(),
-        free: !this.scheduled(),
+        free: !this.graded(),
         listening: this.format() === 'audio',
       },
     };

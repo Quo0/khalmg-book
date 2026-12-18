@@ -36,6 +36,13 @@ export const workspaceGuard: CanActivateFn = async (route) => {
   }
   if (!page && next !== 'student')
     return new RedirectCommand(router.parseUrl(homeUrl[next]), { replaceUrl: true });
+  // Сохранённые ссылки «Сегодня» раньше открывали общий список группы.
+  if (page === 'group' && next === 'student' && params.get('assignment') && params.get('group')) {
+    return new RedirectCommand(
+      router.createUrlTree(['/assignment', params.get('group'), params.get('assignment')]),
+      { replaceUrl: true },
+    );
+  }
   if (!workspace.canSwitch(next)) return false;
   // Restore the context of shared pages (e.g. the book) on Back and Forward.
   if (nav && modes.length > 1) nav.extras.state = { ...nav.extras.state, kbMode: next };

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Assignment, Group, emptyClass } from './cloud';
-import { groupJournal, groupPlans, workStatus } from './journal';
+import { groupJournal, groupPlans, studentPlan, workStatus } from './journal';
 
 const group: Group = { id: 'a', title: 'А', teacher: 't', members: [{ id: 's', name: 'Ученик' }] };
 const work: Assignment = {
@@ -29,27 +29,46 @@ describe('Задания ученика по группам', () => {
       now,
     );
     expect(plans.map((p) => p.group.id)).toEqual(['b', 'a', 'c']);
-    expect(plans[0].pending[0]).toMatchObject({ status: 'Просрочено', score: { count: 0 } });
-    expect(plans[1]).toMatchObject({ pending: [], done: true });
-    expect(plans[2]).toMatchObject({ pending: [], done: false });
+    expect(plans[0].overdue[0]).toMatchObject({ status: 'Просрочено', score: { count: 0 } });
+    expect(plans[0]).toMatchObject({ current: [], done: false });
+    expect(plans[1]).toMatchObject({ current: [], done: true });
+    expect(plans[2]).toMatchObject({ current: [], done: false });
     expect(groupPlans([], [work], progress, now)).toEqual([]);
   });
 
-  it('ставит сначала просроченную работу, затем ближайшую, остальные оставляет в своей группе', () => {
+  it('ставит ближайшую работу первой и отделяет просроченные внутри группы и между группами', () => {
     const plans = groupPlans(
       [group, b, c],
       [
         { ...work, group: 'b', id: 'later', deadline: '2026-12-24' },
         { ...work, group: 'b', deadline: '2026-12-17' },
+        { ...work, group: 'b', id: 'old' },
+        { ...work, group: 'b', id: 'recent', deadline: '2026-12-16' },
         { ...work, group: 'c' },
       ],
       progress,
       now,
     );
-    expect(plans.map((p) => p.group.id)).toEqual(['c', 'b', 'a']);
-    expect(plans[1].pending.map((row) => row.a.id)).toEqual(['w', 'later']);
-    expect(plans[1].pending[0].status).toBe('Не начато');
-    expect(plans[2]).toMatchObject({ pending: [], done: false });
+    expect(plans.map((p) => p.group.id)).toEqual(['b', 'c', 'a']);
+    expect(plans[0].current.map((row) => row.a.id)).toEqual(['w', 'later']);
+    expect(plans[0].overdue.map((row) => row.a.id)).toEqual(['recent', 'old']);
+    expect(plans[0].current[0].status).toBe('Не начато');
+    expect(plans[2]).toMatchObject({ current: [], done: false });
+  });
+
+  it('переносит задание в полночь, разрешает закончить позже и учитывает снятую отметку', () => {
+    const a = { ...work, words: Array.from({ length: 38 }, (_, i) => String(i)) };
+    const midnight = new Date(2026, 11, 11).getTime();
+    const plan = (at: number, tasks: number[]) =>
+      studentPlan([a], () => ({ ...score, count: 38, tasks }), at);
+    expect(plan(midnight - 1, []).current[0].status).toBe('В процессе');
+    expect(plan(midnight, []).overdue).toHaveLength(1);
+    expect(plan(midnight, [0])).toMatchObject({ current: [], overdue: [], done: true });
+    expect(plan(midnight, [0]).completed[0].a).toBe(a);
+    expect(plan(midnight + 1, []).completed).toHaveLength(0);
+    expect(
+      studentPlan([{ ...a, tasks: [] }], () => ({ ...score, count: 38, tasks: [] }), now).done,
+    ).toBe(true);
   });
 });
 

@@ -25,10 +25,14 @@
       <option value="r">Русский → калмыцкий</option>
       <option value="both">В обе стороны</option>
     </select>
-    <textarea
-      placeholder="Каждый пункт с новой строки, например стр. 27 · упражнение I"
-      [(ngModel)]="tasks"
-    ></textarea>
+    <label
+      >Пункты задания
+      <small>Каждый пункт нужно отметить вручную. Слова засчитываются автоматически.</small>
+      <textarea
+        placeholder="Каждый пункт с новой строки, например стр. 27 · упражнение I"
+        [(ngModel)]="tasks"
+      ></textarea>
+    </label>
     <button
       [disabled]="saving() || !taskTitle.trim() || (!choices.size && !tasks.trim()) || !deadline"
       class="primary"

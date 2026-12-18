@@ -1,3 +1,5 @@
+import type { Assignment } from '../../../core/domain/cloud';
+
 export type Direction = 'k' | 'r' | 'both';
 export type Grade = 1 | 2 | 3 | 4;
 export type Rating = {
@@ -67,6 +69,25 @@ export function creditedIn(s: StudyState, scope: string, id: string, d: Directio
     return s.success.has(key) || s.fields['quiz:' + key] === '1';
   };
   return (d === 'r' || has('k')) && (d === 'k' || has('r'));
+}
+type AssignmentWords = Pick<Assignment, 'group' | 'id' | 'words' | 'direction'>;
+
+export function assignmentCredit(
+  s: StudyState,
+  a: AssignmentWords,
+  id: string,
+  d = a.direction,
+): boolean {
+  if (d === 'both') return assignmentCredit(s, a, id, 'k') && assignmentCredit(s, a, id, 'r');
+  return (a.group === 'local' && credited(s, id, d)) || creditedIn(s, a.group + ':' + a.id, id, d);
+}
+
+// Сроки личных повторений и дневной лимит не ограничивают зачёт задания.
+export function assignmentQueue(s: StudyState, a: AssignmentWords) {
+  const sides: Direction[] = a.direction === 'both' ? ['k', 'r'] : [a.direction];
+  return sides.flatMap((side) =>
+    a.words.filter((id) => !assignmentCredit(s, a, id, side)).map((id) => id + ':' + side),
+  );
 }
 export function buildQueue(
   ids: string[],

@@ -1,7 +1,7 @@
 @if (plans().length) {
   <div class="plans" [class.multiple]="plans().length > 1">
     @for (plan of plans(); track plan.group?.id; let first = $first) {
-      @let row = plan.pending[0];
+      @let row = plan.current[0];
       <section
         class="box plan"
         [class.priority]="first && row"
@@ -23,16 +23,19 @@
             <b>Личный план</b>
           }
           @if (row) {
-            <time [attr.datetime]="row.a.deadline" [class.overdue]="row.status === 'Просрочено'">
-              {{ row.status === 'Просрочено' ? 'Срок прошёл ·' : 'До' }}
-              {{ deadlineDate(row.a.deadline, study.now()) }}
+            <time [attr.datetime]="row.a.deadline">
+              До {{ deadlineDate(row.a.deadline, study.now()) }}
             </time>
           }
         </header>
         @if (row) {
           @let a = row.a;
           <div class="work">
-            <h2>{{ a.title }}</h2>
+            <h2>
+              <a [routerLink]="['/assignment', a.group, a.id]"
+                >{{ a.title }} <i class="pi pi-chevron-right" aria-hidden="true"></i
+              ></a>
+            </h2>
             <div class="progress">
               @if (a.words.length) {
                 <label
@@ -56,40 +59,37 @@
               >Учить слова <i aria-hidden="true" class="pi pi-arrow-right"></i
             ></a>
           } @else {
-            <a
-              class="action"
-              routerLink="/group"
-              [queryParams]="{ group: a.group, mode: 'learn', assignment: a.id }"
+            <a class="action" [routerLink]="['/assignment', a.group, a.id]"
               >К заданию <i aria-hidden="true" class="pi pi-arrow-right"></i
             ></a>
           }
-          @if (plan.pending.length > 1) {
-            <details>
-              <summary>Ещё {{ assignmentCount(plan.pending.length - 1) }}</summary>
-              @for (other of plan.pending.slice(1); track other.a.id) {
-                <a
-                  class="row"
-                  routerLink="/group"
-                  [queryParams]="{ group: other.a.group, mode: 'learn', assignment: other.a.id }"
-                >
-                  <b>{{ other.a.title }}</b>
-                  <small [class.overdue]="other.status === 'Просрочено'">
-                    {{ other.status === 'Просрочено' ? 'Срок прошёл ·' : 'До' }}
-                    {{ deadlineDate(other.a.deadline, study.now()) }} →
-                  </small>
-                </a>
-              }
-            </details>
+          @for (other of plan.current.slice(1); track other.a.id) {
+            <a class="row" [routerLink]="['/assignment', other.a.group, other.a.id]">
+              <b class="grow">{{ other.a.title }}</b>
+              <small>До {{ deadlineDate(other.a.deadline, study.now()) }}</small>
+              <i class="pi pi-chevron-right" aria-hidden="true"></i>
+            </a>
           }
         } @else {
-          @if (plan.done) {
+          @if (plan.overdue.length) {
+            <p class="muted">Нет текущих заданий</p>
+          } @else if (plan.done) {
             <b class="done"><i class="pi pi-check-circle" aria-hidden="true"></i> Всё выполнено</b>
           } @else {
             <p class="muted">Пока нет заданий</p>
           }
-          @if (!plan.group) {
-            <a class="link" routerLink="/group" [queryParams]="{ mode: 'learn' }">К плану →</a>
-          }
+        }
+        @if (plan.overdue.length) {
+          <kb-unfinished-work [rows]="plan.overdue" />
+        }
+        @if (plan.overdue.length || (!plan.group && !row)) {
+          <a
+            class="link history"
+            routerLink="/group"
+            [queryParams]="{ mode: 'learn', group: plan.group?.id }"
+          >
+            {{ plan.group ? 'Все задания группы' : 'К плану' }} →
+          </a>
         }
       </section>
     }

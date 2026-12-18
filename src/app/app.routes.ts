@@ -45,6 +45,11 @@ const pages: Routes = [
     loadComponent: () => import('./modules/materials/ui/materials').then((m) => m.MaterialsPage),
   },
   {
+    path: 'assignment/:group/:id',
+    loadComponent: () =>
+      import('./modules/groups/ui/student-assignment').then((m) => m.StudentAssignment),
+  },
+  {
     path: 'group',
     loadComponent: () => import('./modules/groups/ui/group').then((m) => m.GroupPage),
   },

@@ -13,11 +13,19 @@ export function studentPlan(work: Assignment[], progress: (a: Assignment) => Sum
     const score = progress(a);
     return { a, score, status: workStatus(a, score, now) };
   });
-  const pending = rows
-    .filter((row) => row.status !== 'Выполнено' && row.status !== 'Без содержимого')
-    .sort((left, right) => left.a.deadline.localeCompare(right.a.deadline));
-  return { pending, done: !pending.length && rows.some((row) => row.status === 'Выполнено') };
+  rows.sort((left, right) => left.a.deadline.localeCompare(right.a.deadline));
+  const current = rows.filter((row) => row.status === 'Не начато' || row.status === 'В процессе');
+  const overdue = rows.filter((row) => row.status === 'Просрочено').reverse();
+  const completed = rows.filter((row) => row.status === 'Выполнено').reverse();
+  return {
+    current,
+    overdue,
+    completed,
+    done: !current.length && !overdue.length && !!completed.length,
+  };
 }
+
+export type StudentPlan = ReturnType<typeof studentPlan>;
 
 export function groupPlans(
   groups: Group[],
@@ -30,8 +38,9 @@ export function groupPlans(
   return groups
     .map((group) => ({ group, ...studentPlan(byGroup.get(group.id)!, progress, now) }))
     .sort((a, b) => {
-      const left = a.pending[0],
-        right = b.pending[0];
+      const left = a.current[0],
+        right = b.current[0];
+      if (!left && !right) return Number(!!b.overdue.length) - Number(!!a.overdue.length);
       if (!left || !right) return Number(!!right) - Number(!!left);
       return left.a.deadline.localeCompare(right.a.deadline);
     });

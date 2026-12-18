@@ -104,6 +104,9 @@
     <h1>Результат</h1>
     <strong class="score">{{ correct() }} из {{ round().length }}</strong>
     <p>{{ mistakes().length ? 'Правильных ответов' : 'Всё верно!' }}</p>
+    @if (assignment(); as a) {
+      <a class="outline" [routerLink]="['/assignment', a.group, a.id]" replaceUrl>К заданию</a>
+    }
     @if (mistakes().length) {
       <button class="primary" (click)="retry()">
         <i class="pi pi-replay"></i> Повторить ошибки · {{ mistakes().length }}

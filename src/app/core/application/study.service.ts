@@ -18,8 +18,7 @@ import {
   StudyScheduler,
   Direction,
   buildQueue,
-  credited,
-  creditedIn,
+  assignmentCredit,
   project,
   parseBackup,
 } from '../../modules/training/domain/study';
@@ -251,11 +250,7 @@ export class StudyService {
     return {
       assignment: a.id,
       student: this.user()!.id,
-      count: a.words.filter(
-        (w) =>
-          (a.group === 'local' && credited(this.state(), w, a.direction)) ||
-          creditedIn(this.state(), a.group + ':' + a.id, w, a.direction),
-      ).length,
+      count: a.words.filter((w) => assignmentCredit(this.state(), a, w)).length,
       tasks: a.tasks.map((_, i) => i).filter((i) => this.fields()[taskKey(a, i)] === '1'),
     };
   }

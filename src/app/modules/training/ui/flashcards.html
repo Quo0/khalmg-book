@@ -182,6 +182,9 @@
   <section class="box stack compact result">
     <h1>Подход завершён</h1>
     <p>Карточек просмотрено — {{ index() }}</p>
+    @if (assignment(); as a) {
+      <a class="action" [routerLink]="['/assignment', a.group, a.id]" replaceUrl>К заданию</a>
+    }
     <button class="primary" (click)="finish()">К выбору слов</button>
     <a class="link" routerLink="/">На главную →</a>
   </section>

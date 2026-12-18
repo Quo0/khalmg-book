@@ -48,22 +48,21 @@
           @if (plan.group.teacherName) {
             <small>Преподаватель · {{ plan.group.teacherName }}</small>
           }
-          @if (plan.pending[0]; as row) {
+          @if (plan.current[0]; as row) {
             <p>
-              {{ assignmentCount(plan.pending.length) }} ·
-              <span [class.overdue]="row.status === 'Просрочено'">
-                @if (row.status === 'Просрочено') {
-                  Срок прошёл ·
-                } @else {
-                  {{ plan.pending.length === 1 ? 'до' : 'ближайшее до' }}
-                }
-                <time [attr.datetime]="row.a.deadline">{{
-                  deadlineDate(row.a.deadline, study.now())
-                }}</time>
-              </span>
+              {{ assignmentCount(plan.current.length) }} ·
+              {{ plan.current.length === 1 ? 'до' : 'ближайшее до' }}
+              <time [attr.datetime]="row.a.deadline">{{
+                deadlineDate(row.a.deadline, study.now())
+              }}</time>
             </p>
+          } @else if (plan.overdue.length) {
+            <p>Нет текущих заданий</p>
           } @else {
             <p>{{ plan.done ? 'Всё выполнено' : 'Пока нет заданий' }}</p>
+          }
+          @if (plan.overdue.length) {
+            <small>Срок прошёл · {{ plan.overdue.length }}</small>
           }
         </div>
         <i class="pi pi-chevron-right" aria-hidden="true"></i>
@@ -100,38 +99,8 @@
       }
     </section>
   }
-  @for (a of work(); track a.id) {
-    <section class="box stack">
-      <div class="bar">
-        <small>Урок {{ a.lesson }}</small>
-        <b>До {{ a.deadline.split('-').reverse().join('.') }}</b>
-      </div>
-      <h2>{{ a.title }}</h2>
-      <kb-assignment-info [assignment]="a" [files]="folders().get(a.lesson)?.length" />
-      @if (user.local || student()) {
-        @if (a.words.length) {
-          <b>Вспомнили {{ study.progress(a).count }} из {{ a.words.length }}</b>
-          <progress [max]="a.words.length" [value]="study.progress(a).count"></progress>
-          <a class="action" routerLink="/train" [queryParams]="{ assignment: a.id, group: a.group }"
-            >Учить выбранные слова →</a
-          >
-        }
-        @for (t of a.tasks; track $index; let i = $index) {
-          <label
-            ><input
-              type="checkbox"
-              [checked]="study.progress(a).tasks.includes(i)"
-              (change)="check(a, i)"
-            />
-            {{ t }}</label
-          >
-        }
-      }
-
-      @if (user.local) {
-        <button class="link" (click)="study.put('plan:' + a.id, '')">Убрать из плана</button>
-      }
-    </section>
+  @if (plan(); as work) {
+    <kb-student-assignments [plan]="work" />
   }
   @if (user.local) {
     <kb-assignment-composer group="local" />

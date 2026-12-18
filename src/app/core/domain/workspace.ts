@@ -33,7 +33,7 @@ export function routeMode(
   allowed: Mode[],
 ): Mode {
   if (page === 'admin') return 'admin';
-  if (page === 'mine' || page === 'exercise') return 'student';
+  if (page === 'mine' || page === 'exercise' || page === 'assignment') return 'student';
   if (page === 'words' && params.get('lesson') === '-1') return 'student';
   if (page === 'train') {
     if (['custom', 'fav'].includes(params.get('lesson') ?? '')) return 'student';

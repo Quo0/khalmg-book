@@ -1,7 +1,7 @@
 import { computed, DestroyRef, effect, inject, Injectable } from '@angular/core';
 import { Router } from '@angular/router';
 import { StudyService } from './study.service';
-import { groupPlans } from '../domain/journal';
+import { groupPlans, studentPlan } from '../domain/journal';
 import { availableModes, groupMode, groupsFor, Mode, preferredMode } from '../domain/workspace';
 
 @Injectable({ providedIn: 'root' })
@@ -35,6 +35,9 @@ export class Workspace {
           this.study.now(),
         )
       : [],
+  );
+  readonly localPlan = computed(() =>
+    studentPlan(this.study.myWork(), (a) => this.study.progress(a), this.study.now()),
   );
   readonly materials = computed(() => {
     const ids = new Set(this.groups().map((g) => g.id));

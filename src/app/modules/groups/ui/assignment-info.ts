@@ -4,9 +4,8 @@ import { Assignment } from '../../../core/domain/cloud';
 import { catalog } from '../../books/domain/book';
 
 @Component({
-  selector: 'kb-assignment-info',
+  selector: 'kb-assignment-links',
   imports: [RouterLink],
-  host: { class: 'stack' },
   template: `
     @let a = assignment();
     <div class="bar wrap">
@@ -26,23 +25,35 @@ import { catalog } from '../../books/domain/book';
         </a>
       }
     </div>
+  `,
+})
+export class AssignmentLinks {
+  readonly assignment = input.required<Assignment>();
+  readonly files = input<number>();
+}
+
+export const directionNames = {
+  both: 'В обе стороны',
+  k: 'Калмыцкий → русский',
+  r: 'Русский → калмыцкий',
+};
+
+@Component({
+  selector: 'kb-assignment-info',
+  imports: [AssignmentLinks],
+  host: { class: 'stack' },
+  template: `
+    @let a = assignment();
+    <kb-assignment-links [assignment]="a" [files]="files()" />
     @if (a.words.length) {
-      <p>
-        {{
-          a.direction === 'both'
-            ? 'В обе стороны'
-            : a.direction === 'k'
-              ? 'Калмыцкий → русский'
-              : 'Русский → калмыцкий'
-        }}
-        · {{ words() }}
-      </p>
+      <p>{{ directionNames[a.direction] }} · {{ words() }}</p>
     } @else if (!a.tasks.length) {
       <small>Без содержимого</small>
     }
   `,
 })
 export class AssignmentInfo {
+  readonly directionNames = directionNames;
   readonly assignment = input.required<Assignment>();
   readonly files = input<number>();
   readonly words = computed(() => {

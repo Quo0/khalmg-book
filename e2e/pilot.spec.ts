@@ -212,19 +212,24 @@ test('local assignment credits earlier answers and both directions independently
   await expect(page.getByText('1 / 10')).toBeVisible();
   await page.goto('/group');
   await page.getByPlaceholder('Название задания').fill('Домашнее задание');
-  await page.locator('input[type=date]').fill('2027-01-15');
+  await page.locator('input[type=date]').fill('2099-01-15');
   await page.getByRole('button', { name: 'эн', exact: true }).click();
   await page.getByPlaceholder(/Каждый пункт/).fill('Стр. 27');
   await page.getByText('Сохранить задание').click();
-  await expect(page.getByText('Вспомнили 1 из 1')).toBeVisible();
+  await expect(page.getByText('Слова 1 из 1')).toBeVisible();
   await page.getByRole('link', { name: 'Сегодня' }).click();
   const priority = page.locator('kb-today-work');
   await expect(priority.getByRole('heading')).toHaveText('Домашнее задание');
   await expect(priority.getByRole('link', { name: 'К заданию' })).toBeInViewport();
   await priority.getByRole('link', { name: 'К заданию' }).click();
+  await expect(page.getByText(/Осталось отметить 1 пункт/)).toBeVisible();
   await page.getByLabel('Стр. 27').check();
+  await expect(page.getByText('Выполнено', { exact: true })).toBeVisible();
   await page.reload();
   await expect(page.getByLabel('Стр. 27')).toBeChecked();
+  await page.getByRole('link', { name: 'Сегодня' }).click();
+  await expect(priority).toContainText('Всё выполнено');
+  await expect(priority).not.toContainText('Домашнее задание');
 });
 test('поиск по слову и переводу находит карточку из последнего урока', async ({ page }) => {
   await page.goto('/words');
