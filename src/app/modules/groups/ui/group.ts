@@ -10,6 +10,7 @@ import { Invitations } from './invitations';
 import { RouterLink, Router, ActivatedRoute } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { StudyService } from '../../../core/application/study.service';
+import { assignmentCount, deadlineDate } from '../../../core/ui/format';
 import { Assignment, Material, taskKey } from '../../../core/domain/cloud';
 import { lessons } from '../../books/domain/book';
 import { AssignmentComposer } from './assignment-composer';
@@ -47,6 +48,8 @@ export class GroupPage {
     return this.router.navigate(['/group'], { queryParams: { mode, group } });
   }
   readonly groups = this.workspace.groups;
+  readonly assignmentCount = assignmentCount;
+  readonly deadlineDate = deadlineDate;
   constructor() {
     watchDraft(() => !!this.title.trim());
     effect(() => {
@@ -83,7 +86,12 @@ export class GroupPage {
   readonly selected = computed(
     () => this.params().get('group') ?? (this.mode() === 'teach' ? this.lastGroup() : null),
   );
-  current = computed(() => this.groups().find((g) => g.id === this.selected()) ?? this.groups()[0]);
+  readonly multiple = computed(() => this.workspace.student() && this.groups().length > 1);
+  current = computed(() => {
+    const selected = this.groups().find((g) => g.id === this.selected());
+    return this.multiple() ? selected : (selected ?? this.groups()[0]);
+  });
+  readonly overview = computed(() => this.multiple() && !this.current());
   readonly managing = computed(() => !this.workspace.student() && !!this.current());
   student = computed(() => this.current()?.members.some((m) => m.id === this.user.id));
   readonly canReadQuestions = computed(

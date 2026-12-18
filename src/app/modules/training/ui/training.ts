@@ -3,6 +3,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { StudyService } from '../../../core/application/study.service';
+import { quantity } from '../../../core/ui/format';
 import { Player } from '../../materials/application/player';
 import { CardAudio } from '../application/card-audio';
 import type { Round } from './session';
@@ -15,11 +16,6 @@ import { roundKeys } from '../domain/round';
 
 type Source = 'today' | 'enrolled' | 'lesson' | 'fav' | 'custom';
 type Format = Direction | 'quiz' | 'audio' | 'pairs';
-const forms = new Intl.PluralRules('ru');
-function quantity(n: number, one: string, few: string, many: string) {
-  const form = forms.select(n);
-  return n + ' ' + (form === 'one' ? one : form === 'few' ? few : many);
-}
 
 @Component({
   imports: [FormsModule, RouterLink, RouterOutlet, WordPicker, RoundOptions],
@@ -40,6 +36,9 @@ export class Training {
     .find(
       (a) => a.id === this.params['assignment'] && a.group === (this.params['group'] ?? 'local'),
     );
+  readonly assignmentGroup = computed(
+    () => this.workspace.groups().find((group) => group.id === this.assignment?.group)?.title,
+  );
   lessons = lessons;
   private initialLesson = lessons.find((s) => s.lesson === Number(this.params['lesson']))?.lesson;
   lesson = signal(

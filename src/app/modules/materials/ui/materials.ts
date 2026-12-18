@@ -90,7 +90,10 @@ export class LessonMaterials {
         routerLink="/group"
         class="link"
         [queryParams]="{ group: group() || null, mode: workspace.groupMode() }"
-        >{{ workspace.student() ? 'Моя группа' : 'Группы' }} →</a
+        >{{
+          workspace.student() ? (group() ? 'К группе' : workspace.studentGroupLabel()) : 'Группы'
+        }}
+        →</a
       >
     </div>
     <div class="heading">

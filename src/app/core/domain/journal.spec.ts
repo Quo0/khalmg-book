@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Assignment, Group, emptyClass } from './cloud';
-import { groupJournal, workStatus } from './journal';
+import { groupJournal, groupPlans, workStatus } from './journal';
 
 const group: Group = { id: 'a', title: 'А', teacher: 't', members: [{ id: 's', name: 'Ученик' }] };
 const work: Assignment = {
@@ -15,6 +15,43 @@ const work: Assignment = {
 };
 const score = { group: 'a', assignment: 'w', student: 's', count: 1, tasks: [0] };
 const now = new Date(2026, 11, 17, 15).getTime();
+
+describe('Задания ученика по группам', () => {
+  const b = { ...group, id: 'b', title: 'Б' };
+  const c = { ...group, id: 'c', title: 'В' };
+  const progress = (a: Assignment) => (a.group === 'a' ? score : { ...score, count: 0, tasks: [] });
+
+  it('сохраняет группы без заданий и разделяет одинаковые задания с разным прогрессом', () => {
+    const plans = groupPlans(
+      [group, b, c],
+      [work, { ...work, group: 'b' }, { ...work, group: 'c', words: [], tasks: [] }],
+      progress,
+      now,
+    );
+    expect(plans.map((p) => p.group.id)).toEqual(['b', 'a', 'c']);
+    expect(plans[0].pending[0]).toMatchObject({ status: 'Просрочено', score: { count: 0 } });
+    expect(plans[1]).toMatchObject({ pending: [], done: true });
+    expect(plans[2]).toMatchObject({ pending: [], done: false });
+    expect(groupPlans([], [work], progress, now)).toEqual([]);
+  });
+
+  it('ставит сначала просроченную работу, затем ближайшую, остальные оставляет в своей группе', () => {
+    const plans = groupPlans(
+      [group, b, c],
+      [
+        { ...work, group: 'b', id: 'later', deadline: '2026-12-24' },
+        { ...work, group: 'b', deadline: '2026-12-17' },
+        { ...work, group: 'c' },
+      ],
+      progress,
+      now,
+    );
+    expect(plans.map((p) => p.group.id)).toEqual(['c', 'b', 'a']);
+    expect(plans[1].pending.map((row) => row.a.id)).toEqual(['w', 'later']);
+    expect(plans[1].pending[0].status).toBe('Не начато');
+    expect(plans[2]).toMatchObject({ pending: [], done: false });
+  });
+});
 
 describe('Журнал группы', () => {
   it('отделяет одинаковые ключи групп, не учитывает исключённых и не теряет пункты', () => {

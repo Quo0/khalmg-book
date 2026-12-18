@@ -6,17 +6,71 @@
   </select>
 </ng-template>
 @if (!managing()) {
+  @if (overview()) {
+    <a class="link" routerLink="/" [queryParams]="{ mode: 'learn' }">← Сегодня</a>
+  } @else if (multiple()) {
+    <a class="link" routerLink="/group" [queryParams]="{ mode: 'learn' }">← Мои группы</a>
+  }
   <div class="heading">
     <h1>
-      {{ workspace.student() ? 'Моя группа' : workspace.teacher() ? 'Мои группы' : 'Все группы' }}
+      @if (overview()) {
+        Мои группы · {{ groups().length }}
+      } @else if (workspace.student()) {
+        {{ current() ? 'Моя группа' : workspace.studentGroupLabel() }}
+      } @else {
+        {{ workspace.teacher() ? 'Мои группы' : 'Все группы' }}
+      }
     </h1>
     @if (!user.local) {
-      <button class="outline" (click)="reload()">Обновить</button>
+      <button
+        class="outline"
+        [class.overview-refresh]="overview()"
+        aria-label="Обновить"
+        (click)="reload()"
+      >
+        @if (overview()) {
+          <i class="pi pi-refresh" [class.pi-spin]="study.syncing()" aria-hidden="true"></i>
+        }
+        <span>Обновить</span>
+      </button>
     }
   </div>
-  @if (user.local) {
+  @if (overview()) {
+    @for (plan of workspace.studentPlans(); track plan.group.id) {
+      <a
+        class="box bar group-link"
+        routerLink="/group"
+        [queryParams]="{ mode: 'learn', group: plan.group.id }"
+      >
+        <i class="tile mint pi pi-users" aria-hidden="true"></i>
+        <div class="grow">
+          <h2>{{ plan.group.title }}</h2>
+          @if (plan.group.teacherName) {
+            <small>Преподаватель · {{ plan.group.teacherName }}</small>
+          }
+          @if (plan.pending[0]; as row) {
+            <p>
+              {{ assignmentCount(plan.pending.length) }} ·
+              <span [class.overdue]="row.status === 'Просрочено'">
+                @if (row.status === 'Просрочено') {
+                  Срок прошёл ·
+                } @else {
+                  {{ plan.pending.length === 1 ? 'до' : 'ближайшее до' }}
+                }
+                <time [attr.datetime]="row.a.deadline">{{
+                  deadlineDate(row.a.deadline, study.now())
+                }}</time>
+              </span>
+            </p>
+          } @else {
+            <p>{{ plan.done ? 'Всё выполнено' : 'Пока нет заданий' }}</p>
+          }
+        </div>
+        <i class="pi pi-chevron-right" aria-hidden="true"></i>
+      </a>
+    }
+  } @else if (user.local) {
     <section class="box stack">
-      <h2>Личный план</h2>
       <p>
         Выберите слова и упражнения для себя. Общие задания, приглашения и сводки появятся после
         подключения Firebase.

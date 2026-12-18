@@ -1,6 +1,7 @@
 import { Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { StudyService } from '../../../core/application/study.service';
+import { Workspace } from '../../../core/application/workspace';
 import { TodayWork } from './today-work';
 import { catalog, sectionAt } from '../../books/domain/book';
 
@@ -12,7 +13,17 @@ import { catalog, sectionAt } from '../../books/domain/book';
         <p class="eyebrow">{{ date }}</p>
         <h1>Сегодня</h1>
       </div>
-      <a class="outline" routerLink="/group"><i class="pi pi-users"></i> Моя группа</a>
+      <a class="outline" routerLink="/group" [queryParams]="{ mode: 'learn' }">
+        <i
+          class="pi"
+          [class]="study.user()?.local ? 'pi-calendar' : 'pi-users'"
+          aria-hidden="true"
+        ></i>
+        {{ workspace.studentGroupLabel() }}
+        @if (workspace.groups().length > 1) {
+          · {{ workspace.groups().length }}
+        }
+      </a>
     </div>
     <kb-today-work />
     <div class="dash">
@@ -80,8 +91,25 @@ import { catalog, sectionAt } from '../../books/domain/book';
       </section>
     </div>
   `,
+  styles: `
+    @media (max-width: 580px) {
+      .today {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 4px;
+      }
+      .today > div {
+        display: contents;
+      }
+      .today .eyebrow {
+        grid-column: 1 / -1;
+        margin: 0;
+      }
+    }
+  `,
 })
 export class Home {
+  readonly workspace = inject(Workspace);
   study = inject(StudyService);
   s = computed(() => sectionAt(this.study.page()));
   date = new Intl.DateTimeFormat('ru', { weekday: 'long', day: 'numeric', month: 'long' }).format(

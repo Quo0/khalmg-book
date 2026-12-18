@@ -1,4 +1,4 @@
-import { watchDraft } from '../../../core/application/workspace';
+import { watchDraft, Workspace } from '../../../core/application/workspace';
 import { RouteTabs, routeTabs } from '../../../core/ui/route-tabs';
 import { Component, inject, computed, effect, OnInit } from '@angular/core';
 import { RouterLink } from '@angular/router';
@@ -13,7 +13,9 @@ import { StudyService } from '../../../core/application/study.service';
   template: `
     <div class="heading">
       <h1>Моё</h1>
-      <a class="outline" routerLink="/group">Моя группа →</a>
+      <a class="outline" routerLink="/group" [queryParams]="{ mode: 'learn' }"
+        >{{ workspace.studentGroupLabel() }} →</a
+      >
     </div>
     <kb-route-tabs [tabs]="sections" />
     @if (mode() === 0) {
@@ -106,6 +108,7 @@ import { StudyService } from '../../../core/application/study.service';
   `,
 })
 export class Mine implements OnInit {
+  readonly workspace = inject(Workspace);
   study = inject(StudyService);
   readonly tabs = [
     'Избранное',

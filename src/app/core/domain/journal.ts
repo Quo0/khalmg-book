@@ -8,6 +8,35 @@ export function workStatus(a: Assignment, score: Summary | undefined, now: numbe
   return score?.count || score?.tasks.length ? 'В процессе' : 'Не начато';
 }
 
+export function studentPlan(work: Assignment[], progress: (a: Assignment) => Summary, now: number) {
+  const rows = work.map((a) => {
+    const score = progress(a);
+    return { a, score, status: workStatus(a, score, now) };
+  });
+  const pending = rows
+    .filter((row) => row.status !== 'Выполнено' && row.status !== 'Без содержимого')
+    .sort((left, right) => left.a.deadline.localeCompare(right.a.deadline));
+  return { pending, done: !pending.length && rows.some((row) => row.status === 'Выполнено') };
+}
+
+export function groupPlans(
+  groups: Group[],
+  work: Assignment[],
+  progress: (a: Assignment) => Summary,
+  now: number,
+) {
+  const byGroup = new Map<string, Assignment[]>(groups.map((group) => [group.id, []]));
+  for (const a of work) byGroup.get(a.group)?.push(a);
+  return groups
+    .map((group) => ({ group, ...studentPlan(byGroup.get(group.id)!, progress, now) }))
+    .sort((a, b) => {
+      const left = a.pending[0],
+        right = b.pending[0];
+      if (!left || !right) return Number(!!right) - Number(!!left);
+      return left.a.deadline.localeCompare(right.a.deadline);
+    });
+}
+
 export interface JournalResult {
   a: Assignment;
   member: Membership;

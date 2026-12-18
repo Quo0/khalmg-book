@@ -1,3 +1,27 @@
+.group-link {
+  color: var(--green);
+}
+.group-link h2 {
+  overflow-wrap: anywhere;
+}
+.group-link small {
+  margin: 4px 0 8px;
+}
+.group-link .overdue {
+  color: var(--accent);
+}
+.group-link time {
+  white-space: nowrap;
+}
+@media (max-width: 580px) {
+  .overview-refresh {
+    width: 46px;
+    padding: 0;
+  }
+  .overview-refresh span {
+    display: none;
+  }
+}
 .refresh {
   margin-left: auto;
   color: var(--dim);

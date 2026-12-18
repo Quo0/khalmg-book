@@ -119,6 +119,10 @@ export async function checkWorkspaces(admin, t, teacher, url, send) {
     'Группа коллеги',
     { timeout: 15000 },
   );
+  await t.getByRole('link', { name: 'Сегодня' }).click();
+  await expect(t.locator('kb-today-work')).toContainText('Группа коллеги');
+  await expect(t.locator('kb-today-work')).not.toContainText('Группа A');
+  await expect(t.locator('kb-today-work')).not.toContainText('Группа B');
   await t.goto(url + '/lesson/1');
   await expect(t.getByRole('button', { name: 'Материалы урока · 0' })).toBeVisible();
   await t.getByRole('button', { name: /Материалы урока/ }).click();

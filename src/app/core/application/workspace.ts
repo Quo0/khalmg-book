@@ -1,6 +1,7 @@
 import { computed, DestroyRef, effect, inject, Injectable } from '@angular/core';
 import { Router } from '@angular/router';
 import { StudyService } from './study.service';
+import { groupPlans } from '../domain/journal';
 import { availableModes, groupMode, groupsFor, Mode, preferredMode } from '../domain/workspace';
 
 @Injectable({ providedIn: 'root' })
@@ -20,6 +21,20 @@ export class Workspace {
   readonly groupMode = computed(() => groupMode[this.mode()]);
   readonly groups = computed(() =>
     groupsFor(this.mode(), this.study.user(), this.study.classroom().groups),
+  );
+  readonly studentGroupLabel = computed(() => {
+    if (this.study.user()?.local) return 'Личный план';
+    return this.groups().length === 1 ? 'Моя группа' : 'Мои группы';
+  });
+  readonly studentPlans = computed(() =>
+    this.student()
+      ? groupPlans(
+          this.groups(),
+          this.study.myWork(),
+          (a) => this.study.progress(a),
+          this.study.now(),
+        )
+      : [],
   );
   readonly materials = computed(() => {
     const ids = new Set(this.groups().map((g) => g.id));

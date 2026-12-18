@@ -1,53 +1,97 @@
-@if (pending()[0]; as row) {
-  @let a = row.a;
-  <section class="box priority">
-    <i class="tile pi pi-calendar" aria-hidden="true"></i>
-    <div>
-      <p class="eyebrow">
-        {{ study.user()?.local ? 'Личный план' : 'План группы' }} ·
-        {{ row.status === 'Просрочено' ? 'Срок прошёл' : 'До' }}
-        {{ a.deadline | date: 'dd.MM.yyyy' }}
-      </p>
-      <h2>{{ a.title }}</h2>
-      <small>
-        @if (a.words.length) {
-          Слова {{ row.score.count }} из {{ a.words.length }}
+@if (plans().length) {
+  <div class="plans" [class.multiple]="plans().length > 1">
+    @for (plan of plans(); track plan.group?.id; let first = $first) {
+      @let row = plan.pending[0];
+      <section
+        class="box plan"
+        [class.priority]="first && row"
+        [attr.aria-label]="plan.group?.title || 'Личный план'"
+      >
+        <header>
+          @if (plan.group; as group) {
+            <div class="source">
+              <a routerLink="/group" [queryParams]="{ mode: 'learn', group: group.id }">
+                <i class="tile pi pi-users" aria-hidden="true"></i>
+                <b>{{ group.title }}</b>
+                <i class="pi pi-chevron-right" aria-hidden="true"></i>
+              </a>
+              @if (group.teacherName) {
+                <small>Преподаватель · {{ group.teacherName }}</small>
+              }
+            </div>
+          } @else {
+            <b>Личный план</b>
+          }
+          @if (row) {
+            <time [attr.datetime]="row.a.deadline" [class.overdue]="row.status === 'Просрочено'">
+              {{ row.status === 'Просрочено' ? 'Срок прошёл ·' : 'До' }}
+              {{ deadlineDate(row.a.deadline, study.now()) }}
+            </time>
+          }
+        </header>
+        @if (row) {
+          @let a = row.a;
+          <div class="work">
+            <h2>{{ a.title }}</h2>
+            <div class="progress">
+              @if (a.words.length) {
+                <label
+                  >Слова {{ row.score.count }} из {{ a.words.length }}
+                  <progress [max]="a.words.length" [value]="row.score.count"></progress>
+                </label>
+              }
+              @if (a.tasks.length) {
+                <label
+                  >Пункты {{ row.score.tasks.length }} из {{ a.tasks.length }}
+                  <progress [max]="a.tasks.length" [value]="row.score.tasks.length"></progress>
+                </label>
+              }
+            </div>
+          </div>
+          @if (row.score.count < a.words.length) {
+            <a
+              class="action"
+              routerLink="/train"
+              [queryParams]="{ group: a.group, assignment: a.id }"
+              >Учить слова <i aria-hidden="true" class="pi pi-arrow-right"></i
+            ></a>
+          } @else {
+            <a
+              class="action"
+              routerLink="/group"
+              [queryParams]="{ group: a.group, mode: 'learn', assignment: a.id }"
+              >К заданию <i aria-hidden="true" class="pi pi-arrow-right"></i
+            ></a>
+          }
+          @if (plan.pending.length > 1) {
+            <details>
+              <summary>Ещё {{ assignmentCount(plan.pending.length - 1) }}</summary>
+              @for (other of plan.pending.slice(1); track other.a.id) {
+                <a
+                  class="row"
+                  routerLink="/group"
+                  [queryParams]="{ group: other.a.group, mode: 'learn', assignment: other.a.id }"
+                >
+                  <b>{{ other.a.title }}</b>
+                  <small [class.overdue]="other.status === 'Просрочено'">
+                    {{ other.status === 'Просрочено' ? 'Срок прошёл ·' : 'До' }}
+                    {{ deadlineDate(other.a.deadline, study.now()) }} →
+                  </small>
+                </a>
+              }
+            </details>
+          }
+        } @else {
+          @if (plan.done) {
+            <b class="done"><i class="pi pi-check-circle" aria-hidden="true"></i> Всё выполнено</b>
+          } @else {
+            <p class="muted">Пока нет заданий</p>
+          }
+          @if (!plan.group) {
+            <a class="link" routerLink="/group" [queryParams]="{ mode: 'learn' }">К плану →</a>
+          }
         }
-        @if (a.tasks.length) {
-          {{ a.words.length ? ' · ' : '' }}Пункты {{ row.score.tasks.length }} из
-          {{ a.tasks.length }}
-        }
-      </small>
-    </div>
-    @if (row.score.count < a.words.length) {
-      <a class="action" routerLink="/train" [queryParams]="{ group: a.group, assignment: a.id }"
-        >Учить слова <i aria-hidden="true" class="pi pi-arrow-right"></i
-      ></a>
-    } @else {
-      <a
-        class="action"
-        routerLink="/group"
-        [queryParams]="{ group: a.group, mode: 'learn', assignment: a.id }"
-        >К заданию <i aria-hidden="true" class="pi pi-arrow-right"></i
-      ></a>
+      </section>
     }
-  </section>
-  @if (pending().length > 1) {
-    <details class="box">
-      <summary>Остальные задания · {{ pending().length - 1 }}</summary>
-      @for (other of pending().slice(1); track other.a.group + ':' + other.a.id) {
-        <a
-          class="row"
-          routerLink="/group"
-          [queryParams]="{ group: other.a.group, mode: 'learn', assignment: other.a.id }"
-        >
-          <b>{{ other.a.title }}</b><small>{{ other.a.deadline | date: 'dd.MM.yyyy' }} →</small>
-        </a>
-      }
-    </details>
-  }
-} @else if (study.myWork().length) {
-  <a class="bar box" routerLink="/group" [queryParams]="{ mode: 'learn' }"
-    ><b>Все задания выполнены</b><span class="link">К плану →</span></a
-  >
+  </div>
 }

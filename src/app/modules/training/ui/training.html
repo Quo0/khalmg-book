@@ -84,7 +84,8 @@
       @if (assignment; as work) {
         <div class="assignment">
           <p class="eyebrow">
-            {{ work.group === 'local' ? 'Личное задание' : 'Задание группы' }} · Урок
+            {{ work.group === 'local' ? 'Личное задание' : assignmentGroup() || 'Задание группы' }}
+            · Урок
             {{ work.lesson }}
           </p>
           <h3>{{ work.title }}</h3>

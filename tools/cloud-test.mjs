@@ -3,6 +3,7 @@ import { checkMaterials } from './check-materials.mjs';
 import { checkTeacherJournal } from './check-teacher-journal.mjs';
 import { checkWordAudio } from './check-word-audio.mjs';
 import { checkQuestions } from './check-questions.mjs';
+import { checkGroupOverview, checkGroupTasks } from './check-student-groups.mjs';
 import { createRequire } from 'node:module';
 import { chromium, expect } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
@@ -212,9 +213,12 @@ try {
   await s.getByText('Обновить', { exact: true }).click();
   await expect(s.getByText('Учить выбранные слова →')).toBeVisible();
   await s.getByRole('link', { name: 'Сегодня' }).click();
+  await expect(s.locator('kb-today-work').getByRole('link', { name: 'Группа A' })).toBeVisible();
+  await expect(s.locator('kb-today-work')).toContainText('Преподаватель · Анна');
   await expect(s.locator('kb-today-work h2')).toHaveText('К пятнице');
   await expect(s.locator('kb-today-work')).not.toContainText('Преподаю');
   await s.getByRole('link', { name: 'Учить слова', exact: true }).click();
+  await expect(s.locator('.assignment')).toContainText('Группа A');
   await s.getByText(/Начать ·/).click();
   await s.getByText('Показать ответ').click();
   await s.getByText('Хорошо').click();
@@ -267,6 +271,7 @@ try {
     id: student.id,
     invitedBy: student.invitedBy,
   });
+  await checkGroupOverview(s);
   await group.selectOption({ label: 'Группа A' });
   await t.goto(url + '/group');
   await expect(group.locator('option:checked')).toHaveText('Группа A');
@@ -298,7 +303,7 @@ try {
     await t.screenshot({ path: '.local/p52-teacher.png', fullPage: true });
   }
   const pc = await browser(student);
-  await pc.getByLabel('Группа', { exact: true }).selectOption({ label: 'Группа A' });
+  await pc.getByRole('link', { name: /Группа A/ }).click();
   await pc.getByText('Вспомнили 1 из 1').waitFor();
   await checkQuestions(t, s, pc, url);
   // Grade the very same card independently offline. The server must retain both IDs.
@@ -402,6 +407,7 @@ try {
     .toBe(true);
   await expect(selector).toContainText('Группа B');
   await expect(selector).not.toContainText('Старая группа');
+  await checkGroupTasks(pc, a.id, b.id, w.id);
   await checkGroupControls(pc, 'student');
   await pc.getByRole('button', { name: 'Настройки' }).click();
   await expect(pc.getByRole('dialog')).not.toContainText('Преподаю');
@@ -459,7 +465,7 @@ try {
   expect((await events.where('type', '==', 'review').get()).size).toBe(3);
   const tab = await pc.context().newPage();
   await tab.goto(url + '/group');
-  await tab.getByRole('heading', { name: 'Моя группа' }).waitFor();
+  await tab.getByRole('heading', { name: /Мои группы/ }).waitFor();
   await pc.getByRole('button', { name: 'Настройки' }).click();
   await pc.getByText('Выйти', { exact: true }).click();
   checks.otherTabLoggedOut = await tab
