@@ -198,18 +198,29 @@
 }
 
 @if (!workspace.student()) {
-  @if (managing() && view() !== 'create') {
+  @if (!showCreation()) {
     <button class="link create" (click)="open('create')">
       <i class="pi pi-plus" aria-hidden="true"></i> Создать группу
     </button>
   } @else {
     <div class="bar box wrap">
-      <input class="grow" placeholder="Название группы" [(ngModel)]="title" /><button
+      <input
+        class="grow"
+        placeholder="Название группы"
+        maxlength="100"
+        [disabled]="creating()"
+        [(ngModel)]="title"
+      /><button
         class="primary"
-        [disabled]="!title.trim()"
+        [disabled]="creating() || !title.trim()"
+        [attr.aria-busy]="creating()"
         (click)="create()"
       >
-        Создать группу
+        @if (creating()) {
+          <i class="pi pi-spinner pi-spin" aria-hidden="true"></i> Создаём группу…
+        } @else {
+          Создать группу
+        }
       </button>
     </div>
   }

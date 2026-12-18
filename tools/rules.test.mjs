@@ -37,7 +37,12 @@ try {
   ].map((id) => env.authenticatedContext(id, { email_verified: true, auth_time: 1700000000 }));
   const [t, s, o] = [teacher, student, other].map((ctx) => ctx.firestore());
   for (const client of [t, s, o, admin.firestore()]) {
-    for (const path of ['questions/q', 'questions/q/messages/m', 'questionDeliveries/d']) {
+    for (const path of [
+      'questions/q',
+      'questions/q/messages/m',
+      'questionDeliveries/d',
+      'groupCreations/d',
+    ]) {
       await assertFails(getDoc(doc(client, path)));
       await assertFails(setDoc(doc(client, path), { text: 'hidden' }));
     }

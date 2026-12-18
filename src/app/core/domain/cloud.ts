@@ -172,7 +172,7 @@ export abstract class RemoteReviewsRepository {
 }
 export abstract class GroupsRepository {
   abstract load(user: Profile): Promise<Classroom>;
-  abstract create(title: string): Promise<string>;
+  abstract create(title: string, requestId: string): Promise<string>;
   abstract publish(work: Assignment): Promise<void>;
   abstract attach(data: Material, file?: File): Promise<void>;
   abstract publishWordAudio(group: string, word: string, id: string, file: File): Promise<void>;

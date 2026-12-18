@@ -75,8 +75,22 @@ async function managed(tx, p, id) {
 exports.registerProfile = transaction(async (tx, p) => p);
 exports.createGroup = transaction(async (tx, p, d) => {
   requireAccess(p.admin || p.teacher);
-  const ref = groups.doc(randomUUID()),
-    title = field(d.title);
+  const title = field(d.title);
+  const legacy = d.requestId === undefined;
+  if (!legacy && (typeof d.requestId !== 'string' || !/^[a-zA-Z0-9_-]{1,100}$/.test(d.requestId)))
+    throw new HttpsError('invalid-argument', 'Некорректный идентификатор создания группы');
+  // Only older clients lack an operation ID. Their short window starts at the first creation.
+  const identity = legacy ? [p.id, 'legacy', title] : [p.id, 'request', d.requestId];
+  const receipt = db.collection('groupCreations').doc(hash(JSON.stringify(identity)));
+  const previous = (await tx.get(receipt)).data();
+  const fingerprint = hash(title);
+  const at = Date.now();
+  if (previous && (!legacy || at - previous.at < 10000)) {
+    if (previous.fingerprint !== fingerprint)
+      throw new HttpsError('invalid-argument', 'У этой операции уже есть другое название группы');
+    return previous.group;
+  }
+  const ref = groups.doc(randomUUID());
   tx.create(ref, {
     id: ref.id,
     title,
@@ -86,6 +100,7 @@ exports.createGroup = transaction(async (tx, p, d) => {
     access: [p.id],
   });
   log(tx, p, 'Создана группа', title, ref.id);
+  tx.set(receipt, { group: ref.id, fingerprint, at });
   return ref.id;
 });
 function include(tx, snapshot, p, inviter) {

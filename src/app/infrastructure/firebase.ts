@@ -380,8 +380,25 @@ export function firebaseProviders(config: {
         if (!result.groups.some((g) => g.id === id)) this.recordings.delete(id);
       return result;
     }
-    async create(title: string) {
-      return call<string>('createGroup', { title });
+    async create(title: string, requestId: string) {
+      // The first attempt may already have committed. Retry once with the same ID.
+      for (let attempt = 0; attempt < 2; attempt++) {
+        try {
+          return await call<string>('createGroup', { title, requestId });
+        } catch (e) {
+          const code = (e as { code?: string }).code;
+          if (
+            code !== 'functions/deadline-exceeded' &&
+            code !== 'functions/unavailable' &&
+            code !== 'functions/internal'
+          )
+            throw e;
+          if (!navigator.onLine) break;
+        }
+      }
+      throw Error(
+        'Не удалось подтвердить создание группы. Проверьте соединение и повторите попытку.',
+      );
     }
     async publish(work: Assignment) {
       await setDoc(doc(db, 'groups', work.group, 'work', work.id), work);

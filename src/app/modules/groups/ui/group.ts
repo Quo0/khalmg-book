@@ -1,5 +1,5 @@
 import { toSignal } from '@angular/core/rxjs-interop';
-import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { Component, computed, DestroyRef, effect, inject, signal, untracked } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { QuestionsService } from '../../../core/application/questions.service';
 import { Workspace, watchDraft } from '../../../core/application/workspace';
@@ -38,6 +38,9 @@ export class GroupPage {
   user = this.study.user()!;
   classroom = inject(ClassroomService);
   readonly questions = inject(QuestionsService);
+  private readonly destroy = inject(DestroyRef);
+  private readonly creationKey = 'kb-create-group:' + this.user.id;
+  readonly creating = signal(false);
   private readonly lastKey = 'kb-teaching-group:' + this.user.id;
   private readonly lastGroup = signal(localStorage.getItem(this.lastKey));
   private readonly router = inject(Router);
@@ -48,10 +51,10 @@ export class GroupPage {
   }
   readonly groups = this.workspace.groups;
   constructor() {
-    watchDraft(() => !!this.title.trim());
+    watchDraft(() => this.showCreation() && !!this.title.trim());
     effect(() => {
       const mode = this.workspace.mode();
-      this.title = '';
+      this.title = mode === 'student' ? '' : (this.pendingCreation()?.title ?? '');
       if (mode !== 'student') untracked(() => void this.study.run(() => this.classroom.refresh()));
     });
     effect(() => {
@@ -166,18 +169,48 @@ export class GroupPage {
     const key = this.current()?.id + ':' + number;
     this.expanded.update((values) => ({ ...values, [key]: !this.shown(number) }));
   }
-  run(fn: () => Promise<unknown>) {
-    void this.study.run(async () => {
-      await fn();
-      await this.study.sync();
-      this.study.flash('Сохранено');
-    });
+  readonly showCreation = computed(
+    () => !this.workspace.student() && (!this.managing() || this.view() === 'create'),
+  );
+
+  private pendingCreation(): { title: string; requestId: string } | undefined {
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(this.creationKey) ?? 'null');
+      if (
+        typeof saved?.title === 'string' &&
+        typeof saved.requestId === 'string' &&
+        /^[a-zA-Z0-9_-]{1,100}$/.test(saved.requestId)
+      )
+        return saved;
+    } catch {
+      // An unreadable draft must not prevent opening the group page.
+    }
+    return undefined;
   }
   create() {
-    this.run(async () => {
-      const id = await this.study.groups.create(this.title);
-      this.title = '';
-      await this.navigate(this.mode(), id);
+    const title = this.title.trim();
+    if (!title || !this.showCreation() || this.creating()) return;
+    const mode = this.mode();
+    const navigation = this.router.lastSuccessfulNavigation();
+    this.creating.set(true);
+    void this.study.run(async () => {
+      try {
+        const previous = this.pendingCreation();
+        const requestId = previous?.title === title ? previous.requestId : crypto.randomUUID();
+        sessionStorage.setItem(this.creationKey, JSON.stringify({ title, requestId }));
+        const id = await this.study.groups.create(title, requestId);
+        if (this.pendingCreation()?.requestId === requestId)
+          sessionStorage.removeItem(this.creationKey);
+        if (!this.destroy.destroyed && this.router.lastSuccessfulNavigation() === navigation)
+          this.title = '';
+        await this.study.sync();
+        if (!this.destroy.destroyed && this.router.lastSuccessfulNavigation() === navigation) {
+          await this.navigate(mode, id);
+          this.study.flash('Группа создана');
+        }
+      } finally {
+        this.creating.set(false);
+      }
     });
   }
   check(a: Assignment, i: number) {
