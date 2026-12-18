@@ -186,9 +186,30 @@ try {
   const { page: t, user: teacher } = await receive(teacherLink, teacherEmail);
   expect(teacher).toMatchObject({ teacher: true, admin: false, invitedBy: { id: owner.id } });
   await checkGroupControls(t, 'teacher');
-  await t.getByPlaceholder('Название группы').fill('Группа A');
-  await t.getByText('Создать группу', { exact: true }).click();
+  const titleField = t.getByPlaceholder('Название группы');
+  const createGroup = t.getByRole('button', { name: 'Создать группу', exact: true });
+  const calls = [];
+  const gate = Promise.withResolvers();
+  const endpoint = '**/createGroup';
+  await t.route(endpoint, async (route) => {
+    if (route.request().method() !== 'POST') return route.continue();
+    calls.push(route.request().postDataJSON().data);
+    await gate.promise;
+    await route.continue();
+  });
+  await titleField.fill('Группа A');
+  // Two clicks in the same event loop, before the next change detection pass.
+  await createGroup.evaluate((button) => {
+    button.click();
+    button.click();
+  });
+  await expect(titleField).toBeDisabled();
+  await expect(t.getByRole('button', { name: 'Создаём группу…' })).toBeDisabled();
+  gate.resolve();
   await t.getByRole('button', { name: 'Пригласить', exact: true }).click();
+  await t.unroute(endpoint);
+  expect(calls).toHaveLength(1);
+  expect(calls[0].requestId).toBeTruthy();
   const email = randomUUID() + '@example.test';
   const link = await send(t, 'Мария', email);
   const { page: s, user: student } = await receive(link, email, true);
@@ -238,11 +259,35 @@ try {
   await t.getByRole('button', { name: 'Создать группу', exact: true }).click();
   const checks = {};
   // Switching groups must never present the previous group's invitation.
-  await t.getByPlaceholder('Название группы').fill('Группа B');
-  await t.getByText('Создать группу', { exact: true }).click();
+  // Simulate a lost response after commit, including the automatic retry.
+  await t.route(endpoint, async (route) => {
+    if (route.request().method() !== 'POST') return route.continue();
+    calls.push(route.request().postDataJSON().data);
+    if (calls.length > 3) return route.continue();
+    const response = await route.fetch();
+    expect(response.ok()).toBe(true);
+    await route.fulfill({
+      response,
+      status: 504,
+      json: { error: { status: 'DEADLINE_EXCEEDED', message: 'timeout' } },
+    });
+  });
+  await titleField.fill('Группа B');
+  await createGroup.click();
+  await expect(t.getByText(/Не удалось подтвердить создание группы/)).toBeVisible();
+  await expect(titleField).toHaveValue('Группа B');
+  await expect(createGroup).toBeEnabled();
+  await t.reload();
+  await expect(titleField).toHaveValue('Группа B');
+  await createGroup.click();
   const group = t.getByLabel('Группа', { exact: true });
   await expect(group).toContainText('Группа B');
   await expect(group.locator('option:checked')).toHaveText('Группа B');
+  await t.unroute(endpoint);
+  expect(calls).toHaveLength(4);
+  expect(calls[1].requestId).not.toBe(calls[0].requestId);
+  expect(calls.slice(1)).toEqual([calls[1], calls[1], calls[1]]);
+  expect((await db.collection('groups').where('teacher', '==', teacher.id).get()).size).toBe(2);
   await expect(t.locator('kb-material-list')).toHaveCount(0);
   checks.inviteIsScoped = (await t.locator('input[readonly]').count()) === 0;
   // A signed-in student accepts a second group without mail, a password change or a new ID.

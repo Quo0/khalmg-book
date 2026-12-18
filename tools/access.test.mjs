@@ -59,6 +59,36 @@ async function invoke(user, name, data) {
   return json.result;
 }
 const denied = (promise) => assert.rejects(promise, /PERMISSION_DENIED/);
+async function checkGroupCreation(a, b, student, admin) {
+  const title = 'Параллельное создание';
+  const requestId = randomUUID();
+  const submit = (user, data) => invoke(user, 'createGroup', data);
+  const send = () => submit(a, { title, requestId });
+  const ids = await Promise.all(Array.from({ length: 10 }, send));
+  assert.equal(new Set(ids).size, 1);
+  const [id] = ids;
+  assert.equal(await submit(a, { title: '  ' + title + ' ', requestId }), id);
+  await assert.rejects(submit(a, { title: 'Другое', requestId }), /INVALID_ARGUMENT/);
+  await assert.rejects(submit(a, { title, requestId: '' }), /INVALID_ARGUMENT/);
+  await denied(submit(student, { title, requestId }));
+  assert.equal((await db.collection('groups').where('title', '==', title).get()).size, 1);
+  const audit = await db.collection('audit').where('group', '==', id).get();
+  assert.equal(audit.size, 1);
+  assert.equal(audit.docs[0].get('action'), 'Создана группа');
+  assert.notEqual(await submit(b, { title, requestId }), id);
+  assert.notEqual(await submit(a, { title, requestId: randomUUID() }), id);
+  const adminId = await submit(admin, { title, requestId });
+  assert.notEqual(adminId, id);
+  assert.equal(await submit(admin, { title, requestId }), adminId);
+  const legacy = () => submit(a, { title: 'Старая версия' });
+  const [first, second] = await Promise.all([legacy(), legacy()]);
+  assert.equal(first, second);
+  const receipts = await db.collection('groupCreations').where('group', '==', first).get();
+  assert.equal(receipts.size, 1);
+  await receipts.docs[0].ref.update({ at: Date.now() - 11000 });
+  assert.notEqual(await legacy(), first);
+  console.log('Concurrent group creation, replay, permissions and legacy clients OK');
+}
 const ref = (token) => db.doc('invites/' + createHash('sha256').update(token).digest('hex'));
 const join = (p, token) => invoke(p, 'join', { token });
 const prepare = (token, email) => invoke(null, 'join', { action: 'prepare', token, email });
@@ -89,6 +119,7 @@ try {
   await denied(adminAction(owner, { email: s.email, teacher: true, name: s.name }));
   await denied(adminAction(a, { action: 'list' }));
   await denied(invite(a, s));
+  await checkGroupCreation(a, b, s, owner);
   const group = await invoke(a, 'createGroup', { title: 'Проверка' });
   const other = await invoke(b, 'createGroup', { title: 'Другая группа' });
   await denied(invite(a, s, other));
