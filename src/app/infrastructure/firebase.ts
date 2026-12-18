@@ -1,4 +1,4 @@
-import { Provider } from '@angular/core';
+import { inject, Provider } from '@angular/core';
 import { initializeApp, FirebaseOptions } from 'firebase/app';
 import {
   sendPasswordResetEmail,
@@ -31,7 +31,10 @@ import {
 import { getStorage, connectStorageEmulator, ref, getBlob, uploadBytes } from 'firebase/storage';
 import { connectFunctionsEmulator, getFunctions, httpsCallable } from 'firebase/functions';
 import { region } from '../../../functions/region.json';
+import { wordAudioPath } from '../modules/training/domain/word-audio';
 import {
+  ActiveProfile,
+  WordAudio,
   AuthRepository,
   AdministrationRepository,
   InvitationsRepository,
@@ -311,8 +314,35 @@ export function firebaseProviders(config: {
   }
   const files = new FirebaseFiles();
   class FirebaseGroups implements GroupsRepository {
+    private profile = inject(ActiveProfile);
+    // Each word has one current take. Fetch only replacements after the first sync.
+    private recordings = new Map<string, { takes: Map<string, WordAudio>; cursor?: Timestamp }>();
+    private async readAudio(group: string) {
+      const state = this.recordings.get(group) ?? { takes: new Map<string, WordAudio>() };
+      const items = collection(db, 'groups', group, 'wordAudio');
+      const snapshot = await getDocsFromServer(
+        state.cursor ? query(items, where('publishedAt', '>=', state.cursor)) : items,
+      );
+      for (const row of snapshot.docs) {
+        const { id, author, name, publishedAt } = row.data();
+        if (!(publishedAt instanceof Timestamp)) continue;
+        state.takes.set(row.id, {
+          group,
+          word: row.id,
+          id,
+          author,
+          name,
+          publishedAt: publishedAt.toMillis(),
+        });
+        if (!state.cursor || publishedAt.valueOf() > state.cursor.valueOf())
+          state.cursor = publishedAt;
+      }
+      this.recordings.set(group, state);
+      return state.takes.values();
+    }
     async load(u: Profile) {
       const result = emptyClass();
+      result.wordAudio = [];
       const groups = await getDocsFromServer(
         u.admin
           ? collection(db, 'groups')
@@ -321,6 +351,8 @@ export function firebaseProviders(config: {
       for (const group of groups.docs) {
         const g = group.data() as Group;
         result.groups.push(g);
+        if (g.teacher === u.id || g.members.some((m) => m.id === u.id))
+          result.wordAudio.push(...(await this.readAudio(g.id)));
         const path = 'groups/' + group.id + '/';
         const read = async <T>(key: string, own = false) => {
           const c = collection(db, path + key);
@@ -344,6 +376,8 @@ export function firebaseProviders(config: {
           })),
         );
       }
+      for (const id of this.recordings.keys())
+        if (!result.groups.some((g) => g.id === id)) this.recordings.delete(id);
       return result;
     }
     async create(title: string) {
@@ -355,6 +389,17 @@ export function firebaseProviders(config: {
     async attach(m: Material, file?: File) {
       if (file) await files.put(m.path, file);
       await setDoc(doc(db, 'groups', m.group, 'materials', m.id), m);
+    }
+    async publishWordAudio(group: string, word: string, id: string, file: File) {
+      const { id: author, name } = this.profile.require();
+      // Upload a new object first so a failed upload leaves the previous take playable.
+      await files.put(wordAudioPath({ group, word, author, id }), file);
+      await setDoc(doc(db, 'groups', group, 'wordAudio', word), {
+        id,
+        author,
+        name,
+        publishedAt: serverTimestamp(),
+      });
     }
   }
   return [

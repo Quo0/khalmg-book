@@ -17,6 +17,7 @@ try {
     for (const id of ['teacher', 'student', 'other', 'blocked', 'admin'])
       await setDoc(doc(db, 'profiles', id), {
         id,
+        name: id + ' name',
         admin: id === 'admin',
         status: id === 'blocked' ? 'blocked' : 'active',
         enrolled: id !== 'other',
@@ -93,6 +94,43 @@ try {
       contentType: 'audio/mpeg',
     }),
   );
+  // Only the assigned teacher can sign a pronunciation, even for an administrator.
+  const word = 'p1-1-1';
+  const pronunciation = 'groups/one/wordAudio/' + word;
+  const take = {
+    author: 'teacher',
+    name: 'teacher name',
+    id: crypto.randomUUID(),
+    publishedAt: serverTimestamp(),
+  };
+  await assertFails(setDoc(doc(s, pronunciation), take));
+  await assertFails(setDoc(doc(t, pronunciation), { ...take, name: 'Чужое имя' }));
+  await assertFails(setDoc(doc(t, pronunciation), { ...take, author: 'other' }));
+  await assertFails(setDoc(doc(t, 'groups/one/wordAudio/custom'), take));
+  await assertFails(
+    setDoc(doc(admin.firestore(), pronunciation), {
+      ...take,
+      author: 'admin',
+      name: 'admin name',
+    }),
+  );
+  await assertSucceeds(setDoc(doc(t, pronunciation), take));
+  await assertSucceeds(getDoc(doc(s, pronunciation)));
+  await assertFails(getDoc(doc(o, pronunciation)));
+  await assertFails(getDoc(doc(blocked.firestore(), pronunciation)));
+  await assertFails(setDoc(doc(s, pronunciation), { ...take, id: crypto.randomUUID() }));
+  await assertSucceeds(setDoc(doc(t, pronunciation), { ...take, id: crypto.randomUUID() }));
+  const sound = 'wordAudio/one/' + word + '/teacher/' + take.id;
+  const upload = (ctx, type = 'audio/mpeg') =>
+    uploadBytes(ref(ctx.storage(), sound), new Uint8Array([5]), { contentType: type });
+  await assertFails(upload(student));
+  await assertFails(upload(admin));
+  await assertFails(upload(teacher, 'image/png'));
+  await assertSucceeds(upload(teacher));
+  await assertFails(upload(teacher));
+  await assertSucceeds(getBytes(ref(student.storage(), sound)));
+  await assertFails(getBytes(ref(other.storage(), sound)));
+  await assertFails(getBytes(ref(blocked.storage(), sound)));
   console.log('Firestore and Storage access checks passed');
 } finally {
   await env.clearFirestore();

@@ -44,4 +44,7 @@ export class DisabledCloud implements RemoteReviewsRepository, GroupsRepository,
   async attach(): Promise<never> {
     return this.unavailable();
   }
+  async publishWordAudio(): Promise<never> {
+    return this.unavailable();
+  }
 }

@@ -5,6 +5,28 @@
     <button class="outline" [disabled]="busy()" (click)="finish()">Завершить</button>
   </header>
   <progress aria-label="Пройдено карточек" [value]="index()" [max]="plan().keys.length"></progress>
+  <ng-template #recordings>
+    @for (take of takes(); track path(take)) {
+      @let active = player.key() === path(take);
+      <button
+        class="pronunciation"
+        (click)="listenTeacher(take)"
+        [disabled]="active && !player.title()"
+      >
+        <i
+          aria-hidden="true"
+          [class]="
+            active && !player.title()
+              ? 'pi pi-spin pi-spinner'
+              : active && player.playing()
+                ? 'pi pi-pause'
+                : 'pi pi-volume-up'
+          "
+        ></i>
+        <span>Запись от учителя ({{ take.name }})</span>
+      </button>
+    }
+  </ng-template>
   <section class="flashcard">
     <div class="front">
       <div class="bar source">
@@ -23,9 +45,14 @@
       <div class="prompt" aria-live="polite">
         <small>{{ forward() ? 'Переведите на русский' : 'Вспомните по-калмыцки' }}</small>
         @if (plan().listening) {
-          <button class="action" (click)="listen(w)">
-            <i class="pi pi-volume-up"></i> Послушать
-          </button>
+          <ng-container [ngTemplateOutlet]="recordings" />
+          @if (personal().has(audioKey(w))) {
+            <button class="action" (click)="listen(w)">
+              <i class="pi pi-volume-up"></i> {{ takes().length ? 'Моя запись' : 'Послушать' }}
+            </button>
+          } @else if (!takes().length) {
+            <small>Запись недоступна. Проверьте подключение к интернету.</small>
+          }
         } @else if (w.word) {
           @let term = forward() ? w.word : w.ru;
           <h2 [class.long]="term.length > 15">{{ term }}</h2>
@@ -54,13 +81,17 @@
           }
         </div>
         <div class="recording">
-          @if (player.names().includes(audioKey(w))) {
+          @if (personal().has(audioKey(w)) && !plan().listening) {
             <button class="link" (click)="listen(w)">▶ Запись</button>
           }
-          <button class="link" (click)="upload.click()">
-            <i class="pi pi-paperclip"></i> Прикрепить аудио
-          </button>
-          <input #upload type="file" accept="audio/*" hidden (change)="attach($event, w)" />
+          @if (study.user()?.local) {
+            <button class="link" (click)="upload.click()">
+              <i class="pi pi-paperclip"></i> Прикрепить аудио
+            </button>
+            <input #upload type="file" accept="audio/*" hidden (change)="attach($event, w)" />
+          } @else if (canPublish()) {
+            <kb-word-audio-composer [word]="w" />
+          }
         </div>
       } @else {
         <svg
@@ -86,6 +117,11 @@
         </svg>
       }
     </div>
+    @if (takes().length && !plan().listening) {
+      <div class="pronunciations" [class.hidden]="!revealed()">
+        <ng-container [ngTemplateOutlet]="recordings" />
+      </div>
+    }
   </section>
   <div class="actions">
     @if (!revealed()) {

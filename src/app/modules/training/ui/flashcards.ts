@@ -1,7 +1,20 @@
-import { Component, computed, inject, input, output, signal } from '@angular/core';
+import {
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  OnDestroy,
+  output,
+  signal,
+} from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { StudyService } from '../../../core/application/study.service';
-import { Assignment } from '../../../core/domain/cloud';
+import { Assignment, WordAudio } from '../../../core/domain/cloud';
+import { CardAudio } from '../application/card-audio';
+import { wordAudioPath } from '../domain/word-audio';
+import { WordAudioComposer } from './word-audio-composer';
 import { Player } from '../../materials/application/player';
 import { Scan } from '../../books/ui/scan';
 import { Entry } from '../../books/domain/book';
@@ -25,16 +38,31 @@ function interval(ms: number) {
 
 @Component({
   selector: 'kb-flashcards',
-  imports: [RouterLink, Scan, CardPhoto],
+  imports: [RouterLink, Scan, CardPhoto, NgTemplateOutlet, WordAudioComposer],
   templateUrl: './flashcards.html',
   styleUrl: './flashcards.scss',
 })
-export class Flashcards {
+export class Flashcards implements OnDestroy {
   readonly cardIllustration = cardIllustration;
   study = inject(StudyService);
   player = inject(Player);
+  readonly audio = inject(CardAudio);
   plan = input.required<CardPlan>();
   assignment = input<Assignment>();
+  private readonly recordings = computed(() => this.audio.recordings(this.assignment()?.group));
+  readonly takes = computed(() => this.recordings().get(this.current()?.id ?? '') ?? []);
+  readonly personal = computed(() => this.audio.personal(this.assignment()?.group));
+  readonly canPublish = computed(
+    () => !!this.current()?.lesson && !this.assignment() && this.audio.teaching().length > 0,
+  );
+  readonly path = wordAudioPath;
+  constructor() {
+    effect(() => {
+      const key = this.player.key();
+      if (key.startsWith('wordAudio/') && !this.takes().some((take) => this.path(take) === key))
+        this.player.stop();
+    });
+  }
   closed = output<void>();
   labels = labels;
   index = signal(0);
@@ -46,18 +74,33 @@ export class Flashcards {
   forward = computed(() => this.key()?.endsWith(':k'));
   times: string[] = [];
   audioKey(w: Entry) {
-    return 'Аудиокарточка · ' + w.id;
+    return this.audio.personalKey(w.id);
   }
   listen(w: Entry) {
+    if (!this.personal().has(this.audioKey(w))) return;
     void this.study.run(() => this.player.open(this.audioKey(w)));
   }
+  listenTeacher(take: WordAudio) {
+    if (!this.takes().includes(take)) return;
+    void this.study.run(() =>
+      this.player.pronunciation(this.path(take), 'Запись от учителя (' + take.name + ')'),
+    );
+  }
   attach(event: Event, w: Entry) {
+    if (!this.study.user()?.local) return;
     const file = (event.target as HTMLInputElement).files?.[0];
     if (file) void this.study.run(() => this.player.add(file, this.audioKey(w)));
   }
   private stopAudio() {
     const word = this.current();
-    if (word && this.player.key() === this.audioKey(word)) this.player.stop();
+    if (
+      this.player.key().startsWith('wordAudio/') ||
+      (word && this.player.key() === this.audioKey(word))
+    )
+      this.player.stop();
+  }
+  ngOnDestroy() {
+    this.stopAudio();
   }
   finish() {
     this.stopAudio();

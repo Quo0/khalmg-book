@@ -1,0 +1,121 @@
+<button
+  type="button"
+  class="icon"
+  aria-label="Добавить произношение"
+  title="Добавить произношение"
+  aria-haspopup="dialog"
+  (click)="show()"
+>
+  <i aria-hidden="true" class="pi pi-microphone"></i>
+</button>
+<dialog
+  #panel
+  aria-labelledby="word-audio-title"
+  (cancel)="saving() ? $event.preventDefault() : clear()"
+>
+  <div class="stack">
+    <header class="bar">
+      <h2 id="word-audio-title">Добавить произношение</h2>
+      <button class="icon" aria-label="Закрыть" (click)="close()" [disabled]="saving()">
+        <i class="pi pi-times" aria-hidden="true"></i>
+      </button>
+    </header>
+    <div class="word">
+      <b lang="xal">{{ word().word }}</b>
+      <small>{{ word().ru }}</small>
+    </div>
+    <input
+      #picker
+      type="file"
+      accept="audio/*"
+      hidden
+      (change)="choose(picker.files?.[0]); picker.value = ''"
+    />
+    @switch (recorder.phase()) {
+      @case ('requesting') {
+        <p role="status">Разрешите доступ к микрофону в браузере.</p>
+      }
+      @case ('recording') {
+        <button class="primary" (click)="recorder.stop()">
+          <i class="pi pi-stop" aria-hidden="true"></i> Остановить запись · {{ duration() }}
+        </button>
+      }
+      @case ('finishing') {
+        <p role="status">Готовим запись…</p>
+      }
+      @default {
+        @if (draft(); as src) {
+          <audio
+            [src]="src"
+            controls
+            preload="auto"
+            aria-label="Прослушать черновик"
+            (canplay)="playable.set(true)"
+            (error)="
+              playable.set(false); error.set('Этот файл не воспроизводится. Выберите другой.')
+            "
+          ></audio>
+          <small>{{ file()?.name }}</small>
+        }
+        <div class="buttons">
+          <button [class]="draft() ? 'link' : 'action'" [disabled]="saving()" (click)="record()">
+            <i aria-hidden="true" class="pi pi-microphone"></i>
+            {{ draft() ? 'Перезаписать' : 'Начать запись' }}
+          </button>
+          <button
+            [class]="draft() ? 'link' : 'outline'"
+            [disabled]="saving()"
+            (click)="picker.click()"
+          >
+            <i aria-hidden="true" class="pi pi-paperclip"></i> Выбрать файл
+          </button>
+        </div>
+      }
+    }
+    <fieldset [disabled]="saving()">
+      <legend>Кто услышит запись</legend>
+      @if (groups().length > 1) {
+        <label class="all">
+          <input
+            #everyone
+            type="checkbox"
+            [checked]="all()"
+            [indeterminate]="!!selected().length && !all()"
+            (change)="toggleAll(everyone.checked)"
+          />
+          Все мои группы
+        </label>
+      }
+      @for (group of groups(); track group.id) {
+        <label>
+          <input
+            #box
+            type="checkbox"
+            [checked]="selected().includes(group.id)"
+            (change)="toggle(group.id, box.checked)"
+          />
+          {{ group.title }}
+        </label>
+      }
+    </fieldset>
+    @if (replacing()) {
+      <small>Новая запись заменит прежнее произношение этого слова в выбранных группах.</small>
+    }
+    @if (error()) {
+      <p role="alert">{{ error() }}</p>
+    }
+    @if (!study.online()) {
+      <small>Для публикации подключитесь к интернету.</small>
+    }
+    <div class="bar">
+      <button class="outline" [disabled]="saving()" (click)="close()">Отмена</button>
+      <button
+        class="primary grow"
+        (click)="publish()"
+        [disabled]="!selected().length || !playable() || saving() || !study.online()"
+      >
+        {{ saving() ? 'Публикуем…' : 'Опубликовать' }}
+      </button>
+    </div>
+  </div>
+</dialog>
