@@ -23,7 +23,7 @@ import {
         <p class="eyebrow">Практический курс · Часть I</p>
         <h1>Учебник</h1>
       </div>
-      <a class="outline" routerLink="/downloads"><i class="pi pi-download"></i> Загрузки</a>
+      <a class="outline" routerLink="/downloads"><i class="pi pi-download"></i> Учебник офлайн</a>
     </div>
     <kb-route-tabs [tabs]="sections" />
     @if (mode() === 1) {
@@ -129,9 +129,27 @@ export class Library {
         <p class="eyebrow">Урок {{ lesson }} · стр. {{ s.start - 1 }}–{{ s.end - 1 }}</p>
         <h1>{{ s.title }}</h1>
       </div>
-      <button class="icon" aria-label="Скачать урок" [disabled]="dl.busy()" (click)="dl.run(s)">
-        <i [class]="dl.saved.value().includes(s.id) ? 'pi pi-check' : 'pi pi-download'"></i>
-      </button>
+      @if (dl.saved.value().ids.includes(s.id)) {
+        <a
+          class="icon"
+          routerLink="/downloads"
+          aria-label="Сохранено для чтения офлайн. К загрузкам"
+          title="Сохранено для чтения офлайн. К загрузкам"
+          ><i class="pi pi-check"></i
+        ></a>
+      } @else {
+        @let label =
+          dl.bySection() ? 'Скачать урок для чтения офлайн' : 'Скачать учебник для чтения офлайн';
+        <button
+          class="icon"
+          [attr.aria-label]="label"
+          [title]="label"
+          [disabled]="dl.busy()"
+          (click)="dl.download(s)"
+        >
+          <i class="pi pi-download"></i>
+        </button>
+      }
     </div>
     <section class="box stack">
       <div class="bar">
@@ -222,56 +240,138 @@ export class Lesson {
 }
 @Component({
   imports: [RouterLink],
-  template: ` <div class="heading">
-      <h1>Загрузки</h1>
-      <a class="link" routerLink="/book">Учебник →</a>
+  template: `
+    @let saved = dl.saved.value().ids;
+    @let complete = saved.length === sections.length;
+    <div class="heading">
+      <div>
+        <p class="eyebrow">Загрузки</p>
+        <h1>Учебник без&nbsp;интернета</h1>
+      </div>
+      @if (!complete) {
+        <a class="link" routerLink="/book">Учебник →</a>
+      }
     </div>
     <div class="box stack">
       <h2>ПККЯ · Часть I</h2>
-      <p>{{ dl.saved.value().length }} из {{ sections.length }} разделов на устройстве</p>
+      @if (!complete) {
+        <p>
+          {{
+            dl.bySection()
+              ? 'Скачайте весь учебник или отдельные разделы, чтобы читать без интернета.'
+              : 'Скачайте учебник, чтобы читать без интернета. Все разделы сохранятся в этом браузере.'
+          }}
+        </p>
+      }
+      <div class="bar wrap">
+        <p>{{ saved.length }} из {{ sections.length }} разделов на устройстве</p>
+        <small role="status">{{ dl.pending() }}</small>
+      </div>
+      <progress
+        aria-label="Сохранено разделов"
+        [max]="sections.length"
+        [value]="saved.length"
+      ></progress>
       <div role="status">
         @if (dl.offline.isLoading()) {
-          <small>Подготовка приложения к работе без сети… Пока оставайтесь онлайн.</small>
+          <small>Готовим приложение к работе без сети. Пока оставайтесь онлайн.</small>
         } @else if (dl.offline.value()) {
           <small><i class="pi pi-check-circle"></i> Приложение готово к работе без сети</small>
         } @else {
-          <small>Готовность к работе без сети не подтверждена.</small>
+          <small>Пока не удалось проверить, откроется ли приложение без интернета.</small>
           <button type="button" class="link" (click)="dl.offline.reload()">
             Проверить ещё раз
           </button>
         }
       </div>
-      <progress [max]="sections.length" [value]="dl.saved.value().length"></progress>
-      <div class="bar wrap">
-        <button class="primary" [disabled]="dl.busy()" (click)="dl.run()">
-          {{ dl.busy() ? 'Загрузка…' : 'Скачать книгу' }}
-        </button>
-        <label class="outline"
-          >Выбрать PDF<input hidden type="file" accept="application/pdf" (change)="pick($event)"
-        /></label>
-        <button class="link" [disabled]="dl.busy()" (click)="dl.clear()">Удалить книгу</button>
+      <div class="bar wrap actions">
+        @if (complete) {
+          <a class="primary" routerLink="/book"><i class="pi pi-book"></i> Открыть учебник</a>
+        } @else {
+          <button class="primary" [disabled]="dl.busy()" (click)="dl.download()">
+            <i class="pi pi-download"></i> Скачать весь учебник
+          </button>
+        }
+        @if (saved.length) {
+          <button class="link" [disabled]="dl.busy()" (click)="dl.clear()">
+            Удалить офлайн-копию
+          </button>
+        }
       </div>
-      <small
-        >Откройте «ПККЯ часть 1.pdf» с устройства или скачайте подготовленные разделы. Для цельного
-        файла удаление доступно сразу для всей книги.</small
-      >
-    </div>
-    <div class="box list">
-      @for (s of sections; track s.id) {
-        <button class="row" [disabled]="dl.busy()" (click)="dl.run(s)">
-          <span>{{ s.lesson ? 'Урок ' + s.lesson + ' · ' : '' }}{{ s.title }}</span
-          ><i
-            [class]="dl.saved.value().includes(s.id) ? 'pi pi-check-circle' : 'pi pi-download'"
-          ></i>
-        </button>
+      @if (saved.length) {
+        <small>Копия удалится только из кэша этого браузера. {{ dl.preserved() }}</small>
       }
-    </div>`,
+    </div>
+    @if (dl.bySection() || complete) {
+      <details class="box list" [open]="dl.bySection()">
+        <summary class="inset">
+          {{ dl.bySection() ? 'Разделы учебника' : 'Сохранённые разделы' }}
+        </summary>
+        @for (s of sections; track s.id) {
+          @let title = (s.lesson ? 'Урок ' + s.lesson + ' · ' : '') + s.title;
+          <div class="row">
+            @if (saved.includes(s.id)) {
+              <i class="pi pi-check-circle" aria-label="Сохранено" role="img"></i>
+            }
+            <span class="grow">{{ title }}</span>
+            @if (dl.bySection() && saved.includes(s.id)) {
+              <button
+                class="link remove"
+                [attr.aria-label]="'Удалить из кэша раздел «' + title + '»'"
+                [disabled]="dl.busy()"
+                (click)="dl.clear(s)"
+              >
+                Удалить из кэша
+              </button>
+            } @else if (dl.bySection()) {
+              <button
+                class="link"
+                [attr.aria-label]="'Скачать раздел «' + title + '»'"
+                [disabled]="dl.busy()"
+                (click)="dl.download(s)"
+              >
+                <i class="pi pi-download"></i> Скачать
+              </button>
+            }
+          </div>
+        }
+      </details>
+    }
+  `,
+  styles: `
+    .inset {
+      margin: 0;
+    }
+    .row {
+      padding-block: 8px;
+      min-height: 60px;
+    }
+    .row .pi-check-circle {
+      color: var(--green);
+    }
+    .row .grow {
+      overflow-wrap: anywhere;
+    }
+    .link {
+      min-height: 44px;
+    }
+    .remove {
+      color: var(--dim);
+    }
+    @media (max-width: 480px) {
+      .actions {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 4px;
+      }
+    }
+  `,
 })
 export class DownloadPage {
   dl = inject(Downloads);
   sections = sections;
-  pick(e: Event) {
-    const f = (e.target as HTMLInputElement).files?.[0];
-    if (f) void this.dl.import(f);
+  constructor() {
+    // Читалка тоже сохраняет страницы при открытии.
+    this.dl.saved.reload();
   }
 }

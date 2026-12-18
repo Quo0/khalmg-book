@@ -80,7 +80,7 @@ import { DocumentRenderer, sectionAt } from '../domain/book';
       } @else if (image.error()) {
         <section class="stack">
           <h3>Страница недоступна</h3>
-          <span>Загрузите этот раздел или выберите оригинальный PDF.</span
+          <span>Подключитесь к интернету и скачайте учебник для чтения офлайн.</span
           ><a routerLink="/downloads" class="primary">К загрузкам</a
           ><button class="outline" (click)="image.reload()">Повторить</button>
         </section>

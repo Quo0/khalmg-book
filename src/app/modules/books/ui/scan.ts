@@ -6,7 +6,7 @@ import { DocumentRenderer, Entry } from '../domain/book';
     @if (image.isLoading()) {
       <span class="muted">Открываем страницу…</span>
     } @else if (image.error()) {
-      <button class="outline" (click)="image.reload()">Нужен PDF · Повторить</button>
+      <button class="outline" (click)="image.reload()">Загрузить страницу ещё раз</button>
     } @else if (image.hasValue()) {
       <img
         class="scan"

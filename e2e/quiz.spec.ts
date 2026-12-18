@@ -82,7 +82,7 @@ test('from lesson, choose Kalmyk answers from the same or previous lesson', asyn
 test('quiz renders four PDF alternatives from two lessons offline', async ({ page, context }) => {
   test.skip(!existsSync('.local/book/checksums.json'), 'Подготовьте учебник командой npm run book');
   await page.goto('/downloads');
-  await page.getByText('Скачать книгу').click();
+  await page.getByRole('button', { name: 'Скачать весь учебник' }).click();
   await expect(page.getByText('33 из 33 разделов на устройстве')).toBeVisible({ timeout: 30000 });
   await expect(page.getByText('Приложение готово к работе без сети')).toBeVisible();
   await context.setOffline(true);
