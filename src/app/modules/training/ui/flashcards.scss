@@ -106,6 +106,35 @@ progress {
   order: -1;
   margin-bottom: clamp(0px, 3dvh - 19px, 10px);
 }
+.pronunciations {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  grid-column: 1 / -1;
+  gap: 6px;
+  padding: 6px 12px;
+  border-top: 1px solid var(--line);
+}
+.pronunciations.hidden {
+  visibility: hidden;
+}
+.pronunciation {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: 12px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--green);
+  overflow-wrap: anywhere;
+}
+.pronunciation:hover,
+.prompt .pronunciation {
+  background: var(--mint);
+}
 .actions {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));

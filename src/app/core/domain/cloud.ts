@@ -129,11 +129,21 @@ export interface Material {
   mime: string;
   path: string;
 }
+export interface WordAudio {
+  group: string;
+  word: string;
+  id: string;
+  author: string;
+  name: string;
+  publishedAt: number;
+}
 export interface Classroom {
   groups: Group[];
   work: Assignment[];
   scores: (Summary & { group: string })[];
   materials: Material[];
+  // Snapshots stored before pronunciation sharing have no recordings.
+  wordAudio?: WordAudio[];
 }
 export const emptyClass = (): Classroom => ({ groups: [], work: [], scores: [], materials: [] });
 export class ActiveProfile {
@@ -165,6 +175,7 @@ export abstract class GroupsRepository {
   abstract create(title: string): Promise<string>;
   abstract publish(work: Assignment): Promise<void>;
   abstract attach(data: Material, file?: File): Promise<void>;
+  abstract publishWordAudio(group: string, word: string, id: string, file: File): Promise<void>;
 }
 export abstract class FileStorage {
   abstract get(path: string): Promise<Blob>;

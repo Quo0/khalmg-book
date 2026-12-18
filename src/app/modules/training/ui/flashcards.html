@@ -16,6 +16,28 @@
     <button class="outline" [disabled]="busy()" (click)="finish()">Завершить</button>
   </header>
   <progress aria-label="Пройдено карточек" [value]="index()" [max]="plan().keys.length"></progress>
+  <ng-template #recordings>
+    @for (take of takes(); track path(take)) {
+      @let active = player.key() === path(take);
+      <button
+        class="pronunciation"
+        (click)="listenTeacher(take)"
+        [disabled]="active && !player.title()"
+      >
+        <i
+          aria-hidden="true"
+          [class]="
+            active && !player.title()
+              ? 'pi pi-spin pi-spinner'
+              : active && player.playing()
+                ? 'pi pi-pause'
+                : 'pi pi-volume-up'
+          "
+        ></i>
+        <span>Запись от учителя ({{ take.name }})</span>
+      </button>
+    }
+  </ng-template>
   @let photo = cardIllustration(w);
   @let playing = player.key() === audioKey(w) && player.playing();
   <section class="flashcard" [class.text-only]="!photo">
@@ -25,7 +47,7 @@
           >{{ w.lesson ? 'Урок ' + w.lesson + ' · стр. ' + w.page : 'Моё слово' }} ↗</a
         >
         @if (revealed()) {
-          @if (player.names().includes(audioKey(w))) {
+          @if (personal().has(audioKey(w))) {
             @let audioLabel = playing ? 'Пауза' : 'Слушать запись';
             <button
               class="icon"
@@ -36,15 +58,19 @@
               <i [class]="playing ? 'pi pi-pause' : 'pi pi-volume-up'" aria-hidden="true"></i>
             </button>
           }
-          <button
-            class="icon"
-            aria-label="Прикрепить аудио"
-            title="Прикрепить аудио"
-            (click)="upload.click()"
-          >
-            <i class="pi pi-paperclip"></i>
-          </button>
-          <input #upload type="file" accept="audio/*" hidden (change)="attach($event, w)" />
+          @if (study.user()?.local) {
+            <button
+              class="icon"
+              aria-label="Прикрепить аудио"
+              title="Прикрепить аудио"
+              (click)="upload.click()"
+            >
+              <i class="pi pi-paperclip"></i>
+            </button>
+            <input #upload type="file" accept="audio/*" hidden (change)="attach($event, w)" />
+          } @else if (canPublish()) {
+            <kb-word-audio-composer [word]="w" />
+          }
         }
         <button
           class="icon"
@@ -59,10 +85,15 @@
         @let ru = translation();
         <div class="prompt">
           @if (plan().listening && !revealed()) {
-            <button class="action" (click)="listen(w)">
-              <i [class]="playing ? 'pi pi-pause' : 'pi pi-volume-up'" aria-hidden="true"></i>
-              {{ playing ? 'Пауза' : 'Послушать' }}
-            </button>
+            <ng-container [ngTemplateOutlet]="recordings" />
+            @if (personal().has(audioKey(w))) {
+              <button class="action" (click)="listen(w)">
+                <i [class]="playing ? 'pi pi-pause' : 'pi pi-volume-up'" aria-hidden="true"></i>
+                {{ playing ? 'Пауза' : 'Послушать' }}
+              </button>
+            } @else if (!takes().length) {
+              <small>Запись недоступна. Проверьте подключение к интернету.</small>
+            }
           } @else if (w.word) {
             @let term = forward() ? w.word : ru.main;
             <h2 [class.long]="term.length > 14" [attr.lang]="forward() ? 'xal' : 'ru'">
@@ -124,6 +155,11 @@
             />
           </svg>
         }
+      </div>
+    }
+    @if (takes().length && (!plan().listening || revealed())) {
+      <div class="pronunciations" [class.hidden]="!revealed()">
+        <ng-container [ngTemplateOutlet]="recordings" />
       </div>
     }
   </section>

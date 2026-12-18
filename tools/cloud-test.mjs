@@ -1,4 +1,5 @@
 import { checkMaterials } from './check-materials.mjs';
+import { checkWordAudio } from './check-word-audio.mjs';
 import { checkQuestions } from './check-questions.mjs';
 import { createRequire } from 'node:module';
 import { chromium, expect } from '@playwright/test';
@@ -343,6 +344,7 @@ try {
   const [a, b] = ['Группа A', 'Группа B'].map((name) =>
     groups.find((d) => d.data().title === name),
   );
+  await checkWordAudio(t, s, url, a.ref, b.ref);
   const w = (await a.ref.collection('work').get()).docs[0];
   await w.ref.update({ tasks: ['Пункт A'] });
   expect(b.get('members')[0].id).toBe(student.id);

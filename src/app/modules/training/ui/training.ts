@@ -3,6 +3,7 @@ import { ActivatedRoute, Router, RouterLink, RouterOutlet } from '@angular/route
 import { FormsModule } from '@angular/forms';
 import { StudyService } from '../../../core/application/study.service';
 import { Player } from '../../materials/application/player';
+import { CardAudio } from '../application/card-audio';
 import type { Round } from './session';
 import { lessons, sectionAt } from '../../books/domain/book';
 import { Direction } from '../domain/study';
@@ -27,6 +28,7 @@ function quantity(n: number, one: string, few: string, many: string) {
 export class Training {
   study = inject(StudyService);
   private player = inject(Player);
+  private audio = inject(CardAudio);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly params = this.route.snapshot.queryParams;
@@ -86,7 +88,7 @@ export class Training {
   );
   readonly active = signal(false);
   constructor() {
-    void this.player.refresh();
+    void this.player.refresh().catch(() => this.study.flash('Записи на устройстве недоступны'));
   }
   wordCount(n: number) {
     return quantity(n, 'слово', 'слова', 'слов');
@@ -160,8 +162,11 @@ export class Training {
     return f === 'pairs' ? 'both' : f === 'audio' ? 'k' : f === 'quiz' ? this.quizDirection() : f;
   });
   audioIds = computed(() => {
-    const audio = new Set(this.player.names());
-    return this.scope().filter((id) => audio.has('Аудиокарточка · ' + id));
+    const recordings = this.audio.recordings(this.assignment?.group);
+    const personal = this.audio.personal(this.assignment?.group);
+    return this.scope().filter(
+      (id) => recordings.has(id) || personal.has(this.audio.personalKey(id)),
+    );
   });
   noAudio = computed(() => this.format() === 'audio' && !this.audioIds().length);
   keys = computed(() =>
@@ -213,8 +218,14 @@ export class Training {
       return this.source() === 'fav'
         ? 'Отметьте слова звёздочкой в словаре.'
         : 'Добавьте свои слова в словаре.';
-    if (this.noAudio())
-      return 'Здесь ещё нет записей. Прикрепите аудио после показа ответа на карточке.';
+    if (this.noAudio()) {
+      if (this.study.user()?.local)
+        return 'Здесь ещё нет записей. Прикрепите аудио после показа ответа на карточке.';
+      if (!this.study.online()) return 'Нет сохранённых записей. Подключитесь к интернету.';
+      return this.audio.teaching().length && !this.assignment
+        ? 'Здесь ещё нет записей. Добавьте произношение после показа ответа на карточке учебника.'
+        : 'Здесь ещё нет записей. Когда учитель добавит произношение, слова появятся в аудировании.';
+    }
     return 'Сейчас в этом направлении нечего повторять. Дневной лимит новых слов можно изменить в настройках.';
   });
   selectSource(id: Source) {

@@ -8,6 +8,8 @@ export class Player {
   private store = inject(FileStorage);
   private audio = new Audio();
   private url = '';
+  private playback = 0;
+  readonly cachedWords = signal(new Set<string>());
   title = signal('');
   key = signal('');
   time = signal(0);
@@ -31,13 +33,15 @@ export class Player {
       if (this.title()) this.study.flash('Этот формат не поддерживается');
     };
   }
-  private cache() {
+  private async cache() {
     return caches.open(audioCache(this.study.user()!.id));
   }
   async refresh() {
+    const paths = (await (await this.cache()).keys()).map((q) => new URL(q.url).pathname.slice(1));
     this.names.set(
-      (await (await this.cache()).keys()).map((q) => decodeURIComponent(q.url.split('/').pop()!)),
+      paths.filter((p) => p.startsWith('personal/')).map((p) => decodeURIComponent(p.slice(9))),
     );
+    this.cachedWords.set(new Set(paths.filter((p) => p.startsWith('wordAudio/'))));
   }
   async add(file: Blob, name: string, source?: string) {
     const response = new Response(file);
@@ -51,9 +55,48 @@ export class Player {
     await this.refresh();
   }
   async open(name: string) {
+    this.stop();
+    const request = this.playback;
+    this.key.set(name);
     const result = await (await this.cache()).match('/personal/' + encodeURIComponent(name));
     if (!result) throw Error('Файл недоступен');
-    await this.play(await result.blob(), name, name);
+    const file = await result.blob();
+    if (request === this.playback) await this.play(file, name, name);
+  }
+  async pronunciation(path: string, title: string) {
+    if (this.key() === path && this.title()) return this.toggle();
+    this.stop();
+    const request = this.playback;
+    this.key.set(path);
+    const cache = await this.cache().catch(() => undefined);
+    const saved = await cache?.match('/' + path).catch(() => undefined);
+    if (request !== this.playback) return;
+    try {
+      const file = saved ? await saved.blob() : await this.store.get(path);
+      if (request !== this.playback) return;
+      if (!saved && cache) {
+        try {
+          await cache.put('/' + path, new Response(file));
+          this.cachedWords.update((paths) => new Set(paths).add(path));
+        } catch {
+          this.study.flash('Запись откроется без сохранения на устройстве');
+        }
+      }
+      if (request === this.playback) await this.play(file, title, path);
+    } catch {
+      if (this.key() !== path) return;
+      this.stop();
+      throw Error('Не удалось воспроизвести запись. Проверьте подключение и доступ к группе.');
+    }
+  }
+  async removePronunciations(paths: string[]) {
+    const cache = await this.cache();
+    await Promise.all(paths.map((path) => cache.delete('/' + path)));
+    this.cachedWords.update((saved) => {
+      const current = new Set(saved);
+      for (const path of paths) current.delete(path);
+      return current;
+    });
   }
   materialKey(m: Material) {
     return m.title + ' · ' + m.id.slice(0, 5);
@@ -103,6 +146,7 @@ export class Player {
     }
   }
   stop() {
+    this.playback++;
     this.audio.pause();
     this.playing.set(false);
     this.audio.removeAttribute('src');
