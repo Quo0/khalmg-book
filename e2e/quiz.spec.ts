@@ -2,6 +2,8 @@ import { test, expect, type Page } from '@playwright/test';
 import { existsSync } from 'node:fs';
 import first from '../content/pkkya-1/01.json';
 import second from '../content/pkkya-1/02.json';
+import sixth from '../content/pkkya-1/06.json';
+import seventh from '../content/pkkya-1/07.json';
 
 async function openSettings(page: Page, type: 'теста' | 'подборки') {
   const name = 'Настройки ' + type;
@@ -79,7 +81,7 @@ test('from lesson, choose Kalmyk answers from the same or previous lesson', asyn
     await page.getByRole('button', { name: 'Завершить' }).click();
   }
 });
-test('quiz renders four PDF alternatives from two lessons offline', async ({ page, context }) => {
+test('тест без сети предлагает слова из уроков 6 и 7', async ({ page, context }) => {
   test.skip(!existsSync('.local/book/checksums.json'), 'Подготовьте учебник командой npm run book');
   await page.goto('/downloads');
   await page.getByRole('button', { name: 'Скачать весь учебник' }).click();
@@ -91,10 +93,19 @@ test('quiz renders four PDF alternatives from two lessons offline', async ({ pag
   await quiz.getByLabel('Направление').selectOption('r');
   await quiz.getByRole('button', { name: 'Готово' }).click();
   await page.getByRole('button', { name: /Начать/ }).click();
-  await expect(page.locator('.quiz-option img')).toHaveCount(4);
+  const choices = page.locator('.quiz-option .choice-text');
+  await expect(choices).toHaveCount(4);
+  const words = (await choices.allTextContents()).map((s) => s.trim());
+  expect(new Set(words).size).toBe(4);
+  expect(sixth.some(([word]) => words.includes(word))).toBe(true);
+  const translation = await page.locator('.quiz-prompt').innerText();
+  const correct = seventh.filter(([word, , , ru]) => ru === translation && words.includes(word));
+  expect(correct).toHaveLength(1);
   await page.locator('.quiz-option').first().click();
   await expect(page.locator('.quiz-option.correct')).toHaveCount(1);
-  await expect(page.locator('.feedback img')).toBeVisible();
+  const [word, ipa] = correct[0];
+  await expect(page.locator('.quiz-option.correct .choice-text')).toHaveText(word);
+  await expect(page.locator('.feedback p')).toHaveText(word + ' [' + ipa + '] — ' + translation);
   await page.getByRole('button', { name: /Дальше/ }).click();
   await expect(page.locator('.quiz-option:enabled')).toHaveCount(4);
 });

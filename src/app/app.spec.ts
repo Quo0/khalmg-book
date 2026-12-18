@@ -33,10 +33,14 @@ describe('Хальмг book', () => {
       expect(() => backup(item)).toThrow();
     }
   });
-  it('retrieves lesson 1, all rows and page coordinates', () => {
+  it('loads all 25 text decks without changing printed row IDs or page coordinates', () => {
     expect(catalog.length).toBe(1212);
-    expect(catalog.filter((w) => w.lesson <= 5 && w.word)).toHaveLength(227);
+    expect(catalog.every((w) => w.word && w.ipa && w.pos && w.ru && w.crop)).toBe(true);
+    expect(new Set(catalog.map((w) => w.id)).size).toBe(1212);
+    expect(catalog.every((w) => w.id === `p1-${w.lesson}-${w.number}`)).toBe(true);
     expect(catalog[226]).toMatchObject({ id: 'p1-5-53', word: 'дала', page: 61 });
+    expect(catalog[227]).toMatchObject({ id: 'p1-6-1', word: 'хайг', page: 69 });
+    expect(catalog.at(-1)).toMatchObject({ id: 'p1-25-45', word: 'оркх', page: 246 });
     expect(catalog[37].word).toBe('күүкн');
     expect(catalog[38].lesson).toBe(2);
     expect(catalog[38].page).toBe(33);

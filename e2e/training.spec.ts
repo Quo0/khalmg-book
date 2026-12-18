@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import first from '../content/pkkya-1/01.json';
-import { existsSync } from 'node:fs';
+import sixth from '../content/pkkya-1/06.json';
 
 const start = (page: Page) => page.getByRole('button', { name: /Начать ·/ });
 const choose = (page: Page, name: RegExp) => page.getByRole('button', { name }).click();
@@ -281,12 +281,22 @@ test('reveal keeps the word, controls and viewport stable in both themes', async
   }
 });
 
-test('pairs use both sides of scanned rows and conceal row numbers', async ({ page }) => {
-  test.skip(!existsSync('.local/book/checksums.json'), 'Нужен учебник');
+test('в парах урока 6 видны пять слов с транскрипцией и пять верных переводов', async ({ page }) => {
   await page.goto('/train?lesson=6');
   await choose(page, /Пары/);
   await start(page).click();
-  await expect(page.locator('.pair img')).toHaveCount(10);
-  await expect(page.locator('.pair img').first()).toHaveAttribute('alt', 'Слово 1');
-  await expect(page.locator('.pair img').last()).toHaveAttribute('alt', 'Перевод 5');
+  const terms = page.getByRole('group', { name: 'Калмыцкие слова' }).getByRole('button');
+  const answers = page.getByRole('group', { name: 'Переводы' }).getByRole('button');
+  await expect(terms).toHaveCount(5);
+  await expect(answers).toHaveCount(5);
+  const words = await terms.locator('b').allTextContents();
+  const rows = sixth.filter(([word]) => words.includes(word));
+  expect(rows).toHaveLength(5);
+  for (const [word, ipa] of rows) {
+    const term = terms.filter({ has: page.getByText(word, { exact: true }) });
+    await expect(term.locator('small')).toHaveText('[' + ipa + ']');
+  }
+  expect((await answers.allTextContents()).map((s) => s.trim()).sort()).toEqual(
+    rows.map((row) => row[3]).sort(),
+  );
 });

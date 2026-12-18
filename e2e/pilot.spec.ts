@@ -92,7 +92,11 @@ test('ранее сохранённый цельный учебник откры
   await expect(second.locator('.paper img')).toBeVisible();
   await second.goto('/train?lesson=25');
   await second.getByText(/Начать ·/).click();
-  await expect(second.locator('.scan').first()).toBeVisible();
+  await expect(second.locator('.front h2')).toHaveText('йиртмҗ');
+  await second.getByRole('button', { name: 'Показать ответ' }).click();
+  await expect(second.locator('.solution h2')).toHaveText('природа');
+  await second.getByRole('link', { name: /Урок 25 · стр. 245/ }).click();
+  await expect(second.getByAltText('Страница 245')).toBeVisible();
 });
 test('reader replaces corrupted cached bytes from trusted source', async ({ page }) => {
   test.skip(!book, 'Подготовьте учебник командой npm run book');
@@ -219,16 +223,33 @@ test('local assignment credits earlier answers and both directions independently
   await page.reload();
   await expect(page.getByLabel('Стр. 27')).toBeChecked();
 });
-test('scanned vocabulary and navigation', async ({ page }) => {
+test('поиск по слову и переводу находит карточку из последнего урока', async ({ page }) => {
+  await page.goto('/words');
+  const search = page.getByRole('searchbox', { name: 'Поиск' });
+  const term = page.getByText('йиртмҗ', { exact: true });
+  await search.fill('природа');
+  await expect(term).toBeVisible();
+  await search.fill('ЙИРТМ');
+  await page.getByRole('button', { name: 'җ', exact: true }).click();
+  await expect(search).toHaveValue('ЙИРТМҗ');
+  await term.click();
+  await expect(page.getByRole('link', { name: /Открыть стр. 245/ })).toHaveAttribute(
+    'href',
+    '/read/245',
+  );
+});
+test('карточка урока 6 показывает слово, транскрипцию и перевод', async ({ page }) => {
   test.skip(!book, 'Подготовьте учебник командой npm run book');
   await page.goto('/train?lesson=6');
   await page.getByRole('button', { name: 'Настроить подборку' }).click();
   await page.getByRole('checkbox', { name: /Только на сегодня/ }).check();
   await page.getByRole('button', { name: 'Готово', exact: true }).click();
   await page.getByText(/Начать ·/).click();
-  await expect(page.locator('.scan').first()).toBeVisible();
+  await expect(page.locator('.front h2')).toHaveText('хайг');
+  await expect(page.locator('.solution')).toHaveCount(0);
   await page.getByText('Показать ответ').click();
-  await expect(page.locator('.scan').last()).toBeVisible();
+  await expect(page.locator('.solution h2')).toHaveText('адрес');
+  await expect(page.locator('.solution p')).toHaveText('[xajʌk] сущ.');
   await page.getByText('Снова', { exact: true }).click();
   await expect(page.getByText('1 / 10')).toBeVisible();
   for (const path of [
