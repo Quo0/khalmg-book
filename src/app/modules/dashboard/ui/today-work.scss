@@ -43,8 +43,13 @@ header {
   font-size: 17px;
   line-height: 1.3;
 }
-.source a:hover b {
-  text-decoration: underline;
+.source a:hover {
+  // Фильтр на ссылке смещает иконку и область клика с .source на саму ссылку.
+  filter: none;
+
+  b {
+    text-decoration: underline;
+  }
 }
 .source a::after {
   content: '';

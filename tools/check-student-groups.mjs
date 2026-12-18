@@ -47,6 +47,15 @@ export async function checkGroupTasks(page, groupA, groupB, assignment) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
       width,
     );
+    await page.mouse.move(0, 0);
+    for (const title of [link(first, 'Группа A'), link(second, 'Группа B')]) {
+      const icon = title.locator('.pi-users');
+      await expect(icon).toBeVisible();
+      const before = await icon.boundingBox();
+      await title.hover();
+      expect(await icon.boundingBox()).toEqual(before);
+    }
+    await page.mouse.move(0, 0);
     if (process.env.KB_SHOTS)
       await page.screenshot({ path: '.local/p60-today-' + width + '.png', fullPage: true });
   }
