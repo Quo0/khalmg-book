@@ -26,6 +26,7 @@ export const routes: Routes = [
   {
     path: 'train',
     loadComponent: () => import('./modules/training/ui/training').then((m) => m.Training),
+    loadChildren: () => import('./modules/training/ui/session').then((m) => m.sessions),
   },
   { path: 'mine', loadComponent: () => import('./modules/materials/ui/mine').then((m) => m.Mine) },
   {

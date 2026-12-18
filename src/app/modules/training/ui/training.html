@@ -1,10 +1,5 @@
-@if (pairs(); as words) {
-  <kb-pairs [words]="words" (closed)="finish()" />
-} @else if (cards(); as plan) {
-  <kb-flashcards [plan]="plan" [assignment]="assignment" (closed)="finish()" />
-} @else if (test(); as plan) {
-  <kb-choice-quiz [plan]="plan" [assignment]="assignment" (closed)="finish()" />
-} @else {
+<router-outlet (activate)="active.set(true)" (deactivate)="finish()" />
+@if (!active()) {
   <h1>Тренировка</h1>
   <section class="summary box">
     <div aria-live="polite">

@@ -53,3 +53,18 @@ test('вкладки поддерживают адрес, возврат, обн
   await page.goto('/mine?tab=999');
   await expect(tab('Избранное')).toHaveAttribute('aria-pressed', 'true');
 });
+
+test('назад из занятия возвращает подборку, прямая ссылка не повторяет ответы', async ({
+  page,
+}) => {
+  await page.goto('/train?lesson=1');
+  await page.getByRole('button', { name: /Пары/ }).click();
+  await page.locator('.summary .primary').click();
+  await expect(page).toHaveURL(/\/train\/session\?lesson=1$/);
+  await expect(page.getByRole('heading', { name: 'Найдите пары' })).toBeVisible();
+  await page.goBack();
+  await expect(page.getByRole('button', { name: /Пары/ })).toHaveAttribute('aria-pressed', 'true');
+  await page.goto('/train/session?lesson=1');
+  await expect(page).toHaveURL(/\/train\?lesson=1$/);
+  await expect(page.locator('.summary h2')).toContainText('Урок 1');
+});

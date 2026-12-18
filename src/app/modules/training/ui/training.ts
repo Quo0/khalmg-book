@@ -1,14 +1,12 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { StudyService } from '../../../core/application/study.service';
 import { Player } from '../../materials/application/player';
-import { Pairs } from './pairs';
-import { Entry, lessons, sectionAt } from '../../books/domain/book';
+import type { Round } from './session';
+import { lessons, sectionAt } from '../../books/domain/book';
 import { Direction } from '../domain/study';
-import { quizTargets, QuizPlan } from '../domain/quiz';
-import { ChoiceQuiz } from './choice-quiz';
-import { Flashcards, CardPlan } from './flashcards';
+import { quizTargets } from '../domain/quiz';
 import { WordPicker } from './word-picker';
 import { RoundOptions } from './round-options';
 import { roundKeys } from '../domain/round';
@@ -22,14 +20,16 @@ function quantity(n: number, one: string, few: string, many: string) {
 }
 
 @Component({
-  imports: [FormsModule, RouterLink, ChoiceQuiz, Flashcards, WordPicker, Pairs, RoundOptions],
+  imports: [FormsModule, RouterLink, RouterOutlet, WordPicker, RoundOptions],
   templateUrl: './training.html',
   styleUrl: './training.scss',
 })
 export class Training {
   study = inject(StudyService);
   private player = inject(Player);
-  private params = inject(ActivatedRoute).snapshot.queryParams;
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly params = this.route.snapshot.queryParams;
   assignment = this.study
     .myWork()
     .find(
@@ -84,9 +84,7 @@ export class Training {
         both: this.assignment ? 'В обе стороны' : 'Чередовать направления',
       })[this.quizDirection()],
   );
-  pairs = signal<Entry[] | null>(null);
-  cards = signal<CardPlan | null>(null);
-  test = signal<QuizPlan | null>(null);
+  readonly active = signal(false);
   constructor() {
     void this.player.refresh();
   }
@@ -223,33 +221,48 @@ export class Training {
     if (this.source() !== id) this.onlyToday.set(false);
     this.source.set(id);
   }
-  start() {
-    if (!this.count()) return;
+  private round(): Round {
     if (this.format() === 'pairs') {
-      this.pairs.set(quizTargets(this.study.words(), this.cardKeys()).map((t) => t.word));
-    } else if (this.quiz()) {
-      this.test.set({
-        entries: this.study.words(),
-        targets: this.scheduled() ? this.targets().slice(0, this.count()) : this.targets(),
-        limit: this.count(),
-        previous: !!this.previousLesson() && this.previous(),
-        double: this.assignment?.direction === 'both',
-      });
-    } else {
-      this.cards.set({
+      return {
+        kind: 'pairs',
+        words: quizTargets(this.study.words(), this.cardKeys()).map((t) => t.word),
+      };
+    }
+    const assignment = this.assignment;
+    if (this.quiz()) {
+      return {
+        kind: 'quiz',
+        assignment,
+        plan: {
+          entries: this.study.words(),
+          targets: this.scheduled() ? this.targets().slice(0, this.count()) : this.targets(),
+          limit: this.count(),
+          previous: !!this.previousLesson() && this.previous(),
+          double: assignment?.direction === 'both',
+        },
+      };
+    }
+    return {
+      kind: 'cards',
+      assignment,
+      plan: {
         keys: this.cardKeys(),
         title: this.sourceName(),
         free: !this.scheduled(),
         listening: this.format() === 'audio',
-      });
-    }
-    window.scrollTo(0, 0);
+      },
+    };
+  }
+  start() {
+    if (!this.count() || this.router.currentNavigation()) return;
+    void this.router.navigate(['session'], {
+      relativeTo: this.route,
+      queryParamsHandling: 'preserve',
+      info: this.round(),
+    });
   }
   finish() {
-    this.pairs.set(null);
-    this.cards.set(null);
-    this.test.set(null);
+    this.active.set(false);
     this.study.now.set(Date.now());
-    window.scrollTo(0, 0);
   }
 }
