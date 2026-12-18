@@ -97,6 +97,12 @@ test('напоминание ставит начатое первым, запо�
   await expect(toggle).toHaveAttribute('aria-expanded', 'true');
   await page.setViewportSize({ width: 320, height: 844 });
   expect((await toggle.boundingBox())!.height).toBeLessThan(50);
+  await expect(toggle).toHaveText('Можно доделать 2', { useInnerText: true });
+  const wideFont = await page.addStyleTag({
+    content: 'kb-unfinished-work button { font-family: Verdana, system-ui, sans-serif; }',
+  });
+  expect((await toggle.boundingBox())!.height).toBeLessThan(50);
+  await wideFont.evaluate((element) => element.remove());
   await expect(reminder.getByRole('link').first()).toContainText('Первые слова');
   await expect(reminder).toContainText('Осталось 1 слово и 1 пункт');
   await toggle.click();

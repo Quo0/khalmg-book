@@ -108,13 +108,15 @@ import { catalog, sectionAt } from '../../books/domain/book';
         max-width: 100%;
       }
     }
-    @media (max-width: 359px) {
+    @media (max-width: 374px) {
       .today h1 {
-        font-size: clamp(28px, 8.75vw, 32px);
+        font-size: clamp(27px, 8.5vw, 32px);
       }
       .today .outline {
-        padding-inline: 12px;
+        padding-inline: 8px;
       }
+    }
+    @media (max-width: 359px) {
       .today .outline .pi {
         display: none;
       }

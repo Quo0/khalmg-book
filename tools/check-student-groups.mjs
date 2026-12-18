@@ -42,6 +42,7 @@ export async function checkGroupTasks(page, groupA, groupB, assignment) {
   await expect(page.locator('kb-today-work')).not.toContainText('Старая группа');
   for (const [width, height] of [
     [320, 844],
+    [360, 844],
     [390, 844],
     [1280, 900],
   ]) {

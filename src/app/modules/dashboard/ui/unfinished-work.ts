@@ -14,9 +14,17 @@ function fractionDone({ a, score }: Overdue) {
   selector: 'kb-unfinished-work',
   imports: [RouterLink],
   template: `
-    <button [attr.aria-expanded]="expanded()" (click)="toggle()">
+    @let count = rows().length;
+    <button
+      [attr.aria-label]="'Можно доделать ' + assignmentCount(count)"
+      [attr.aria-expanded]="expanded()"
+      (click)="toggle()"
+    >
       <i class="pi pi-history" aria-hidden="true"></i>
-      <span class="grow">Можно доделать {{ assignmentCount(rows().length) }}</span>
+      <span class="grow"
+        >Можно доделать <span class="words">{{ assignmentCount(count) }}</span></span
+      >
+      <span class="count">{{ count }}</span>
       <i class="pi pi-chevron-down" aria-hidden="true"></i>
     </button>
     @if (expanded()) {
@@ -34,6 +42,7 @@ function fractionDone({ a, score }: Overdue) {
   styles: `
     :host {
       grid-column: 1 / -1;
+      container-type: inline-size;
       border-radius: 14px;
       background: color-mix(in srgb, var(--paper) 78%, var(--sand));
     }
@@ -76,7 +85,23 @@ function fractionDone({ a, score }: Overdue) {
     a:hover b {
       text-decoration: underline;
     }
-    @media (max-width: 359px) {
+    .count {
+      display: none;
+    }
+    @container (max-width: 320px) {
+      .words {
+        display: none;
+      }
+      .count {
+        display: block;
+        padding-inline: 6px;
+        min-width: 22px;
+        text-align: center;
+        border-radius: 12px;
+        background: var(--paper);
+      }
+    }
+    @container (max-width: 275px) {
       button {
         font-size: 14px;
       }
