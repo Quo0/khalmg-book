@@ -24,7 +24,7 @@ const labels = {
       (click)="show(trigger, panel)"
     >
       <i aria-hidden="true" [class]="'pi pi-' + current().icon"></i>
-      {{ current().label }}
+      <span>{{ current().label }}</span>
       <i class="pi pi-chevron-down" aria-hidden="true"></i>
     </button>
     <dialog

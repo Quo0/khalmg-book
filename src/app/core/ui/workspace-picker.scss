@@ -22,12 +22,20 @@
 .trigger {
   width: 12.5em;
   justify-content: space-between;
-  gap: 8px;
+  gap: 3px;
   min-height: 42px;
-  padding: 0 12px;
+  padding: 0 8px;
   font-weight: 600;
   font-size: 14px;
   white-space: nowrap;
+}
+.trigger span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.trigger i {
+  flex: none;
 }
 .admin.trigger,
 .admin .symbol {
@@ -106,9 +114,7 @@ h2 {
 }
 @media (max-width: 370px), (max-height: 500px) {
   .trigger {
-    width: 10.4em;
-    padding: 0 9px;
-    gap: 6px;
+    width: 11.5em;
   }
   .trigger i:first-child {
     display: none;
