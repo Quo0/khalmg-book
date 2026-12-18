@@ -1,5 +1,6 @@
 import mapping from '../../../../../content/pkkya-1/sections.json';
 import rows from '../../../../../content/pkkya-1/rows.json';
+import extra21 from '../../../../../content/pkkya-1/21-extra.json';
 import { decks } from '../../../../../content/pkkya-1/decks';
 
 export interface Section {
@@ -38,7 +39,7 @@ export function sectionAt(page: number) {
 }
 export const catalog: Entry[] = lessons.flatMap((s) => {
   let n = 0;
-  return rows
+  const entries: Entry[] = rows
     .filter((r) => sectionAt(r.page)?.id === s.id)
     .flatMap((r) =>
       r.rows.slice(1).map((bottom, i) => {
@@ -64,6 +65,22 @@ export const catalog: Entry[] = lessons.flatMap((s) => {
         };
       }),
     );
+  // Дополнительные слова напечатаны после основной таблицы, нумерация своя.
+  if (s.lesson === 21) {
+    extra21.forEach(([word, ipa, pos, ru], index) => {
+      entries.push({
+        id: 'p1-21-extra-' + (index + 1),
+        lesson: 21,
+        number: index + 1,
+        page: 214,
+        word,
+        ipa,
+        pos,
+        ru,
+      });
+    });
+  }
+  return entries;
 });
 export const specialLetters = 'әөүһҗң'.split('');
 export const alphabet =

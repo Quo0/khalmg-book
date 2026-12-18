@@ -5,10 +5,10 @@ import { cardIllustration } from './illustrations';
 describe('Иллюстрации слов', () => {
   it('использует постоянные ключи всех карточек, включая омонимы', () => {
     const images = catalog.map(cardIllustration);
-    expect(images).toEqual(catalog.map(({ id }) => '/cards.svg#' + id));
-    expect(new Set(images).size).toBe(1212);
+    expect(images).toEqual(catalog.map(({ id }) => id));
+    expect(new Set(images).size).toBe(1219);
     const homonyms = catalog.filter((row) => row.word === 'зуух');
-    expect(homonyms.map(cardIllustration)).toEqual(['/cards.svg#p1-23-40', '/cards.svg#p1-24-14']);
+    expect(homonyms.map(cardIllustration)).toEqual(['p1-23-40', 'p1-24-14']);
   });
 
   it('для личной записи проверяет и слово, и перевод', () => {

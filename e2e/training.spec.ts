@@ -139,16 +139,17 @@ test('illustrations appear with the answer and never hint at a quiz choice', asy
   await choose(page, /Готово/);
   await choose(page, /Слово → перевод/);
   await start(page).click();
-  const picture = page.locator('svg.illustration');
+  const picture = page.locator('.illustration');
   await expect(page.locator('.prompt h2')).toHaveText('тег');
   await expect(picture).toHaveCount(0);
   const bounds = () => page.locator('.actions').boundingBox();
   const before = await bounds();
   await choose(page, /Показать ответ/);
-  await expect(picture.locator('use')).toHaveAttribute('href', '/cards.svg#p1-3-45');
-  await expect(picture).toBeVisible();
+  const photo = picture.locator('.preview img');
+  await expect(photo).toHaveAttribute('data-photo', 'b52');
+  await expect(photo).toBeVisible();
   await expect
-    .poll(() => picture.locator('use').evaluate((node: SVGUseElement) => node.getBBox().width))
+    .poll(() => photo.evaluate((node: HTMLImageElement) => node.naturalWidth))
     .toBeGreaterThan(0);
   expect(await bounds()).toEqual(before);
   const image = await picture.boundingBox();
@@ -160,11 +161,8 @@ test('illustrations appear with the answer and never hint at a quiz choice', asy
   await expect(page.locator('.quiz-prompt')).toHaveText('тег');
   await expect(picture).toHaveCount(0);
   await page.locator('.quiz-option').filter({ hasNotText: 'степь' }).first().click();
-  await expect(page.locator('.feedback svg.illustration')).toBeVisible();
-  await expect(page.locator('.feedback svg.illustration use')).toHaveAttribute(
-    'href',
-    '/cards.svg#p1-3-45',
-  );
+  await expect(page.locator('.feedback .illustration .preview img')).toBeVisible();
+  await expect(photo).toHaveAttribute('data-photo', 'b52');
   await expect(page.locator('.feedback')).toContainText('степь');
 });
 
@@ -177,34 +175,72 @@ test('офлайн доступны все рисунки, при смене к�
   await context.setOffline(true);
   await page.goto('/train');
   const cached = await page.evaluate(async () => {
+    const files = await (
+      await caches.open((await caches.keys()).find((k) => k.endsWith(':assets:app:cache'))!)
+    ).keys();
+    const packs = files
+      .map((r) => new URL(r.url).pathname)
+      .filter((name) => name.startsWith('/card-photos/'));
+    let total = 0;
+    for (const name of packs) total += Object.keys(await (await fetch(name)).json()).length;
     const response = await fetch('/cards.svg');
     const svg = new DOMParser().parseFromString(await response.text(), 'image/svg+xml');
     return {
+      total,
       ok: response.ok && !svg.querySelector('parsererror'),
       cards: svg.querySelectorAll('g[id^="p1-"]').length,
       extra: svg.querySelectorAll('g[id^="p1-21-extra-"]').length,
     };
   });
-  expect(cached).toEqual({ ok: true, cards: 1219, extra: 7 });
+  expect(cached).toEqual({ total: 533, ok: true, cards: 1219, extra: 7 });
   await choose(page, /Перевод → слово/);
   await start(page).click();
-  const picture = page.locator('.flashcard svg.illustration');
+  const picture = page.locator('.flashcard .illustration');
   const reveal = async (word: string, id: string) => {
     await expect(picture).toHaveCount(0);
     await choose(page, /Показать ответ/);
     await expect(page.locator('.solution h2')).toHaveText(word);
-    await expect(picture.locator('use')).toHaveAttribute('href', '/cards.svg#' + id);
+    const img = picture.locator('.preview img');
+    await expect(img).toHaveAttribute('data-photo', id);
     await expect
-      .poll(() => picture.locator('use').evaluate((node: SVGUseElement) => node.getBBox().width))
+      .poll(() => img.evaluate((node: HTMLImageElement) => node.naturalWidth))
       .toBeGreaterThan(0);
     await expect(picture).toBeInViewport();
   };
-  await reveal(first[0][0], 'p1-1-1');
+  await reveal(first[0][0], 'c52');
+  await expect(picture.locator('.preview .example strong')).toHaveText('Это');
   await choose(page, /Хорошо/);
-  await reveal(first[1][0], 'p1-1-2');
+  await reveal(first[1][0], 'c72');
   await choose(page, /Отменить ответ/);
   await expect(page.locator('.prompt h2')).toHaveText(first[0][3]);
   await expect(picture).toHaveCount(0);
+});
+
+test('Дополнительные слова урока 21 открываются с уровнем воды и источником', async ({ page }) => {
+  await page.goto('/train?lesson=21');
+  await choose(page, /Настроить подборку/);
+  await choose(page, /Выбрать отдельные слова/);
+  const picker = page.getByRole('dialog', { name: 'Слова из уроков' });
+  await expect(picker.getByRole('checkbox', { name: /по макушку/ })).toHaveCount(1);
+  await picker.getByRole('checkbox', { name: /по колено/ }).check();
+  await picker.getByRole('button', { name: 'Готово' }).click();
+  await choose(page, /Готово/);
+  await choose(page, /Слово → перевод/);
+  await start(page).click();
+  await expect(page.locator('.prompt h2')).toHaveText('өвдгцә');
+  await choose(page, /Показать ответ/);
+  await expect(page.locator('.solution h2')).toHaveText('по колено');
+  await expect(page.locator('.preview .water')).toBeVisible();
+  await choose(page, /Увеличить фото/);
+  const detail = page.getByRole('dialog', { name: 'өвдгцә' });
+  await expect(detail.locator('.water')).toBeVisible();
+  await expect(detail.getByRole('link', { name: 'CC BY-SA 4.0' })).toHaveAttribute(
+    'href',
+    /creativecommons\.org/,
+  );
+  await expect(detail.locator('img')).toHaveAttribute('data-photo', 'g1');
+  await choose(page, /Закрыть фото/);
+  await expect(detail).toBeHidden();
 });
 
 test('five visible pairs, wrong match, stable gaps and three new pairs', async ({ page }) => {
@@ -276,7 +312,7 @@ test('reveal keeps the word, controls and viewport stable in both themes', async
       await expect(page.getByText(first[0][3], { exact: true })).toHaveCount(0);
       await choose(page, /Показать ответ/);
       await expect(page.getByText(first[0][3], { exact: true })).toBeVisible();
-      await expect(page.locator('.solution svg.illustration')).toBeVisible();
+      await expect(page.locator('.solution .illustration .preview img')).toBeVisible();
       expect(
         await page.locator('.solution').evaluate((el) => el.scrollHeight - el.clientHeight),
       ).toBeLessThanOrEqual(1);
@@ -298,7 +334,9 @@ test('reveal keeps the word, controls and viewport stable in both themes', async
   }
 });
 
-test('в парах урока 6 видны пять слов с транскрипцией и пять верных переводов', async ({ page }) => {
+test('в парах урока 6 видны пять слов с транскрипцией и пять верных переводов', async ({
+  page,
+}) => {
   await page.goto('/train?lesson=6');
   await choose(page, /Пары/);
   await start(page).click();

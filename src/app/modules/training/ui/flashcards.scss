@@ -165,10 +165,10 @@ progress {
     grid-template-columns: minmax(0, 1fr);
   }
   .front {
-    height: clamp(194px, 27dvh, 280px);
+    height: clamp(168px, 23dvh, 240px);
   }
   .back {
-    height: clamp(210px, 28dvh, 310px);
+    height: clamp(236px, 32dvh, 350px);
     border: 0;
     border-top: 1px solid var(--line);
   }
@@ -192,7 +192,7 @@ progress {
     gap: 4px;
   }
   .solution .illustration {
-    height: 52%;
+    height: 58%;
   }
   .flashcard h2.long {
     font-size: clamp(18px, 5.4vw, 24px);

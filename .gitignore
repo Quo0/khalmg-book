@@ -60,3 +60,4 @@ docs/.vitepress/cache
 **/__pycache__/
 /content/pkkya-1/decks.ts
 /public/cards.svg
+/public/card-photos/

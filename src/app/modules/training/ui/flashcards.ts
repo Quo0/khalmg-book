@@ -5,6 +5,7 @@ import { Assignment } from '../../../core/domain/cloud';
 import { Player } from '../../materials/application/player';
 import { Scan } from '../../books/ui/scan';
 import { Entry } from '../../books/domain/book';
+import { CardPhoto } from './card-photo';
 import { cardIllustration } from './illustrations';
 
 export interface CardPlan {
@@ -24,7 +25,7 @@ function interval(ms: number) {
 
 @Component({
   selector: 'kb-flashcards',
-  imports: [RouterLink, Scan],
+  imports: [RouterLink, Scan, CardPhoto],
   templateUrl: './flashcards.html',
   styleUrl: './flashcards.scss',
 })

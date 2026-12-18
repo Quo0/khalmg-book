@@ -99,7 +99,7 @@ describe('Варианты ответа', () => {
     expect(makeQuestion(rows[0], 'k', rows.slice(0, 4))).toBeUndefined();
   });
   it('keeps printed row numbers out of word alternatives', () => {
-    const words = catalog.filter((w) => w.lesson >= 5);
+    const words = catalog.filter((w) => w.lesson >= 5 && !w.id.includes('-extra-'));
     expect(
       words.every(
         (w) => w.crop?.wordStart && w.crop.wordStart > 210 && w.crop.wordStart < w.crop.word,

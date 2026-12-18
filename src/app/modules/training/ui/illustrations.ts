@@ -7,5 +7,5 @@ export function cardIllustration(entry: Entry) {
   const id = entry.lesson
     ? entry.id
     : catalog.find((row) => row.word === entry.word && row.ru === entry.ru)?.id;
-  return id && ids.has(id) ? '/cards.svg#' + id : undefined;
+  return id && ids.has(id) ? id : undefined;
 }

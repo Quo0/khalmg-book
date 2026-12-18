@@ -6,6 +6,7 @@ import { arrow, box, green, group, label, oval, path, red, use, white } from './
 import { objects } from './objects.mjs';
 import { nature } from './nature.mjs';
 import { people } from './people.mjs';
+import { buildPhotos } from './photos.mjs';
 import { diagrams } from './diagrams.mjs';
 
 const read = (file) => fs.readFileSync(file, 'utf8').trim().replaceAll('\r', '');
@@ -125,6 +126,8 @@ console.log(
     packed +
     ' Б',
 );
+
+buildPhotos(captions);
 
 if (process.argv.includes('--preview')) {
   const { preview } = await import('./preview.mjs');

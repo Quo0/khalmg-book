@@ -13,12 +13,13 @@ import { StudyService } from '../../../core/application/study.service';
 import { Assignment } from '../../../core/domain/cloud';
 import { Entry } from '../../books/domain/book';
 import { QuizImages } from '../application/quiz-images';
+import { CardPhoto } from './card-photo';
 import { cardIllustration } from './illustrations';
 import { buildRound, makeQuestion, optionsFor, Question, QuizPlan } from '../domain/quiz';
 
 @Component({
   selector: 'kb-choice-quiz',
-  imports: [RouterLink],
+  imports: [RouterLink, CardPhoto],
   providers: [QuizImages],
   templateUrl: './choice-quiz.html',
   styleUrl: './choice-quiz.scss',

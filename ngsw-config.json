@@ -11,6 +11,7 @@
           "/*.mjs",
           "/*.css",
           "/*.svg",
+          "/card-photos/*.json",
           "/*.png",
           "/*.webmanifest",
           "/media/**",

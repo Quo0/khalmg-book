@@ -34,10 +34,20 @@ describe('Хальмг book', () => {
     }
   });
   it('loads all 25 text decks without changing printed row IDs or page coordinates', () => {
-    expect(catalog.length).toBe(1212);
-    expect(catalog.every((w) => w.word && w.ipa && w.pos && w.ru && w.crop)).toBe(true);
-    expect(new Set(catalog.map((w) => w.id)).size).toBe(1212);
-    expect(catalog.every((w) => w.id === `p1-${w.lesson}-${w.number}`)).toBe(true);
+    const main = catalog.filter((w) => !w.id.includes('-extra-'));
+    const extra = catalog.filter((w) => w.id.includes('-extra-'));
+    expect(main).toHaveLength(1212);
+    expect(extra).toHaveLength(7);
+    expect(
+      extra.every(
+        (w) => w.lesson === 21 && w.page === 214 && !w.crop && w.word && w.ipa && w.pos && w.ru,
+      ),
+    ).toBe(true);
+    expect(extra[0]).toMatchObject({ id: 'p1-21-extra-1', ru: 'по колено' });
+    expect(extra[4].ru).toContain('по макушку');
+    expect(main.every((w) => w.word && w.ipa && w.pos && w.ru && w.crop)).toBe(true);
+    expect(new Set(catalog.map((w) => w.id)).size).toBe(1219);
+    expect(main.every((w) => w.id === `p1-${w.lesson}-${w.number}`)).toBe(true);
     expect(catalog[226]).toMatchObject({ id: 'p1-5-53', word: 'дала', page: 61 });
     expect(catalog[227]).toMatchObject({ id: 'p1-6-1', word: 'хайг', page: 69 });
     expect(catalog.at(-1)).toMatchObject({ id: 'p1-25-45', word: 'оркх', page: 246 });
