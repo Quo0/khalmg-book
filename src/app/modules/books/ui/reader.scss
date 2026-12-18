@@ -1,0 +1,213 @@
+@use '../../../../viewport';
+
+.reader {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  height: calc(100dvh - 162px);
+}
+.reader.focus {
+  position: fixed;
+  inset: 0;
+  padding: 16px;
+  height: 100dvh;
+  background: var(--bg);
+  z-index: 6;
+  overflow-y: auto;
+}
+footer {
+  max-width: 460px;
+  margin: 0 auto;
+  width: 100%;
+}
+.paper {
+  position: relative;
+  min-height: 60px;
+  flex: 1 1 0px;
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: #dad9d25c;
+  border-radius: 14px;
+}
+.paper > * {
+  flex: none;
+  margin: auto;
+}
+.paper:has(img) {
+  scrollbar-width: none;
+  touch-action: none;
+}
+.paper img {
+  width: var(--zoom, 100%);
+  max-height: var(--zoom, 100%);
+  object-fit: contain;
+  user-select: none;
+  pointer-events: none;
+}
+.paper section {
+  padding: 22px;
+}
+.reader:has(kb-note-editor):not(.focus) {
+  height: auto;
+  min-height: calc(100dvh - 177px);
+}
+.reader:has(kb-note-editor) .paper {
+  min-height: 160px;
+}
+kb-note-editor {
+  flex: none;
+}
+.panels {
+  display: none;
+}
+@media (max-width: 880px) {
+  .reader {
+    height: calc(100dvh - 177px - env(safe-area-inset-bottom));
+  }
+}
+@media (max-width: 580px) {
+  .reader .bar {
+    gap: 4px;
+  }
+  .reader .icon {
+    width: 36px;
+  }
+  .reader input.short {
+    width: 62px !important;
+  }
+}
+
+@include viewport.phone-landscape {
+  .reader,
+  .reader.focus,
+  .reader:has(kb-note-editor):not(.focus) {
+    --left: max(8px, env(safe-area-inset-left));
+    --right: max(8px, env(safe-area-inset-right));
+    --top: max(4px, env(safe-area-inset-top));
+    --bottom: max(4px, env(safe-area-inset-bottom));
+    position: fixed;
+    inset: 0;
+    z-index: 6;
+    height: 100dvh;
+    padding: 0;
+    overflow: hidden;
+    background: var(--bg);
+  }
+  .paper {
+    border-radius: 0;
+  }
+  .paper img {
+    max-height: none;
+  }
+  .paper:has(img):not(.zoomed) {
+    touch-action: pan-y;
+  }
+  .paper section {
+    width: min(460px, 100% - var(--left) - var(--right) - 108px);
+    gap: 8px;
+    padding: 8px;
+    text-align: center;
+  }
+  .reader > .bar {
+    position: absolute;
+    top: var(--top);
+    bottom: var(--bottom);
+    z-index: 1;
+    width: 50px;
+    height: fit-content;
+    max-height: calc(100% - var(--top) - var(--bottom));
+    overflow: auto;
+    scrollbar-width: none;
+    margin: auto 0;
+    padding: 2px;
+    border-radius: 25px;
+    border: 1px solid var(--line);
+    box-shadow: 0 2px 10px #201c1314;
+    background: var(--paper);
+  }
+  .reader .bar {
+    flex-direction: column;
+    gap: 0;
+    justify-content: flex-start;
+  }
+  header {
+    left: var(--left);
+  }
+  footer {
+    right: var(--right);
+  }
+  .reader .icon {
+    width: 44px;
+    height: 44px;
+  }
+  .icon:focus-visible,
+  input:focus-visible {
+    outline-offset: -3px;
+  }
+  .grow,
+  .fullscreen,
+  .quiet header > :not(.panels),
+  .quiet footer,
+  .reader:has(kb-note-editor) :is(header > :not(.write), footer) {
+    display: none;
+  }
+  .panels {
+    display: flex;
+  }
+  .quiet header {
+    opacity: 0.6;
+  }
+  .quiet header:focus-within {
+    opacity: 1;
+  }
+  .reader input.short {
+    width: 44px !important;
+    min-height: 44px;
+    appearance: textfield;
+    padding: 0 !important;
+    text-align: center;
+    font-weight: 600;
+    color: var(--green);
+    background: var(--mint);
+    border: 0;
+  }
+  input::-webkit-inner-spin-button,
+  input::-webkit-outer-spin-button {
+    appearance: none;
+  }
+  form small {
+    font-size: 12px;
+    @media (max-height: 272px) {
+      display: none;
+    }
+  }
+  .larger {
+    order: 1;
+    border-top: 1px solid var(--line);
+    border-radius: 0;
+  }
+  .smaller {
+    order: 2;
+  }
+  .reader:has(kb-note-editor) .paper {
+    pointer-events: none;
+  }
+  .reader:has(kb-note-editor) header {
+    z-index: 3;
+  }
+  kb-note-editor {
+    position: absolute;
+    z-index: 2;
+    inset: var(--top) var(--right) var(--bottom) calc(var(--left) + 60px);
+    overflow: auto;
+    overscroll-behavior: contain;
+    width: min(640px, 100% - var(--left) - var(--right) - 60px);
+    height: fit-content;
+    max-height: calc(100% - var(--top) - var(--bottom));
+    margin: auto;
+    border-radius: var(--radius);
+    box-shadow: 0 0 0 100vmax #171d1c55;
+  }
+}

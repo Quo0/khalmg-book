@@ -4,8 +4,10 @@ import {
   signal,
   computed,
   resource,
+  ElementRef,
   HostListener,
   OnDestroy,
+  viewChild,
 } from '@angular/core';
 import { Router, RouterLink, ActivatedRoute } from '@angular/router';
 import { NoteEditor } from '../../questions/ui/note-editor';
@@ -13,24 +15,8 @@ import { StudyService } from '../../../core/application/study.service';
 import { DocumentRenderer, sectionAt } from '../domain/book';
 @Component({
   imports: [RouterLink, NoteEditor],
-  styles: [
-    `
-      .reader:has(kb-note-editor):not(.focus) {
-        height: auto;
-        min-height: calc(100dvh - 177px);
-      }
-      .reader:has(kb-note-editor) .paper {
-        min-height: 160px;
-      }
-      .reader.focus {
-        overflow-y: auto;
-      }
-      kb-note-editor {
-        flex: none;
-      }
-    `,
-  ],
-  template: ` <div class="reader" [class.focus]="focus()">
+  styleUrl: './reader.scss',
+  template: ` <div class="reader" [class.focus]="focus()" [class.quiet]="quiet && !writing">
     <header class="bar">
       <a
         class="icon"
@@ -42,30 +28,51 @@ import { DocumentRenderer, sectionAt } from '../domain/book';
         <small>ПККЯ · Часть I</small>
         <h3>{{ section()?.lesson ? 'Урок ' + section()?.lesson : section()?.title }}</h3>
       </div>
-      <button class="icon" aria-label="Избранное" (click)="study.toggle('p' + page())">
-        <i
-          [class]="
-            study.favorites().includes('p' + page()) ? 'pi pi-bookmark-fill' : 'pi pi-bookmark'
-          "
-        ></i>
+      @let saved = study.favorites().includes('p' + page());
+      <button
+        class="icon"
+        aria-label="Избранное"
+        [attr.aria-pressed]="saved"
+        (click)="study.toggle('p' + page())"
+      >
+        <i [class]="saved ? 'pi pi-bookmark-fill' : 'pi pi-bookmark'"></i>
       </button>
-      <button aria-label="Заметка" class="icon" (click)="writing = !writing">
-        <i class="pi pi-pen-to-square"></i>
+      <button
+        [attr.aria-label]="writing ? 'Закрыть заметку' : 'Заметка'"
+        class="icon write"
+        [attr.aria-expanded]="writing"
+        (click)="writing = !writing"
+      >
+        <i [class]="writing ? 'pi pi-times' : 'pi pi-pen-to-square'"></i>
       </button>
-      <button class="icon" (click)="focus.set(!focus())" aria-label="На весь экран">
-        <i class="pi pi-window-maximize"></i>
+      <button
+        class="icon fullscreen"
+        (click)="focus.set(!focus())"
+        [attr.aria-label]="focus() ? 'Выйти из полноэкранного режима' : 'На весь экран'"
+      >
+        <i [class]="focus() ? 'pi pi-window-minimize' : 'pi pi-window-maximize'"></i>
+      </button>
+      <button
+        class="icon panels"
+        (click)="quiet = !quiet"
+        [attr.aria-label]="quiet ? 'Показать панели' : 'Скрыть панели'"
+      >
+        <i [class]="quiet ? 'pi pi-eye' : 'pi pi-eye-slash'"></i>
       </button>
     </header>
     @if (writing) {
       <kb-note-editor [fixed]="true" [page]="page()" [(text)]="note" (done)="writing = false" />
     }
     <div
+      #paper
       class="paper"
+      [class.zoomed]="scale > 1"
       (pointerdown)="down($event)"
       (pointermove)="move($event)"
       (pointerup)="up($event)"
       (pointercancel)="pointers.clear()"
-      (dblclick)="zoom(scale() > 1 ? 1 : 2)"
+      (scroll)="rememberPosition()"
+      (dblclick)="zoom(scale > 1 ? 1 : 2, $event)"
       (wheel)="wheel($event)"
     >
       @if (image.isLoading()) {
@@ -78,12 +85,7 @@ import { DocumentRenderer, sectionAt } from '../domain/book';
           ><button class="outline" (click)="image.reload()">Повторить</button>
         </section>
       } @else if (image.hasValue()) {
-        <img
-          draggable="false"
-          [src]="image.value()"
-          [alt]="'Страница ' + page()"
-          [style.transform]="'translate(' + x() + 'px,' + y() + 'px) scale(' + scale() + ')'"
-        />
+        <img draggable="false" [src]="image.value()" [alt]="'Страница ' + page()" />
       }
     </div>
     <footer class="bar">
@@ -95,22 +97,25 @@ import { DocumentRenderer, sectionAt } from '../domain/book';
       >
         <i class="pi pi-chevron-left"></i>
       </button>
-      <form (submit)="$event.preventDefault(); go(+num.value)" class="bar">
+      <form (submit)="$event.preventDefault(); go(+num.value); num.blur()" class="bar">
         <input
           title="Номер печатной страницы. Обложка 0"
           aria-label="Страница"
           class="short"
           type="number"
+          inputmode="numeric"
+          enterkeyhint="go"
+          required
           #num
           [value]="page()"
           min="0"
           max="328"
         /><small>/ 328</small>
       </form>
-      <button class="icon" aria-label="Уменьшить" (click)="zoom(scale() - 0.5)">
+      <button class="icon smaller" aria-label="Уменьшить" (click)="stepZoom(-1)">
         <i class="pi pi-minus"></i>
       </button>
-      <button class="icon" aria-label="Увеличить" (click)="zoom(scale() + 0.5)">
+      <button class="icon larger" aria-label="Увеличить" (click)="stepZoom(1)">
         <i class="pi pi-plus"></i>
       </button>
       <button
@@ -139,12 +144,14 @@ export class Reader implements OnDestroy {
   });
   writing = false;
   note = '';
-  scale = signal(1);
-  x = signal(0);
-  y = signal(0);
+  quiet = false;
+  scale = 1;
+  private readonly paper = viewChild.required<ElementRef<HTMLElement>>('paper');
+  private readonly orientation = matchMedia('(orientation: landscape)');
+  private landscape = this.orientation.matches;
+  private position = 0;
   pointers = new Map<number, PointerEvent>();
-  private origin = 0;
-  private multi = false;
+  private origin?: PointerEvent;
   constructor() {
     void this.study.put('position', String(this.page()));
   }
@@ -154,23 +161,58 @@ export class Reader implements OnDestroy {
       return;
     }
     this.page.set(p);
-    this.zoom(1);
+    this.position = 0;
+    this.resetView();
     void this.router.navigate(['/read', p], { replaceUrl: true });
     void this.study.put('position', String(p));
   }
-  zoom(n: number) {
-    this.scale.set(Math.max(1, Math.min(5, n)));
-    if (this.scale() === 1) {
-      this.x.set(0);
-      this.y.set(0);
-    }
+  rememberPosition() {
+    const box = this.paper().nativeElement;
+    const range = box.scrollHeight - box.clientHeight;
+    if (range > 0 && this.orientation.matches === this.landscape)
+      this.position = box.scrollTop / range;
+  }
+  @HostListener('window:resize') resize() {
+    if (this.orientation.matches === this.landscape) return;
+    this.landscape = this.orientation.matches;
+    this.quiet = false;
+    this.resetView();
+  }
+  private resetView() {
+    const box = this.paper().nativeElement;
+    this.scale = 1;
+    box.style.removeProperty('--zoom');
+    box.scrollTo(0, this.position * (box.scrollHeight - box.clientHeight));
+  }
+  stepZoom(direction: 1 | -1) {
+    const round = direction > 0 ? Math.floor : Math.ceil;
+    this.zoom((round(this.scale * 2) + direction) / 2);
+  }
+  zoom(n: number, anchor?: { clientX: number; clientY: number }) {
+    const box = this.paper().nativeElement;
+    const img = box.querySelector('img');
+    if (!img?.naturalWidth) return;
+    const page = img.getBoundingClientRect();
+    // В альбомном режиме можно уменьшить скан от ширины экрана до целой страницы.
+    const min = Math.min(1, (box.clientHeight * this.scale) / page.height);
+    const next = Math.max(min, Math.min(5, n));
+    if (next === this.scale) return;
+    const view = box.getBoundingClientRect();
+    const x = anchor?.clientX ?? view.left + view.width / 2;
+    const y = anchor?.clientY ?? view.top + view.height / 2;
+    const ratio = next / this.scale;
+    this.scale = next;
+    box.style.setProperty('--zoom', next * 100 + '%');
+    box.scrollTo(
+      (x - page.left) * ratio - (x - view.left),
+      (y - page.top) * ratio - (y - view.top),
+    );
   }
   down(e: PointerEvent) {
-    if ((e.target as Element).closest('button,a')) return;
+    if (!this.image.hasValue()) return;
     (e.currentTarget as Element).setPointerCapture(e.pointerId);
     this.pointers.set(e.pointerId, e);
-    this.multi = this.pointers.size > 1;
-    this.origin = e.clientX;
+    this.origin = this.pointers.size === 1 ? e : undefined;
   }
   distance() {
     const [a, b] = this.pointers.values();
@@ -182,37 +224,38 @@ export class Reader implements OnDestroy {
     const d = this.pointers.size === 2 ? this.distance() : 0;
     this.pointers.set(e.pointerId, e);
     if (d) {
-      this.zoom((this.scale() * this.distance()) / d);
+      const [a, b] = this.pointers.values();
+      this.zoom((this.scale * this.distance()) / d, {
+        clientX: (a.clientX + b.clientX) / 2,
+        clientY: (a.clientY + b.clientY) / 2,
+      });
       return;
     }
-    if (this.scale() > 1) {
-      const box = e.currentTarget as HTMLElement;
-      const limit = (v: number, s: number) => Math.max(-s, Math.min(s, v));
-      this.x.set(
-        limit(this.x() + e.clientX - prev.clientX, (box.clientWidth * (this.scale() - 1)) / 2),
-      );
-      this.y.set(
-        limit(this.y() + e.clientY - prev.clientY, (box.clientHeight * (this.scale() - 1)) / 2),
-      );
-    }
+    if (this.scale > 1 || e.pointerType !== 'touch')
+      this.paper().nativeElement.scrollBy(prev.clientX - e.clientX, prev.clientY - e.clientY);
   }
   up(e: PointerEvent) {
-    if (!this.pointers.delete(e.pointerId)) return;
-    const dx = this.origin - e.clientX;
-    if (!this.multi && this.scale() === 1 && Math.abs(dx) > 50)
+    if (!this.pointers.delete(e.pointerId) || !this.origin) return;
+    const dx = this.origin.clientX - e.clientX;
+    const dy = this.origin.clientY - e.clientY;
+    if (this.scale <= 1 && Math.abs(dx) > Math.max(50, Math.abs(dy) * 1.5))
       this.go(this.page() + Math.sign(dx));
+    else if (this.landscape && !this.writing && Math.hypot(dx, dy) < 8) this.quiet = !this.quiet;
   }
   wheel(e: WheelEvent) {
     if (e.ctrlKey) {
       e.preventDefault();
-      this.zoom(this.scale() - e.deltaY * 0.01);
+      this.zoom(this.scale - e.deltaY * 0.01, e);
     }
   }
   @HostListener('document:keydown', ['$event']) key(e: KeyboardEvent) {
     if ((e.target as HTMLElement).matches('input,textarea,select')) return;
     if (e.key === 'ArrowRight') this.go(this.page() + 1);
     if (e.key === 'ArrowLeft') this.go(this.page() - 1);
-    if (e.key === 'Escape') this.focus.set(false);
+    if (e.key === 'Escape') {
+      this.quiet = false;
+      this.focus.set(false);
+    }
   }
   ngOnDestroy() {
     this.renderer.reset();

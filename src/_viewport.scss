@@ -1,0 +1,5 @@
+@mixin phone-landscape {
+  @media (orientation: landscape) and (max-height: 500px) and (max-width: 1024px) {
+    @content;
+  }
+}
