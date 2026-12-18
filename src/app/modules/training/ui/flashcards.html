@@ -37,7 +37,7 @@
     <div class="back" aria-live="polite">
       @if (revealed()) {
         <div class="solution">
-          @if (illustrations[w.id]; as src) {
+          @if (cardIllustration(w.id); as src) {
             <img class="illustration" [src]="src" alt="" />
           }
           @if (w.word) {

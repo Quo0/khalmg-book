@@ -5,7 +5,7 @@ import { Assignment } from '../../../core/domain/cloud';
 import { Player } from '../../materials/application/player';
 import { Scan } from '../../books/ui/scan';
 import { Entry } from '../../books/domain/book';
-import { illustrations } from './illustrations';
+import { cardIllustration } from './illustrations';
 
 export interface CardPlan {
   keys: string[];
@@ -29,7 +29,7 @@ function interval(ms: number) {
   styleUrl: './flashcards.scss',
 })
 export class Flashcards {
-  readonly illustrations = illustrations;
+  readonly cardIllustration = cardIllustration;
   study = inject(StudyService);
   player = inject(Player);
   plan = input.required<CardPlan>();

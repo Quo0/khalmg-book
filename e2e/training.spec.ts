@@ -145,6 +145,7 @@ test('illustrations appear with the answer and never hint at a quiz choice', asy
   const bounds = () => page.locator('.actions').boundingBox();
   const before = await bounds();
   await choose(page, /Показать ответ/);
+  await expect(picture).toHaveAttribute('src', '/saiga.png');
   await expect(picture).toBeVisible();
   await picture.evaluate((img: HTMLImageElement) => img.decode());
   expect(await bounds()).toEqual(before);
@@ -158,7 +159,35 @@ test('illustrations appear with the answer and never hint at a quiz choice', asy
   await expect(picture).toHaveCount(0);
   await page.locator('.quiz-option').filter({ hasNotText: 'степь' }).first().click();
   await expect(page.locator('.feedback img.illustration')).toBeVisible();
+  await expect(page.locator('.feedback img.illustration')).toHaveAttribute('src', '/steppe.svg');
   await expect(page.locator('.feedback')).toContainText('степь');
+});
+
+test('card preview is available offline and hidden again on next and undo', async ({
+  page,
+  context,
+}) => {
+  await page.goto('/downloads');
+  await expect(page.getByText('Приложение готово к работе без сети')).toBeVisible();
+  await context.setOffline(true);
+  await page.goto('/train');
+  await choose(page, /Перевод → слово/);
+  await start(page).click();
+  const picture = page.locator('.flashcard img.illustration');
+  const reveal = async (word: string) => {
+    await expect(picture).toHaveCount(0);
+    await choose(page, /Показать ответ/);
+    await expect(page.locator('.solution h2')).toHaveText(word);
+    await expect(picture).toHaveAttribute('src', '/saiga.png');
+    await picture.evaluate((img: HTMLImageElement) => img.decode());
+    await expect(picture).toBeInViewport();
+  };
+  await reveal(first[0][0]);
+  await choose(page, /Хорошо/);
+  await reveal(first[1][0]);
+  await choose(page, /Отменить ответ/);
+  await expect(page.locator('.prompt h2')).toHaveText(first[0][3]);
+  await expect(picture).toHaveCount(0);
 });
 
 test('five visible pairs, wrong match, stable gaps and three new pairs', async ({ page }) => {
@@ -230,6 +259,10 @@ test('reveal keeps the word, controls and viewport stable in both themes', async
       await expect(page.getByText(first[0][3], { exact: true })).toHaveCount(0);
       await choose(page, /Показать ответ/);
       await expect(page.getByText(first[0][3], { exact: true })).toBeVisible();
+      await expect(page.locator('.solution img.illustration')).toBeVisible();
+      expect(
+        await page.locator('.solution').evaluate((el) => el.scrollHeight - el.clientHeight),
+      ).toBeLessThanOrEqual(1);
       const after = await bounds();
       after.forEach((v, i) => expect(Math.abs(v - before[i])).toBeLessThanOrEqual(2));
       await expect(page.locator('.actions button')).toHaveCount(4);
