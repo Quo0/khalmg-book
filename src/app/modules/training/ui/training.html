@@ -114,17 +114,17 @@
     <section class="box" aria-labelledby="formats">
       <header class="panel-head">
         <h2 id="formats"><span>2</span> Как тренироваться?</h2>
-        @if (hasQuizOptions()) {
-          <button
-            class="adjust"
-            aria-label="Настроить тест"
-            title="Настроить тест"
-            aria-haspopup="dialog"
-            (click)="quizOptions.showModal()"
-          >
-            <i class="pi pi-sliders-h" aria-hidden="true"></i><span>Настроить</span>
-          </button>
-        }
+        <kb-round-options
+          [quiz]="quiz()"
+          [assignment]="!!assignment"
+          [total]="total()"
+          [count]="count()"
+          [availablePrevious]="previousLesson()"
+          [(size)]="size"
+          [(direction)]="quizDirection"
+          [(previous)]="previous"
+          [explanation]="roundInfo()"
+        />
       </header>
       <div class="choices" role="group" aria-labelledby="formats">
         @for (f of formats; track f.id) {
@@ -145,63 +145,6 @@
           }
         }
       </div>
-      <dialog #quizOptions aria-labelledby="quizOptions-title">
-        <div class="stack">
-          <header class="bar">
-            <h2 id="quizOptions-title">Настройки теста</h2>
-            <button class="icon" aria-label="Закрыть настройки теста" (click)="quizOptions.close()">
-              <i class="pi pi-times"></i>
-            </button>
-          </header>
-          @if (hasQuizOptions()) {
-            <div class="configuration">
-              @if (!assignment) {
-                <label
-                  >Направление<select aria-label="Направление" [(ngModel)]="quizDirection">
-                    <option value="k">Калмыцкий → русский</option>
-                    <option value="r">Русский → калмыцкий</option>
-                    <option value="both">Чередовать направления</option>
-                  </select></label
-                >
-              }
-              @if (total()) {
-                @if (total() > 5) {
-                  <p id="size-label">Сколько слов проверить?</p>
-                  <div class="sizes" role="group" aria-labelledby="size-label">
-                    @for (n of [5, 10, 20]; track n) {
-                      @if (n < total()) {
-                        <button
-                          class="outline"
-                          [attr.aria-pressed]="size() === n"
-                          (click)="size.set(n)"
-                        >
-                          {{ n }}
-                        </button>
-                      }
-                    }
-                    <button
-                      class="outline"
-                      [attr.aria-pressed]="size() >= total()"
-                      (click)="size.set(all)"
-                    >
-                      Все · {{ total() }}
-                    </button>
-                  </div>
-                } @else {
-                  <p class="muted">В тест войдёт вся подборка · {{ wordCount(total()) }}</p>
-                }
-                @if (previousLesson()) {
-                  <label class="check"
-                    ><input type="checkbox" [(ngModel)]="previous" />Варианты ответа из урока
-                    {{ previousLesson() }}</label
-                  >
-                }
-              }
-            </div>
-          }
-          <button class="primary" (click)="quizOptions.close()">Готово</button>
-        </div>
-      </dialog>
     </section>
   </div>
   <section class="summary box">

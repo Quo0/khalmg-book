@@ -1,3 +1,4 @@
+@use './training-controls';
 .setup {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -68,8 +69,7 @@ h2 {
 .pick:hover {
   background: var(--bg);
 }
-.pick[aria-pressed='true'],
-.sizes [aria-pressed='true'] {
+.pick[aria-pressed='true'] {
   border-color: var(--green);
   color: var(--green);
   background: var(--mint);
@@ -85,63 +85,16 @@ h2 {
 .configuration {
   gap: 14px;
 }
-.adjust {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 44px;
-  gap: 8px;
-  color: var(--green);
-  font-size: 14px;
-  font-weight: 600;
-  border-radius: 12px;
-  background: var(--mint);
-}
 @media (max-width: 1070px) {
   .panel-head {
     grid-template-columns: minmax(0, 1fr) 44px;
   }
-  .adjust span {
-    display: none;
-  }
-}
-dialog {
-  width: min(440px, 94vw);
-  background: var(--paper);
-  color: var(--ink);
-  padding: clamp(16px, 3vw, 26px);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  overscroll-behavior: contain;
-}
-dialog::backdrop {
-  background: #121d1baa;
-}
-dialog select {
-  text-overflow: ellipsis;
-  display: block;
-  margin-top: 5px;
-}
-#size-label {
-  font-weight: 500;
 }
 .configuration kb-word-picker {
   display: contents;
 }
 .configuration .link {
   min-height: 36px;
-}
-.sizes {
-  margin-top: -6px;
-  display: flex;
-  gap: 6px;
-}
-.sizes button {
-  flex: 1;
-  padding-inline: 8px;
-}
-.sizes button:last-child {
-  flex-grow: 1.8;
 }
 label.check {
   display: flex;

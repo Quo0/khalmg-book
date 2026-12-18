@@ -10,6 +10,8 @@ import { quizTargets, QuizPlan } from '../domain/quiz';
 import { ChoiceQuiz } from './choice-quiz';
 import { Flashcards, CardPlan } from './flashcards';
 import { WordPicker } from './word-picker';
+import { RoundOptions } from './round-options';
+import { roundKeys } from '../domain/round';
 
 type Source = 'today' | 'enrolled' | 'lesson' | 'fav' | 'custom';
 type Format = Direction | 'quiz' | 'audio' | 'pairs';
@@ -20,7 +22,7 @@ function quantity(n: number, one: string, few: string, many: string) {
 }
 
 @Component({
-  imports: [FormsModule, RouterLink, ChoiceQuiz, Flashcards, WordPicker, Pairs],
+  imports: [FormsModule, RouterLink, ChoiceQuiz, Flashcards, WordPicker, Pairs, RoundOptions],
   templateUrl: './training.html',
   styleUrl: './training.scss',
 })
@@ -53,9 +55,8 @@ export class Training {
     this.params['mode'] === 'quiz' ? 'quiz' : (this.assignment?.direction ?? 'both'),
   );
   quizDirection = signal<Direction>(this.assignment?.direction ?? 'k');
-  size = signal(10);
+  size = signal<number | null>(null);
   previous = signal(true);
-  all = Infinity;
   formats = [
     { id: 'k', icon: 'arrow-right', name: 'Слово → перевод', hint: 'С калмыцкого на русский' },
     { id: 'r', icon: 'arrow-left', name: 'Перевод → слово', hint: 'С русского на калмыцкий' },
@@ -82,9 +83,6 @@ export class Training {
         r: 'С русского на калмыцкий',
         both: this.assignment ? 'В обе стороны' : 'Чередовать направления',
       })[this.quizDirection()],
-  );
-  hasQuizOptions = computed(
-    () => this.quiz() && (!this.assignment || this.total() > 5 || this.previousLesson() > 0),
   );
   pairs = signal<Entry[] | null>(null);
   cards = signal<CardPlan | null>(null);
@@ -177,14 +175,32 @@ export class Training {
   );
   targets = computed(() => quizTargets(this.study.words(), this.keys()));
   total = computed(() => this.targets().length);
-  count = computed(() => (this.quiz() ? Math.min(this.total(), this.size()) : this.total()));
+  count = computed(() => Math.min(this.total(), this.size() ?? (this.quiz() ? 10 : Infinity)));
+  cardKeys = computed(() =>
+    roundKeys(this.keys(), this.targets(), this.count(), !this.scheduled()),
+  );
+  roundInfo = computed(() => {
+    if (!this.total()) return this.empty();
+    const hint =
+      this.format() === 'audio'
+        ? 'Подойдут только слова с записью. '
+        : this.format() === 'both'
+          ? 'У одного слова может быть две карточки. '
+          : '';
+    const order = this.scheduled()
+      ? 'Объём занятия не меняет дневной лимит.'
+      : this.count() < this.total()
+        ? 'Слова выбираются случайно.'
+        : 'Вся подборка за одно занятие.';
+    return hint + this.countText() + ' за занятие. ' + order;
+  });
   questionCount = computed(() => this.count() * (this.assignment?.direction === 'both' ? 2 : 1));
   countText = computed(() =>
     this.format() === 'pairs'
       ? quantity(this.count(), 'пара', 'пары', 'пар')
       : this.quiz()
         ? quantity(this.questionCount(), 'вопрос', 'вопроса', 'вопросов')
-        : quantity(this.keys().length, 'карточка', 'карточки', 'карточек'),
+        : quantity(this.cardKeys().length, 'карточка', 'карточки', 'карточек'),
   );
   previousLesson = computed(() => {
     const set = new Set(this.targets().map((t) => t.word.lesson));
@@ -208,7 +224,7 @@ export class Training {
   start() {
     if (!this.count()) return;
     if (this.format() === 'pairs') {
-      this.pairs.set(this.targets().map((t) => t.word));
+      this.pairs.set(quizTargets(this.study.words(), this.cardKeys()).map((t) => t.word));
     } else if (this.quiz()) {
       this.test.set({
         entries: this.study.words(),
@@ -219,7 +235,7 @@ export class Training {
       });
     } else {
       this.cards.set({
-        keys: this.keys(),
+        keys: this.cardKeys(),
         title: this.sourceName(),
         free: !this.scheduled(),
         listening: this.format() === 'audio',

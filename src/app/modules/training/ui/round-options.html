@@ -1,0 +1,82 @@
+<button
+  class="adjust"
+  [attr.aria-label]="'Настроить ' + (quiz() ? 'тест' : 'тренировку')"
+  [title]="'Настройки ' + name()"
+  aria-haspopup="dialog"
+  (click)="show()"
+>
+  <i class="pi pi-sliders-h" aria-hidden="true"></i><span>Настроить</span>
+</button>
+<dialog #settings aria-labelledby="round-title" (close)="opened.set(false)">
+  <div class="stack">
+    <header class="bar">
+      <h2 id="round-title">Настройки {{ name() }}</h2>
+      <button
+        class="icon"
+        [attr.aria-label]="'Закрыть настройки ' + name()"
+        (click)="settings.close()"
+      >
+        <i class="pi pi-times"></i>
+      </button>
+    </header>
+    @if (quiz() && !assignment()) {
+      <label
+        >Направление<select aria-label="Направление" [(ngModel)]="direction">
+          <option value="k">Калмыцкий → русский</option>
+          <option value="r">Русский → калмыцкий</option>
+          <option value="both">Чередовать направления</option>
+        </select></label
+      >
+    }
+    @if (total()) {
+      <div class="bar">
+        <label for="round-count">Слов за занятие</label>
+        <input
+          id="round-count"
+          class="short"
+          type="number"
+          inputmode="numeric"
+          min="1"
+          [max]="total()"
+          step="1"
+          #amount
+          [value]="custom() ?? ''"
+          (input)="choose(amount.valueAsNumber)"
+          [attr.aria-invalid]="invalid()"
+          aria-describedby="range-help"
+        />
+      </div>
+      <div class="sizes" role="group" aria-label="Количество слов">
+        @for (n of total() <= 5 ? [1, 2, 3] : [5, 10, 20]; track n) {
+          @if (n < total()) {
+            <button class="outline" [attr.aria-pressed]="custom() === n" (click)="choose(n)">
+              {{ n }}
+            </button>
+          }
+        }
+        <button
+          class="outline"
+          [attr.aria-pressed]="custom() === total()"
+          (click)="choose(total(), true)"
+        >
+          {{ total() > 5 ? 'Все · ' + total() : 'Все' }}
+        </button>
+      </div>
+      <small id="range-help" [class.error]="invalid()">{{
+        invalid() ? 'Введите целое число от 1 до ' + total() : 'Доступно слов · ' + total()
+      }}</small>
+      @if (quiz() && availablePrevious()) {
+        <label class="bar"
+          ><input type="checkbox" [(ngModel)]="previous" />Варианты ответа из урока
+          {{ availablePrevious() }}</label
+        >
+      }
+    }
+    @if (opened()) {
+      <p>{{ explanation() }}</p>
+    }
+    <button class="primary" [disabled]="total() > 0 && invalid()" (click)="settings.close()">
+      Готово
+    </button>
+  </div>
+</dialog>
