@@ -2838,5 +2838,157 @@
     "number": "XVI",
     "page": 193,
     "endPage": 193
+  },
+  {
+    "id": "p1-19-lesson-1",
+    "lesson": 19,
+    "kind": "lesson",
+    "number": "I",
+    "page": 197,
+    "endPage": 197
+  },
+  {
+    "id": "p1-19-lesson-2",
+    "lesson": 19,
+    "kind": "lesson",
+    "number": "II",
+    "page": 198,
+    "endPage": 198
+  },
+  {
+    "id": "p1-19-lesson-3",
+    "lesson": 19,
+    "kind": "lesson",
+    "number": "III",
+    "page": 198,
+    "endPage": 199
+  },
+  {
+    "id": "p1-19-lesson-4",
+    "lesson": 19,
+    "kind": "lesson",
+    "number": "IV",
+    "page": 199,
+    "endPage": 199
+  },
+  {
+    "id": "p1-19-lesson-5",
+    "lesson": 19,
+    "kind": "lesson",
+    "number": "V",
+    "page": 199,
+    "endPage": 199
+  },
+  {
+    "id": "p1-19-lesson-6",
+    "lesson": 19,
+    "kind": "lesson",
+    "number": "VI",
+    "page": 199,
+    "endPage": 199
+  },
+  {
+    "id": "p1-19-lesson-7",
+    "lesson": 19,
+    "kind": "lesson",
+    "number": "VII",
+    "page": 199,
+    "endPage": 199
+  },
+  {
+    "id": "p1-19-lesson-8",
+    "lesson": 19,
+    "kind": "lesson",
+    "number": "VIII",
+    "page": 199,
+    "endPage": 200
+  },
+  {
+    "id": "p1-19-lesson-9",
+    "lesson": 19,
+    "kind": "lesson",
+    "number": "IX",
+    "page": 200,
+    "endPage": 200
+  },
+  {
+    "id": "p1-19-lesson-10",
+    "lesson": 19,
+    "kind": "lesson",
+    "number": "X",
+    "page": 200,
+    "endPage": 200
+  },
+  {
+    "id": "p1-19-lesson-11",
+    "lesson": 19,
+    "kind": "lesson",
+    "number": "XI",
+    "page": 200,
+    "endPage": 200
+  },
+  {
+    "id": "p1-19-lesson-12",
+    "lesson": 19,
+    "kind": "lesson",
+    "number": "XII",
+    "page": 200,
+    "endPage": 200
+  },
+  {
+    "id": "p1-19-lesson-13",
+    "lesson": 19,
+    "kind": "lesson",
+    "number": "XIII",
+    "page": 201,
+    "endPage": 201
+  },
+  {
+    "id": "p1-19-lesson-14",
+    "lesson": 19,
+    "kind": "lesson",
+    "number": "XIV",
+    "page": 201,
+    "endPage": 201
+  },
+  {
+    "id": "p1-19-lesson-15",
+    "lesson": 19,
+    "kind": "lesson",
+    "number": "XV",
+    "page": 201,
+    "endPage": 201
+  },
+  {
+    "id": "p1-19-lesson-16",
+    "lesson": 19,
+    "kind": "lesson",
+    "number": "XVI",
+    "page": 201,
+    "endPage": 201
+  },
+  {
+    "id": "p1-19-lesson-17",
+    "lesson": 19,
+    "kind": "lesson",
+    "number": "XVII",
+    "page": 202,
+    "endPage": 202
+  },
+  {
+    "id": "p1-19-lesson-18",
+    "lesson": 19,
+    "kind": "lesson",
+    "number": "XVIII",
+    "page": 202,
+    "endPage": 202
+  },
+  {
+    "id": "p1-19-lesson-19",
+    "lesson": 19,
+    "kind": "lesson",
+    "number": "XIX",
+    "page": 202,
+    "endPage": 202
   }
 ]
