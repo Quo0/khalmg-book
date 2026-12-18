@@ -198,5 +198,125 @@
     "number": "XVIII",
     "page": 41,
     "endPage": 41
+  },
+  {
+    "id": "p1-3-lesson-1",
+    "lesson": 3,
+    "kind": "lesson",
+    "number": "I",
+    "page": 46,
+    "endPage": 46
+  },
+  {
+    "id": "p1-3-lesson-2",
+    "lesson": 3,
+    "kind": "lesson",
+    "number": "II",
+    "page": 46,
+    "endPage": 47
+  },
+  {
+    "id": "p1-3-lesson-3",
+    "lesson": 3,
+    "kind": "lesson",
+    "number": "III",
+    "page": 47,
+    "endPage": 47
+  },
+  {
+    "id": "p1-3-lesson-4",
+    "lesson": 3,
+    "kind": "lesson",
+    "number": "IV",
+    "page": 47,
+    "endPage": 47
+  },
+  {
+    "id": "p1-3-lesson-5",
+    "lesson": 3,
+    "kind": "lesson",
+    "number": "V",
+    "page": 47,
+    "endPage": 48
+  },
+  {
+    "id": "p1-3-lesson-6",
+    "lesson": 3,
+    "kind": "lesson",
+    "number": "VI",
+    "page": 48,
+    "endPage": 48
+  },
+  {
+    "id": "p1-3-lesson-7",
+    "lesson": 3,
+    "kind": "lesson",
+    "number": "VII",
+    "page": 49,
+    "endPage": 49
+  },
+  {
+    "id": "p1-3-lesson-8",
+    "lesson": 3,
+    "kind": "lesson",
+    "number": "VIII",
+    "page": 49,
+    "endPage": 49
+  },
+  {
+    "id": "p1-3-lesson-9",
+    "lesson": 3,
+    "kind": "lesson",
+    "number": "IX",
+    "page": 49,
+    "endPage": 49
+  },
+  {
+    "id": "p1-3-lesson-10",
+    "lesson": 3,
+    "kind": "lesson",
+    "number": "X",
+    "page": 49,
+    "endPage": 49
+  },
+  {
+    "id": "p1-3-lesson-11",
+    "lesson": 3,
+    "kind": "lesson",
+    "number": "XI",
+    "page": 49,
+    "endPage": 50
+  },
+  {
+    "id": "p1-3-lesson-12",
+    "lesson": 3,
+    "kind": "lesson",
+    "number": "XII",
+    "page": 50,
+    "endPage": 50
+  },
+  {
+    "id": "p1-3-lesson-13",
+    "lesson": 3,
+    "kind": "lesson",
+    "number": "XIII",
+    "page": 50,
+    "endPage": 50
+  },
+  {
+    "id": "p1-3-lesson-14",
+    "lesson": 3,
+    "kind": "lesson",
+    "number": "XIV",
+    "page": 50,
+    "endPage": 50
+  },
+  {
+    "id": "p1-3-lesson-15",
+    "lesson": 3,
+    "kind": "lesson",
+    "number": "XV",
+    "page": 50,
+    "endPage": 50
   }
 ]
