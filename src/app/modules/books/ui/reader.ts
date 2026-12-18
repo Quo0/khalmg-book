@@ -37,14 +37,20 @@ import { DocumentRenderer, sectionAt } from '../domain/book';
       >
         <i [class]="saved ? 'pi pi-bookmark-fill' : 'pi pi-bookmark'"></i>
       </button>
-      <button
-        [attr.aria-label]="writing ? 'Закрыть заметку' : 'Заметка'"
-        class="icon write"
-        [attr.aria-expanded]="writing"
-        (click)="writing = !writing"
-      >
-        <i [class]="writing ? 'pi pi-times' : 'pi pi-pen-to-square'"></i>
-      </button>
+      @for (action of actions; track action.kind) {
+        @let open = writing === action.kind;
+        @let label = open ? action.close : action.label;
+        <button
+          class="icon write"
+          [title]="label"
+          [attr.aria-label]="label"
+          [attr.aria-expanded]="open"
+          [disabled]="editor()?.saving()"
+          (click)="writing = open ? null : action.kind"
+        >
+          <i [class]="open ? 'pi pi-times' : action.icon"></i>
+        </button>
+      }
       <button
         class="icon fullscreen"
         (click)="focus.set(!focus())"
@@ -60,8 +66,15 @@ import { DocumentRenderer, sectionAt } from '../domain/book';
         <i [class]="quiet ? 'pi pi-eye' : 'pi pi-eye-slash'"></i>
       </button>
     </header>
-    @if (writing) {
-      <kb-note-editor [fixed]="true" [page]="page()" [(text)]="note" (done)="writing = false" />
+    @if (writing === 'note') {
+      <kb-note-editor fixed="note" [page]="page()" [(text)]="note" (done)="writing = null" />
+    } @else if (writing === 'question') {
+      <kb-note-editor
+        fixed="question"
+        [page]="page()"
+        [(text)]="question"
+        (done)="writing = null"
+      />
     }
     <div
       #paper
@@ -142,8 +155,19 @@ export class Reader implements OnDestroy {
     params: () => this.page(),
     loader: ({ params }) => this.renderer.render(params, 1700),
   });
-  writing = false;
+  readonly actions = [
+    { kind: 'note', label: 'Заметка', close: 'Закрыть заметку', icon: 'pi pi-pen-to-square' },
+    {
+      kind: 'question',
+      label: 'Вопрос преподавателю',
+      close: 'Закрыть вопрос',
+      icon: 'pi pi-comment',
+    },
+  ] as const;
+  readonly editor = viewChild(NoteEditor);
+  writing: 'note' | 'question' | null = null;
   note = '';
+  question = '';
   quiet = false;
   scale = 1;
   private readonly paper = viewChild.required<ElementRef<HTMLElement>>('paper');
@@ -156,8 +180,11 @@ export class Reader implements OnDestroy {
     void this.study.put('position', String(this.page()));
   }
   go(p: number) {
-    if (!Number.isInteger(p) || p < 0 || p > 328 || this.note.trim()) {
-      if (this.note.trim()) this.study.flash('Сначала сохраните заметку');
+    if (!Number.isInteger(p) || p < 0 || p > 328) return;
+    if (this.note.trim() || this.question.trim()) {
+      this.study.flash(
+        this.note.trim() ? 'Сначала сохраните заметку' : 'Сначала сохраните или отправьте вопрос',
+      );
       return;
     }
     this.page.set(p);

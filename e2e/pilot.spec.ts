@@ -35,6 +35,38 @@ test('reader includes PDF cover and final page without phantom pages', async ({ 
   await expect(page.getByAltText('Страница 328')).toBeVisible();
   await expect(page.getByLabel('Следующая страница')).toBeDisabled();
 });
+test('заметка и вопрос открываются отдельно и сохраняют свои черновики', async ({ page }) => {
+  await page.goto('/read/25');
+  const button = (name: string) => page.getByRole('button', { name, exact: true });
+  const note = page.getByPlaceholder('Заметка на полях…');
+  const question = page.getByPlaceholder('Что хотите спросить?');
+  await expect(button('Вопрос преподавателю')).toBeInViewport();
+  await button('Заметка').click();
+  await note.fill('Моя личная запись');
+  await button('Вопрос преподавателю').click();
+  await expect(note).toBeHidden();
+  await expect(question).toHaveValue('');
+  await question.fill('Почему здесь ө?');
+  await button('Заметка').click();
+  await expect(note).toHaveValue('Моя личная запись');
+  await button('Сохранить').click();
+  await expect(page.getByText('Заметка сохранена')).toBeVisible();
+  await button('Следующая страница').click();
+  await expect(page.getByText('Сначала сохраните или отправьте вопрос')).toBeVisible();
+  await expect(page).toHaveURL(/\/read\/25$/);
+  await button('Вопрос преподавателю').click();
+  await expect(question).toHaveValue('Почему здесь ө?');
+  await button('Сохранить себе').click();
+  await expect(question).toBeHidden();
+  await button('Следующая страница').click();
+  await expect(page).toHaveURL(/\/read\/26$/);
+  await page.goto('/mine?tab=1');
+  const entries = page.locator('.box').filter({ has: page.locator('.note') });
+  await expect(entries.filter({ hasText: 'Моя личная запись' })).toContainText('Личная запись');
+  await expect(entries.filter({ hasText: 'Почему здесь ө?' })).toContainText(
+    'Вопрос · сохранён для себя',
+  );
+});
 test('page, note, saved page and offline startup', async ({ page, context }) => {
   test.skip(!book, 'Подготовьте учебник командой npm run book');
   await page.goto('/');
@@ -43,12 +75,11 @@ test('page, note, saved page and offline startup', async ({ page, context }) => 
   await page.getByLabel('Следующая страница').click();
   await expect(page.getByAltText('Страница 25')).toBeVisible();
   await page.getByLabel('Избранное').click();
-  await page.getByLabel('Заметка').click();
-  await page.locator('textarea').fill('Почему здесь ө?');
-  await page.getByText('Вопрос преподавателю').click();
+  await page.getByRole('button', { name: 'Вопрос преподавателю' }).click();
+  await page.getByPlaceholder('Что хотите спросить?').fill('Почему здесь ө?');
   await expect(page.getByRole('button', { name: 'Отправить' })).toHaveCount(0);
   await page.getByText('Сохранить себе', { exact: true }).click();
-  await expect(page.getByText('Заметка сохранена')).toBeVisible();
+  await expect(page.getByText('Вопрос сохранён для себя')).toBeVisible();
   await page.evaluate(async () => {
     await navigator.serviceWorker.ready;
   });

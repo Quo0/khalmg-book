@@ -1,14 +1,22 @@
 <section class="box stack">
   <div class="bar wrap">
-    <div class="tabs">
-      <button [class.active]="!asking()" [attr.aria-pressed]="!asking()" (click)="mode(false)">
-        Заметка
-      </button>
-      <button [class.active]="asking()" [attr.aria-pressed]="asking()" (click)="mode(true)">
-        Вопрос преподавателю
-      </button>
-    </div>
-    @if (!fixed()) {
+    @if (fixed()) {
+      <h3>{{ asking() ? 'Вопрос преподавателю' : 'Личная заметка' }}</h3>
+      <small>
+        @if (section()?.lesson) {
+          Урок {{ section()?.lesson }} ·
+        }
+        Стр. {{ page() }}</small
+      >
+    } @else {
+      <div class="tabs">
+        <button [class.active]="!asking()" [attr.aria-pressed]="!asking()" (click)="mode(false)">
+          Заметка
+        </button>
+        <button [class.active]="asking()" [attr.aria-pressed]="asking()" (click)="mode(true)">
+          Вопрос преподавателю
+        </button>
+      </div>
       <label
         >Стр.
         <input
@@ -19,13 +27,6 @@
           class="short"
           [(ngModel)]="page"
       /></label>
-    } @else if (asking()) {
-      <small>
-        @if (section()?.lesson) {
-          Урок {{ section()?.lesson }} ·
-        }
-        Стр. {{ page() }}</small
-      >
     }
   </div>
   @if (asking()) {
