@@ -182,11 +182,13 @@ export class Training {
   roundInfo = computed(() => {
     if (!this.total()) return this.empty();
     const hint =
-      this.format() === 'audio'
-        ? 'Подойдут только слова с записью. '
-        : this.format() === 'both'
-          ? 'У одного слова может быть две карточки. '
-          : '';
+      this.format() === 'pairs' && this.count() > 5
+        ? 'Когда останутся две пары, добавим новые. '
+        : this.format() === 'audio'
+          ? 'Подойдут только слова с записью. '
+          : this.format() === 'both'
+            ? 'У одного слова может быть две карточки. '
+            : '';
     const order = this.scheduled()
       ? 'Объём занятия не меняет дневной лимит.'
       : this.count() < this.total()
@@ -228,7 +230,7 @@ export class Training {
     } else if (this.quiz()) {
       this.test.set({
         entries: this.study.words(),
-        targets: this.targets(),
+        targets: this.scheduled() ? this.targets().slice(0, this.count()) : this.targets(),
         limit: this.count(),
         previous: !!this.previousLesson() && this.previous(),
         double: this.assignment?.direction === 'both',

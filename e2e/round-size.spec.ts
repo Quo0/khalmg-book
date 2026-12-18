@@ -21,7 +21,7 @@ test('длина занятия общая для форматов и учиты
     await expect(start).toContainText(count);
   }
   await start.click();
-  await expect(page.locator('.pair')).toHaveCount(6);
+  await expect(page.getByRole('progressbar', { name: 'Найдено пар' })).toHaveAttribute('max', '3');
   await button('Завершить').click();
   await page.locator('.pick').filter({ hasText: 'Аудирование' }).click();
   await button('Настроить тренировку').click();

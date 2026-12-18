@@ -10,7 +10,7 @@
   border-radius: 12px;
   background: var(--mint);
 }
-@media (max-width: 1070px) {
+@media (min-width: 711px) and (max-width: 925px), (max-width: 374px) {
   .adjust span {
     display: none;
   }

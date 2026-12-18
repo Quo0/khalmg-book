@@ -1,0 +1,43 @@
+<div class="topinner">
+  <a routerLink="/" (click)="home.emit()" class="brand"
+    ><img src="icon.svg" width="38" height="38" alt="" />Хальмг <em>book</em></a
+  >
+  @if (study.user() && (!invitation() || study.user()?.local)) {
+    <nav aria-label="Основные разделы">
+      @for (n of nav; track n[0]) {
+        <a
+          [routerLink]="n[0]"
+          [class.current]="active() === n[0]"
+          [attr.aria-current]="active() === n[0] ? 'page' : null"
+          ><i aria-hidden="true" [class]="'pi pi-' + n[2]"></i>{{ n[1] }}</a
+        >
+      }
+    </nav>
+    <div class="bar tools">
+      @if (!study.online()) {
+        <small class="status">Офлайн</small>
+      } @else if (study.syncIssue()) {
+        <button class="link status" (click)="settings.emit()">Нет связи</button>
+      }
+      @if (!study.user()?.local) {
+        <a
+          class="icon bell"
+          routerLink="/questions"
+          [attr.aria-label]="'Вопросы · непрочитанных диалогов ' + questions.unread().length"
+          title="Вопросы и ответы"
+        >
+          <i class="pi pi-bell" aria-hidden="true"></i>
+          @if (questions.unread().length; as count) {
+            <span>{{ count > 99 ? '99+' : count }}</span>
+          }
+        </a>
+      }
+      <a class="icon" aria-label="Загрузки" routerLink="/downloads"
+        ><i class="pi pi-download"></i
+      ></a>
+      <button class="icon" aria-label="Настройки" (click)="settings.emit()">
+        <i class="pi pi-cog"></i>
+      </button>
+    </div>
+  }
+</div>

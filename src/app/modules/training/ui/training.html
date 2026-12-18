@@ -6,10 +6,74 @@
   <kb-choice-quiz [plan]="plan" [assignment]="assignment" (closed)="finish()" />
 } @else {
   <h1>Тренировка</h1>
+  <section class="summary box">
+    <div aria-live="polite">
+      @if (count()) {
+        @if (assignment) {
+          <h2>{{ assignment.title }}</h2>
+          <b>{{ wordCount(count()) }}</b>
+        } @else {
+          <h2>
+            {{ wordCount(count()) }} <span>· {{ sourceName() }}</span>
+          </h2>
+        }
+        @if (format() === 'pairs') {
+          <p>Пары не меняют даты повторений.</p>
+          @if (assignment) {
+            <p>Пары не идут в зачёт задания.</p>
+          }
+        } @else if (quiz()) {
+          <p>
+            Тест не меняет даты повторений.
+            @if (assignment) {
+              Верные ответы идут в зачёт задания.
+            }
+          </p>
+        } @else if (scheduled()) {
+          <p>Оценка задаёт дату повторения.</p>
+          @if (assignment) {
+            <p>«Хорошо» и «Легко» идут в зачёт задания.</p>
+          }
+        } @else {
+          <p>
+            Без оценок и переноса повторений.
+            @if (assignment) {
+              Ответы не идут в зачёт задания.
+            }
+          </p>
+        }
+        @if (scans()) {
+          <small
+            >Для карточек со сканами без сети
+            <a class="link" routerLink="/downloads"
+              >скачайте
+              {{ quiz() && previousLesson() && previous() ? 'оба урока' : 'нужные уроки' }}</a
+            >.</small
+          >
+        }
+      } @else {
+        <h2>Нет подходящих слов</h2>
+        <p>{{ empty() }}</p>
+      }
+    </div>
+    @if (count()) {
+      <button class="primary" (click)="start()">
+        Начать · {{ countText() }} <i class="pi pi-arrow-right"></i>
+      </button>
+    } @else if (!scope().length) {
+      <a class="action" routerLink="/words">В словарь</a>
+    } @else if (noAudio()) {
+      <button class="action" (click)="format.set('k')">К карточкам</button>
+    } @else if (source() === 'today' && !assignment) {
+      <button class="action" (click)="selectSource('enrolled')">Повторить всё изучаемое</button>
+    } @else if (scheduled()) {
+      <button class="action" (click)="onlyToday.set(false)">Снять ограничение на сегодня</button>
+    }
+  </section>
   <div class="setup">
     <section class="box" aria-labelledby="sources">
       <header class="panel-head">
-        <h2 id="sources"><span>1</span> Какие слова учить?</h2>
+        <h2 id="sources"><span>1</span> Подборка</h2>
         @if (canFilter()) {
           <button
             class="adjust"
@@ -113,7 +177,7 @@
     </section>
     <section class="box" aria-labelledby="formats">
       <header class="panel-head">
-        <h2 id="formats"><span>2</span> Как тренироваться?</h2>
+        <h2 id="formats"><span>2</span> Формат</h2>
         <kb-round-options
           [quiz]="quiz()"
           [assignment]="!!assignment"
@@ -147,68 +211,4 @@
       </div>
     </section>
   </div>
-  <section class="summary box">
-    <div aria-live="polite">
-      @if (count()) {
-        <h2>
-          {{ wordCount(count()) }} <span>· {{ sourceName() }}</span>
-        </h2>
-        @if (format() === 'pairs') {
-          <p>
-            @if (count() > 5) {
-              Когда останутся две пары, добавим новые.
-            }
-            Даты повторений не изменятся.
-          </p>
-          @if (assignment) {
-            <p>Пары не идут в зачёт задания.</p>
-          }
-        } @else if (quiz()) {
-          <p>
-            Тест не меняет даты повторений.
-            @if (assignment) {
-              Верные ответы идут в зачёт задания.
-            }
-          </p>
-        } @else if (scheduled()) {
-          <p>Ваша оценка определит дату следующего повторения.</p>
-          @if (assignment) {
-            <p>«Хорошо» и «Легко» идут в зачёт задания.</p>
-          }
-        } @else {
-          <p>
-            Без оценок и изменения дат повторений.
-            @if (assignment) {
-              Ответы не идут в зачёт задания.
-            }
-          </p>
-        }
-        @if (scans()) {
-          <small
-            >Для карточек со сканами без сети
-            <a class="link" routerLink="/downloads"
-              >скачайте
-              {{ quiz() && previousLesson() && previous() ? 'оба урока' : 'нужные уроки' }}</a
-            >.</small
-          >
-        }
-      } @else {
-        <h2>Нет подходящих слов</h2>
-        <p>{{ empty() }}</p>
-      }
-    </div>
-    @if (count()) {
-      <button class="primary" (click)="start()">
-        Начать · {{ countText() }} <i class="pi pi-arrow-right"></i>
-      </button>
-    } @else if (!scope().length) {
-      <a class="action" routerLink="/words">В словарь</a>
-    } @else if (noAudio()) {
-      <button class="action" (click)="format.set('k')">К карточкам</button>
-    } @else if (source() === 'today' && !assignment) {
-      <button class="action" (click)="selectSource('enrolled')">Повторить всё изучаемое</button>
-    } @else if (scheduled()) {
-      <button class="action" (click)="onlyToday.set(false)">Снять ограничение на сегодня</button>
-    }
-  </section>
 }
