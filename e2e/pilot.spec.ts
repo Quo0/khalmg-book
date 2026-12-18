@@ -76,7 +76,7 @@ test('FSRS undo, reload and no records during practice', async ({ page }) => {
   await page.getByText('Легко').click();
   await expect(page.getByText('1 / 10')).toBeVisible();
   await page.reload();
-  await page.getByText('Практика').click();
+  await page.getByRole('button', { name: /Все изучаемые слова/ }).click();
   await page.getByText(/Начать ·/).click();
   await page.getByText('Показать ответ').click();
   await page.getByText(/Дальше/).click();
@@ -106,6 +106,9 @@ test('local assignment credits earlier answers and both directions independently
 test('scanned vocabulary and navigation', async ({ page }) => {
   test.skip(!book, 'Подготовьте учебник командой npm run book');
   await page.goto('/train?lesson=6');
+  await page.getByRole('button', { name: 'Настроить подборку' }).click();
+  await page.getByRole('checkbox', { name: /Только на сегодня/ }).check();
+  await page.getByRole('button', { name: 'Готово', exact: true }).click();
   await page.getByText(/Начать ·/).click();
   await expect(page.locator('.scan').first()).toBeVisible();
   await page.getByText('Показать ответ').click();
@@ -143,8 +146,8 @@ test('audio on personal card and backup restore', async ({ page }) => {
   await expect(page.getByText('1 / 10')).toBeVisible();
   await page.getByText('Завершить').click();
   await page.getByText(/Аудирование/).click();
-  await page.getByText('Практика').click();
-  await expect(page.getByText('Начать · 1 карт.')).toBeVisible();
+  await page.getByRole('button', { name: /Все изучаемые слова/ }).click();
+  await expect(page.getByText('Начать · 1 карточка')).toBeVisible();
   await page.getByRole('button', { name: 'Настройки' }).click();
   const saved = page.waitForEvent('download');
   await page.getByText('Экспорт прогресса').click();

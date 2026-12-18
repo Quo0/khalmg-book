@@ -1,0 +1,271 @@
+@if (pairs(); as words) {
+  <kb-pairs [words]="words" (closed)="finish()" />
+} @else if (cards(); as plan) {
+  <kb-flashcards [plan]="plan" [assignment]="assignment" (closed)="finish()" />
+} @else if (test(); as plan) {
+  <kb-choice-quiz [plan]="plan" [assignment]="assignment" (closed)="finish()" />
+} @else {
+  <h1>Тренировка</h1>
+  <div class="setup">
+    <section class="box" aria-labelledby="sources">
+      <header class="panel-head">
+        <h2 id="sources"><span>1</span> Какие слова учить?</h2>
+        @if (canFilter()) {
+          <button
+            class="adjust"
+            aria-label="Настроить подборку"
+            title="Настроить подборку"
+            aria-haspopup="dialog"
+            (click)="sourceOptions.showModal()"
+          >
+            <i class="pi pi-sliders-h" aria-hidden="true"></i><span>Настроить</span>
+          </button>
+        }
+      </header>
+      @if (assignment; as work) {
+        <div class="assignment">
+          <p class="eyebrow">
+            {{ work.group === 'local' ? 'Личное задание' : 'Задание группы' }} · Урок
+            {{ work.lesson }}
+          </p>
+          <h3>{{ work.title }}</h3>
+          <p>
+            {{ wordCount(work.words.length) }} ·
+            {{
+              work.direction === 'k'
+                ? 'С калмыцкого на русский'
+                : work.direction === 'r'
+                  ? 'С русского на калмыцкий'
+                  : 'В обе стороны'
+            }}
+          </p>
+        </div>
+      } @else {
+        <div class="choices" role="group" aria-labelledby="sources">
+          @for (s of sources(); track s.id) {
+            <button
+              type="button"
+              class="pick"
+              [class.today]="s.id === 'today'"
+              [attr.aria-pressed]="source() === s.id"
+              (click)="selectSource(s.id)"
+            >
+              <i [class]="'pi pi-' + s.icon" aria-hidden="true"></i>
+              <span
+                ><b>{{ s.name }}</b
+                ><small>{{ s.hint }}</small></span
+              >
+            </button>
+          }
+        </div>
+      }
+      <dialog #sourceOptions aria-labelledby="sourceOptions-title">
+        <div class="stack">
+          <header class="bar">
+            <h2 id="sourceOptions-title">Настройки подборки</h2>
+            <button
+              class="icon"
+              aria-label="Закрыть настройки подборки"
+              (click)="sourceOptions.close()"
+            >
+              <i class="pi pi-times"></i>
+            </button>
+          </header>
+          @if (!assignment && source() === 'lesson') {
+            <div class="configuration">
+              @if (!selected().length) {
+                <label
+                  >Урок<select
+                    aria-label="Урок"
+                    [ngModel]="lesson()"
+                    (ngModelChange)="lesson.set(+$event)"
+                  >
+                    @for (l of lessons; track l.id) {
+                      <option [value]="l.lesson">Урок {{ l.lesson }} · {{ l.title }}</option>
+                    }
+                  </select></label
+                >
+              }
+              <div class="bar wrap">
+                <button class="link" (click)="picker.open(lesson(), selected())">
+                  <i class="pi pi-list-check"></i>
+                  {{ selected().length ? 'Изменить подборку' : 'Выбрать отдельные слова' }}
+                </button>
+                @if (selected().length) {
+                  <button class="link" (click)="selected.set([])">Весь урок {{ lesson() }}</button>
+                }
+              </div>
+              <kb-word-picker #picker (saved)="selected.set($event)" />
+            </div>
+          }
+          @if (canFilter()) {
+            <label class="check">
+              <input type="checkbox" [(ngModel)]="onlyToday" />
+              <span
+                >Только на сегодня
+                <small>Личные повторения и новые слова в пределах вашего лимита.</small>
+              </span>
+            </label>
+          }
+          <button class="primary" (click)="sourceOptions.close()">Готово</button>
+        </div>
+      </dialog>
+    </section>
+    <section class="box" aria-labelledby="formats">
+      <header class="panel-head">
+        <h2 id="formats"><span>2</span> Как тренироваться?</h2>
+        @if (hasQuizOptions()) {
+          <button
+            class="adjust"
+            aria-label="Настроить тест"
+            title="Настроить тест"
+            aria-haspopup="dialog"
+            (click)="quizOptions.showModal()"
+          >
+            <i class="pi pi-sliders-h" aria-hidden="true"></i><span>Настроить</span>
+          </button>
+        }
+      </header>
+      <div class="choices" role="group" aria-labelledby="formats">
+        @for (f of formats; track f.id) {
+          @if (
+            !assignment ||
+            f.id === assignment.direction ||
+            f.id === 'quiz' ||
+            f.id === 'pairs' ||
+            (f.id === 'audio' && assignment.direction === 'k')
+          ) {
+            <button class="pick" [attr.aria-pressed]="format() === f.id" (click)="format.set(f.id)">
+              <i [class]="'pi pi-' + f.icon" aria-hidden="true"></i>
+              <span
+                ><b>{{ f.name }}</b
+                ><small>{{ f.id === 'quiz' && quiz() ? quizHint() : f.hint }}</small></span
+              >
+            </button>
+          }
+        }
+      </div>
+      <dialog #quizOptions aria-labelledby="quizOptions-title">
+        <div class="stack">
+          <header class="bar">
+            <h2 id="quizOptions-title">Настройки теста</h2>
+            <button class="icon" aria-label="Закрыть настройки теста" (click)="quizOptions.close()">
+              <i class="pi pi-times"></i>
+            </button>
+          </header>
+          @if (hasQuizOptions()) {
+            <div class="configuration">
+              @if (!assignment) {
+                <label
+                  >Направление<select aria-label="Направление" [(ngModel)]="quizDirection">
+                    <option value="k">Калмыцкий → русский</option>
+                    <option value="r">Русский → калмыцкий</option>
+                    <option value="both">Чередовать направления</option>
+                  </select></label
+                >
+              }
+              @if (total()) {
+                @if (total() > 5) {
+                  <p id="size-label">Сколько слов проверить?</p>
+                  <div class="sizes" role="group" aria-labelledby="size-label">
+                    @for (n of [5, 10, 20]; track n) {
+                      @if (n < total()) {
+                        <button
+                          class="outline"
+                          [attr.aria-pressed]="size() === n"
+                          (click)="size.set(n)"
+                        >
+                          {{ n }}
+                        </button>
+                      }
+                    }
+                    <button
+                      class="outline"
+                      [attr.aria-pressed]="size() >= total()"
+                      (click)="size.set(all)"
+                    >
+                      Все · {{ total() }}
+                    </button>
+                  </div>
+                } @else {
+                  <p class="muted">В тест войдёт вся подборка · {{ wordCount(total()) }}</p>
+                }
+                @if (previousLesson()) {
+                  <label class="check"
+                    ><input type="checkbox" [(ngModel)]="previous" />Варианты ответа из урока
+                    {{ previousLesson() }}</label
+                  >
+                }
+              }
+            </div>
+          }
+          <button class="primary" (click)="quizOptions.close()">Готово</button>
+        </div>
+      </dialog>
+    </section>
+  </div>
+  <section class="summary box">
+    <div aria-live="polite">
+      @if (count()) {
+        <h2>
+          {{ wordCount(count()) }} <span>· {{ sourceName() }}</span>
+        </h2>
+        @if (format() === 'pairs') {
+          <p>
+            @if (count() > 5) {
+              Когда останутся две пары, добавим новые.
+            }
+            Даты повторений не изменятся.
+          </p>
+          @if (assignment) {
+            <p>Пары не идут в зачёт задания.</p>
+          }
+        } @else if (quiz()) {
+          <p>
+            Тест не меняет даты повторений.
+            @if (assignment) {
+              Верные ответы идут в зачёт задания.
+            }
+          </p>
+        } @else if (scheduled()) {
+          <p>Ваша оценка определит дату следующего повторения.</p>
+          @if (assignment) {
+            <p>«Хорошо» и «Легко» идут в зачёт задания.</p>
+          }
+        } @else {
+          <p>
+            Без оценок и изменения дат повторений.
+            @if (assignment) {
+              Ответы не идут в зачёт задания.
+            }
+          </p>
+        }
+        @if (scans()) {
+          <small
+            >Для карточек со сканами без сети
+            <a class="link" routerLink="/downloads"
+              >скачайте
+              {{ quiz() && previousLesson() && previous() ? 'оба урока' : 'нужные уроки' }}</a
+            >.</small
+          >
+        }
+      } @else {
+        <h2>Нет подходящих слов</h2>
+        <p>{{ empty() }}</p>
+      }
+    </div>
+    @if (count()) {
+      <button class="primary" (click)="start()">
+        Начать · {{ countText() }} <i class="pi pi-arrow-right"></i>
+      </button>
+    } @else if (!scope().length) {
+      <a class="action" routerLink="/words">В словарь</a>
+    } @else if (noAudio()) {
+      <button class="action" (click)="format.set('k')">К карточкам</button>
+    } @else if (source() === 'today' && !assignment) {
+      <button class="action" (click)="selectSource('enrolled')">Повторить всё изучаемое</button>
+    } @else if (scheduled()) {
+      <button class="action" (click)="onlyToday.set(false)">Снять ограничение на сегодня</button>
+    }
+  </section>
+}

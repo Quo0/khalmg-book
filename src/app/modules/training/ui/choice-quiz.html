@@ -1,84 +1,13 @@
-@if (!active()) {
-  <section class="compact box stack">
-    @if (assignment(); as work) {
-      <h2>{{ work.title }}</h2>
-      <p>Урок {{ lesson() }} · Слова из задания</p>
-    } @else {
-      <h2>Выберите слова</h2>
-      <label
-        >Урок
-        <select aria-label="Урок" [ngModel]="lesson()" (ngModelChange)="lesson.set(+$event)">
-          @for (s of lessons; track s.id) {
-            <option [value]="s.lesson">Урок {{ s.lesson }} · {{ s.title }}</option>
-          }
-        </select>
-      </label>
-      <label
-        >Направление
-        <select aria-label="Направление" [(ngModel)]="direction">
-          <option value="k">Калмыцкий → русский</option>
-          <option value="r">Русский → калмыцкий</option>
-          <option value="both">В обе стороны</option>
-        </select>
-      </label>
-    }
-    <div>
-      <p class="quantity">Сколько вопросов?</p>
-      <div class="tabs sizes" role="group" aria-label="Количество вопросов">
-        @for (n of [5, 10, 20]; track n) {
-          @if (n < total()) {
-            <button
-              [class.active]="size() === n"
-              [attr.aria-pressed]="size() === n"
-              (click)="size.set(n)"
-            >
-              {{ n }}
-            </button>
-          }
-        }
-        <button
-          [class.active]="size() >= total()"
-          [attr.aria-pressed]="size() >= total()"
-          (click)="size.set(all)"
-        >
-          Все · {{ total() }}
-        </button>
-      </div>
-    </div>
-    @if (lesson() > 1) {
-      <label class="previous"
-        ><input type="checkbox" [(ngModel)]="previous" /> Добавить в варианты слова из урока
-        {{ lesson() - 1 }}</label
-      >
-    }
-    <small
-      >Выберите один из четырёх ответов. Расписание FSRS не изменится.
-      @if (assignment()) {
-        Верные ответы идут в зачёт задания.
-        @if (double()) {
-          Каждое слово проверим в обе стороны.
-        }
-      }
-    </small>
-    @if (scans()) {
-      <small
-        >Варианты показаны на сканах. Для работы без сети
-        <a class="link" routerLink="/downloads">скачайте {{ previous() ? 'оба урока' : 'урок' }}</a
-        >.</small
-      >
-    }
-    <button class="primary" [disabled]="!count()" (click)="start()">
-      Начать · {{ count() }} {{ questionLabel() }} <i class="pi pi-arrow-right"></i>
-    </button>
-  </section>
-} @else if (question(); as q) {
-  <div class="compact stack session">
+@if (question(); as q) {
+  <div class="stack session">
     <div class="bar">
       <div>
-        <p class="eyebrow">Урок {{ q.target.lesson }} · Выбор ответа</p>
+        <p class="eyebrow">
+          {{ q.target.lesson ? 'Урок ' + q.target.lesson : 'Мои слова' }} · Выбор ответа
+        </p>
         <h1>Вопрос {{ index() + 1 }} из {{ round().length }}</h1>
       </div>
-      <button class="outline" (click)="close()">Завершить</button>
+      <button class="outline" (click)="closed.emit()">Завершить</button>
     </div>
     <progress
       aria-label="Пройдено вопросов"
@@ -90,67 +19,69 @@
     } @else if (pictures.error()) {
       <section class="box stack">
         <h2>Нужен учебник</h2>
-        <p>
-          Загрузите
-          {{ previous() ? 'уроки ' + (lesson() - 1) + ' и ' + lesson() : 'урок ' + lesson() }} или
-          выберите свой PDF.
-        </p>
+        <p>Загрузите нужные уроки или выберите свой PDF.</p>
         <a class="primary" routerLink="/downloads">К загрузкам</a>
         <button class="outline" (click)="pictures.reload()">Попробовать ещё раз</button>
       </section>
     } @else {
-      <section class="box question">
-        <small>{{ q.side === 'k' ? 'Выберите перевод' : 'Выберите слово на калмыцком' }}</small>
-        @if (pictures.value(); as pics) {
-          <img [src]="pics[q.target.id + ':' + q.side]" alt="Задание из учебника" />
-        } @else {
-          <h2 class="quiz-prompt" [class.long]="q.side === 'r' && q.target.ru.length > 18">
-            {{ q.side === 'k' ? q.target.word : q.target.ru }}
-          </h2>
-        }
-      </section>
-      <div class="answers" role="group" aria-label="Варианты ответа">
-        @for (option of q.options; track option.id; let i = $index) {
-          @let right = !!selected() && option.id === q.target.id;
-          @let wrong = selected()?.id === option.id && !right;
-          <button
-            class="quiz-option"
-            [class.correct]="right"
-            [class.wrong]="wrong"
-            [disabled]="!!selected()"
-            (click)="choose(option)"
-          >
-            <span class="marker" aria-hidden="true">
-              @if (right) {
-                <i class="pi pi-check"></i>
-              } @else if (wrong) {
-                <i class="pi pi-times"></i>
+      <div class="exercise">
+        <section class="box question">
+          <small>{{ q.side === 'k' ? 'Выберите перевод' : 'Выберите слово на калмыцком' }}</small>
+          @if (pictures.value(); as pics) {
+            <img [src]="pics[q.target.id + ':' + q.side]" alt="Задание из учебника" />
+          } @else {
+            <h2 class="quiz-prompt" [class.long]="q.side === 'r' && q.target.ru.length > 18">
+              {{ q.side === 'k' ? q.target.word : q.target.ru }}
+            </h2>
+          }
+        </section>
+        <div class="answers" role="group" aria-label="Варианты ответа">
+          @for (option of q.options; track option.id; let i = $index) {
+            @let right = !!selected() && option.id === q.target.id;
+            @let wrong = selected()?.id === option.id && !right;
+            <button
+              class="quiz-option"
+              [class.correct]="right"
+              [class.wrong]="wrong"
+              [disabled]="!!selected()"
+              (click)="choose(option)"
+            >
+              <span class="marker" aria-hidden="true">
+                @if (right) {
+                  <i class="pi pi-check"></i>
+                } @else if (wrong) {
+                  <i class="pi pi-times"></i>
+                } @else {
+                  {{ i + 1 }}
+                }
+              </span>
+              @if (pictures.value(); as pics) {
+                <img
+                  [src]="pics[option.id + (q.side === 'k' ? ':r' : ':k')]"
+                  [alt]="'Вариант ' + (i + 1)"
+                />
               } @else {
-                {{ i + 1 }}
+                <span class="choice-text" [class.native]="q.side === 'r'">{{
+                  q.side === 'k' ? option.ru : option.word
+                }}</span>
               }
-            </span>
-            @if (pictures.value(); as pics) {
-              <img
-                [src]="pics[option.id + (q.side === 'k' ? ':r' : ':k')]"
-                [alt]="'Вариант ' + (i + 1)"
-              />
-            } @else {
-              <span class="choice-text" [class.native]="q.side === 'r'">{{
-                q.side === 'k' ? option.ru : option.word
-              }}</span>
-            }
-          </button>
-        }
+            </button>
+          }
+        </div>
       </div>
       @if (selected(); as answer) {
         @let hit = answer.id === q.target.id;
         <section class="feedback" aria-live="polite">
+          @if (illustrations[q.target.id]; as src) {
+            <img class="illustration" [src]="src" alt="" />
+          }
           <b [class.miss]="!hit">{{ hit ? 'Верно!' : 'Ошибка. Правильный ответ' }}</b>
           @if (pictures.value(); as pics) {
             <img [src]="pics[q.target.id + ':all']" alt="Слово с транскрипцией и переводом" />
           } @else {
             <p>
-              <strong>{{ q.target.word }}</strong> [{{ q.target.ipa }}] — {{ q.target.ru }}
+              <strong>{{ q.target.word }}</strong>
+              {{ q.target.ipa ? '[' + q.target.ipa + ']' : '' }} — {{ q.target.ru }}
             </p>
           }
         </section>
@@ -163,7 +94,7 @@
   </div>
 } @else {
   <section class="box compact stack result">
-    <p class="eyebrow">Урок {{ lesson() }} · Выбор ответа</p>
+    <p class="eyebrow">Выбор ответа</p>
     <h1>Результат</h1>
     <strong class="score">{{ correct() }} из {{ round().length }}</strong>
     <p>{{ mistakes().length ? 'Правильных ответов' : 'Всё верно!' }}</p>
@@ -173,6 +104,6 @@
       </button>
     }
     <button class="action" (click)="start()">Новый подход</button>
-    <button class="link" (click)="close()">К выбору слов</button>
+    <button class="link" (click)="closed.emit()">К выбору слов</button>
   </section>
 }

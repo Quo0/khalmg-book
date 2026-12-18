@@ -1,26 +1,41 @@
 :host {
   display: block;
 }
-.quantity {
-  font-weight: 500;
-  margin-bottom: 8px;
+.exercise {
+  display: grid;
+  gap: 18px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
 }
-.sizes button {
-  flex: 1;
+.exercise .question {
+  min-height: clamp(320px, 44dvh, 460px);
 }
-.sizes button:last-child {
-  flex-grow: 1.75;
-  white-space: nowrap;
+.answers {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: repeat(4, 1fr);
 }
-label.previous {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  line-height: 1.4;
+.choice-text,
+.quiz-prompt {
+  overflow-wrap: anywhere;
+  min-width: 0;
 }
-.previous input {
-  flex-shrink: 0;
-  margin: 0;
+.question {
+  grid-template-columns: minmax(0, 1fr);
+}
+.next {
+  width: min(440px, 100%);
+  align-self: center;
+}
+@media (max-width: 710px) {
+  .exercise {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  .exercise .question {
+    min-height: 114px;
+  }
+  .answers {
+    grid-template-rows: auto;
+  }
 }
 .session {
   gap: 14px;
@@ -119,6 +134,14 @@ img {
 .feedback img {
   margin: 8px auto 0;
   max-height: 145px;
+}
+.feedback .illustration {
+  float: right;
+  max-width: 38%;
+  height: clamp(72px, 11dvh, 118px);
+  margin: 0 0 0 12px;
+  border-radius: 12px;
+  object-fit: contain;
 }
 .miss {
   color: var(--accent);

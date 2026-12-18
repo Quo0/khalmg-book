@@ -1,315 +1,237 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { RouterLink, ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { StudyService } from '../../../core/application/study.service';
 import { Player } from '../../materials/application/player';
-import { ChoiceQuiz } from './choice-quiz';
-import { Scan } from '../../books/ui/scan';
+import { Pairs } from './pairs';
+import { Entry, lessons, sectionAt } from '../../books/domain/book';
 import { Direction } from '../domain/study';
-import { lessons, Entry } from '../../books/domain/book';
+import { quizTargets, QuizPlan } from '../domain/quiz';
+import { ChoiceQuiz } from './choice-quiz';
+import { Flashcards, CardPlan } from './flashcards';
+import { WordPicker } from './word-picker';
 
-const labels = ['Снова', 'Трудно', 'Хорошо', 'Легко'];
-function interval(ms: number) {
-  const min = Math.round(ms / 60000);
-  if (min < 60) return Math.max(1, min) + ' мин';
-  if (min < 1440) return Math.round(min / 60) + ' ч';
-  return Math.round(min / 1440) + ' дн.';
+type Source = 'today' | 'enrolled' | 'lesson' | 'fav' | 'custom';
+type Format = Direction | 'quiz' | 'audio' | 'pairs';
+const forms = new Intl.PluralRules('ru');
+function quantity(n: number, one: string, few: string, many: string) {
+  const form = forms.select(n);
+  return n + ' ' + (form === 'one' ? one : form === 'few' ? few : many);
 }
 
 @Component({
-  imports: [RouterLink, FormsModule, Scan, ChoiceQuiz],
-  template: `
-    @if (!quizActive()) {
-      <div class="heading">
-        <h1>Тренировка</h1>
-        @if (started()) {
-          <button class="outline" (click)="finish()">Завершить</button>
-        }
-      </div>
-      @if (!started()) {
-        <div class="compact tabs" role="group" aria-label="Режим тренировки">
-          <button
-            class="grow"
-            [class.active]="!quiz()"
-            [attr.aria-pressed]="!quiz()"
-            (click)="quiz.set(false)"
-          >
-            <i class="pi pi-clone"></i> Карточки
-          </button>
-          <button
-            class="grow"
-            [class.active]="quiz()"
-            [attr.aria-pressed]="quiz()"
-            (click)="quiz.set(true)"
-          >
-            <i class="pi pi-list-check"></i> Выбор ответа
-          </button>
-        </div>
-      }
-    }
-    @if (quiz()) {
-      <kb-choice-quiz
-        [initialLesson]="lesson()"
-        [assignment]="assignment"
-        [(active)]="quizActive"
-      />
-    } @else if (!started()) {
-      <div class="box stack compact">
-        <h2>{{ assignment?.title || 'Выберите слова' }}</h2>
-        @if (!assignment) {
-          <label
-            >Подборка<select [(ngModel)]="lesson">
-              <option value="">Моя очередь</option>
-              <option value="fav">Избранное</option>
-              <option value="custom">Мои слова</option>
-              @for (s of lessons; track s.id) {
-                <option [value]="s.lesson">Урок {{ s.lesson }} · {{ s.title }}</option>
-              }
-            </select></label
-          >
-          <label
-            >Направление<select [(ngModel)]="direction">
-              <option value="both">В обе стороны</option>
-              <option value="k">Калмыцкий → русский</option>
-              <option value="r">Русский → калмыцкий</option>
-            </select></label
-          >
-        }
-        @if (!assignment || assignment.direction === 'k') {
-          <label
-            ><input type="checkbox" [(ngModel)]="listening" /> Аудирование · только слова с
-            записью</label
-          >
-        }
-        @if (listening()) {
-          <small
-            >Выберите практику для повторения всех записей. Прикрепить файл можно после показа
-            ответа.</small
-          >
-        }
-        <div class="tabs">
-          <button [class.active]="!free()" (click)="free.set(false)">По расписанию</button
-          ><button [class.active]="free()" (click)="free.set(true)">Практика</button>
-        </div>
-        <p class="muted">
-          {{
-            free()
-              ? 'Все выбранные карточки без изменения расписания и зачёта.'
-              : 'Сначала повторения, затем до ' +
-                study.limit() +
-                ' новых слов в день. У каждой стороны своё расписание.'
-          }}
-        </p>
-        @if (hasScans()) {
-          <small>Карточки из сканов. Проверьте раздел в загрузках перед работой без сети.</small>
-        }
-        <button class="primary" [disabled]="!plan().length" (click)="start()">
-          Начать · {{ plan().length }} карт.
-        </button>
-        @if (!plan().length) {
-          <p>Сейчас очередь пуста. Можно выбрать другую подборку или свободную практику.</p>
-        }
-      </div>
-    } @else {
-      <div class="compact stack">
-        <div class="bar">
-          <small>{{ free() ? 'Свободная практика' : 'FSRS · Сегодня' }}</small><b
-            >{{ index() }} / {{ queue().length }}</b
-          >
-        </div>
-        <progress [value]="index()" [max]="queue().length"></progress>
-        @if (current(); as w) {
-          <section class="box flashcard">
-            <div class="bar">
-              <a class="link" [routerLink]="['/read', w.page]"
-                >{{ w.lesson ? 'Урок ' + w.lesson + ' · стр. ' + w.page : 'Моё слово' }} ↗</a
-              >
-              <button class="icon" aria-label="В избранное" (click)="study.toggle(w.id)">
-                <i
-                  [class]="study.favorites().includes(w.id) ? 'pi pi-star-fill' : 'pi pi-star'"
-                ></i>
-              </button>
-            </div>
-            <small>{{ side() === 'k' ? 'Переведите на русский' : 'Вспомните по-калмыцки' }}</small>
-            @if (listening() && !revealed()) {
-              <button class="action" (click)="listen(w)">▶ Послушать</button>
-            } @else if (w.word) {
-              <h2 class="prompt">{{ side() === 'k' ? w.word : w.ru }}</h2>
-            } @else {
-              <kb-scan [entry]="w" [side]="side()" />
-            }
-            @if (revealed()) {
-              <hr />
-              @if (w.word) {
-                <h2>{{ side() === 'k' ? w.ru : w.word }}</h2>
-                <p>{{ w.ipa ? '[' + w.ipa + ']' : '' }} {{ w.pos }}</p>
-              } @else {
-                <kb-scan [entry]="w" />
-              }
-              <div class="bar wrap">
-                @if (player.names().includes(audioKey(w))) {
-                  <button class="link" (click)="listen(w)">▶ Запись</button>
-                }
-                <label class="link"
-                  >Прикрепить аудио<input
-                    type="file"
-                    accept="audio/*"
-                    hidden
-                    (change)="attach($event, w)"
-                /></label>
-              </div>
-            }
-          </section>
-          @if (!revealed()) {
-            <button class="primary" (click)="reveal()">Показать ответ</button>
-          } @else if (free()) {
-            <button class="primary" (click)="index.set(index() + 1); revealed.set(false)">
-              Дальше →
-            </button>
-          } @else {
-            <div class="grades">
-              @for (l of labels; track l; let i = $index) {
-                <button class="outline" [disabled]="busy()" (click)="rate(i + 1)">
-                  <b>{{ l }}</b><small>{{ times[i] }}</small>
-                </button>
-              }
-            </div>
-          }
-        } @else {
-          <div class="box stack">
-            <h2>Подход завершён</h2>
-            <p>Карточек просмотрено — {{ index() }}</p>
-            <button class="primary" (click)="finish()">К выбору слов</button
-            ><a class="link" routerLink="/">На главную →</a>
-          </div>
-        }
-        @if (last()) {
-          <button class="link" [disabled]="busy()" (click)="undo()">↶ Отменить ответ</button>
-        }
-      </div>
-    }
-  `,
+  imports: [FormsModule, RouterLink, ChoiceQuiz, Flashcards, WordPicker, Pairs],
+  templateUrl: './training.html',
+  styleUrl: './training.scss',
 })
 export class Training {
   study = inject(StudyService);
+  private player = inject(Player);
   private params = inject(ActivatedRoute).snapshot.queryParams;
   assignment = this.study
     .myWork()
     .find(
       (a) => a.id === this.params['assignment'] && a.group === (this.params['group'] ?? 'local'),
     );
-  lesson = signal<string>(this.params['lesson'] ?? '');
-  direction = signal<Direction>(this.assignment?.direction ?? 'both');
   lessons = lessons;
-  labels = labels;
-  free = signal(false);
-  quiz = signal(this.params['mode'] === 'quiz');
-  quizActive = signal(false);
-  started = signal(false);
-  revealed = signal(false);
-  busy = signal(false);
-  last = signal('');
-  private ids = computed(() => {
-    if (this.assignment) return this.assignment.words;
-    const lesson = this.lesson();
-    if (!lesson) return this.study.enrolled();
-    return this.study
-      .words()
-      .filter((w) =>
-        lesson === 'fav'
-          ? this.study.favorites().includes(w.id)
-          : w.lesson === (lesson === 'custom' ? 0 : Number(lesson)),
-      )
-      .map((w) => w.id);
-  });
-  hasScans = computed(() => this.study.words().some((w) => !w.word && this.ids().includes(w.id)));
-  player = inject(Player);
-  listening = signal(false);
+  private initialLesson = lessons.find((s) => s.lesson === Number(this.params['lesson']))?.lesson;
+  lesson = signal(
+    this.assignment?.lesson ?? this.initialLesson ?? sectionAt(this.study.page())?.lesson ?? 1,
+  );
+  source = signal<Source>(
+    this.initialLesson
+      ? 'lesson'
+      : this.params['lesson'] === 'fav'
+        ? 'fav'
+        : this.params['lesson'] === 'custom'
+          ? 'custom'
+          : 'today',
+  );
+  selected = signal<string[]>([]);
+  onlyToday = signal(!!this.assignment);
+  format = signal<Format>(
+    this.params['mode'] === 'quiz' ? 'quiz' : (this.assignment?.direction ?? 'both'),
+  );
+  quizDirection = signal<Direction>(this.assignment?.direction ?? 'k');
+  size = signal(10);
+  previous = signal(true);
+  all = Infinity;
+  formats = [
+    { id: 'k', icon: 'arrow-right', name: 'Слово → перевод', hint: 'С калмыцкого на русский' },
+    { id: 'r', icon: 'arrow-left', name: 'Перевод → слово', hint: 'С русского на калмыцкий' },
+    {
+      id: 'both',
+      icon: 'arrow-right-arrow-left',
+      name: 'В обе стороны',
+      hint: 'Карточки в двух направлениях',
+    },
+    { id: 'quiz', icon: 'list-check', name: 'Выбор ответа', hint: 'Один из четырёх вариантов' },
+    { id: 'pairs', icon: 'th-large', name: 'Пары', hint: 'Соедините слова с переводами' },
+    {
+      id: 'audio',
+      icon: 'headphones',
+      name: 'Аудирование',
+      hint: 'Перевод на слух, только слова с записью',
+    },
+  ] as const;
+  quiz = computed(() => this.format() === 'quiz');
+  quizHint = computed(
+    () =>
+      ({
+        k: 'С калмыцкого на русский',
+        r: 'С русского на калмыцкий',
+        both: this.assignment ? 'В обе стороны' : 'Чередовать направления',
+      })[this.quizDirection()],
+  );
+  hasQuizOptions = computed(
+    () => this.quiz() && (!this.assignment || this.total() > 5 || this.previousLesson() > 0),
+  );
+  pairs = signal<Entry[] | null>(null);
+  cards = signal<CardPlan | null>(null);
+  test = signal<QuizPlan | null>(null);
   constructor() {
     void this.player.refresh();
   }
-  audioKey(w: Entry) {
-    return 'Аудиокарточка · ' + w.id;
+  wordCount(n: number) {
+    return quantity(n, 'слово', 'слова', 'слов');
   }
-  listen(w: Entry) {
-    void this.study.run(() => this.player.open(this.audioKey(w)));
-  }
-  attach(event: Event, w: Entry) {
-    const file = (event.target as HTMLInputElement).files?.[0];
-    if (file) void this.study.run(() => this.player.add(file, this.audioKey(w)));
-  }
-  plan = computed(() =>
+  private ids = computed(() => {
+    const words = this.study.words();
+    const favorites = new Set(this.study.favorites());
+    const enrolled = this.study.enrolled();
+    return {
+      today: enrolled,
+      enrolled,
+      lesson: this.selected().length
+        ? this.selected()
+        : words.filter((w) => w.lesson === this.lesson()).map((w) => w.id),
+      fav: words.filter((w) => favorites.has(w.id)).map((w) => w.id),
+      custom: this.study.custom().map((w) => w.id),
+    };
+  });
+  sources = computed(
+    () =>
+      [
+        {
+          id: 'today',
+          name: 'На сегодня',
+          icon: 'calendar',
+          hint: 'Ваши повторения и до ' + this.study.limit() + ' новых слов в день',
+        },
+        {
+          id: 'enrolled',
+          name: 'Все изучаемые слова',
+          icon: 'clone',
+          hint: 'Ваши уроки, задания и личные слова',
+        },
+        {
+          id: 'lesson',
+          name: 'Из уроков',
+          icon: 'book',
+          hint: this.selected().length
+            ? 'Своя подборка · ' + this.wordCount(this.selected().length)
+            : this.source() === 'lesson'
+              ? 'Урок ' + this.lesson() + (this.onlyToday() ? ' · на сегодня' : ' · все слова')
+              : 'Целый урок или отдельные слова',
+        },
+        { id: 'fav', name: 'Избранное', icon: 'star', hint: this.wordCount(this.ids().fav.length) },
+        {
+          id: 'custom',
+          name: 'Мои слова',
+          icon: 'pencil',
+          hint: this.wordCount(this.ids().custom.length),
+        },
+      ] as const,
+  );
+  scope = computed(() => this.assignment?.words ?? this.ids()[this.source()]);
+  canFilter = computed(() =>
+    this.assignment
+      ? !this.quiz() && this.format() !== 'pairs'
+      : !['today', 'enrolled'].includes(this.source()),
+  );
+  scheduled = computed(() =>
+    this.canFilter() ? this.onlyToday() : !this.assignment && this.source() === 'today',
+  );
+  sourceName = computed(
+    () =>
+      this.assignment?.title ??
+      (this.source() === 'lesson' && !this.selected().length
+        ? 'Урок ' + this.lesson()
+        : this.sources().find((s) => s.id === this.source())!.name),
+  );
+  direction = computed<Direction>(() => {
+    const f = this.format();
+    return f === 'pairs' ? 'both' : f === 'audio' ? 'k' : f === 'quiz' ? this.quizDirection() : f;
+  });
+  audioIds = computed(() => {
+    const audio = new Set(this.player.names());
+    return this.scope().filter((id) => audio.has('Аудиокарточка · ' + id));
+  });
+  noAudio = computed(() => this.format() === 'audio' && !this.audioIds().length);
+  keys = computed(() =>
     this.study.plan(
-      this.listening()
-        ? this.ids().filter((id) => this.player.names().includes('Аудиокарточка · ' + id))
-        : this.ids(),
-      this.listening() ? 'k' : this.direction(),
-      this.free(),
+      this.format() === 'audio' ? this.audioIds() : this.scope(),
+      this.direction(),
+      !this.scheduled(),
     ),
   );
-  queue = signal<string[]>([]);
-  index = signal(0);
-  key = computed(() => (this.started() ? this.queue()[this.index()] : ''));
-  current = computed<Entry | undefined>(() =>
-    this.study.words().find((w) => w.id === this.key()?.slice(0, -2)),
+  targets = computed(() => quizTargets(this.study.words(), this.keys()));
+  total = computed(() => this.targets().length);
+  count = computed(() => (this.quiz() ? Math.min(this.total(), this.size()) : this.total()));
+  questionCount = computed(() => this.count() * (this.assignment?.direction === 'both' ? 2 : 1));
+  countText = computed(() =>
+    this.format() === 'pairs'
+      ? quantity(this.count(), 'пара', 'пары', 'пар')
+      : this.quiz()
+        ? quantity(this.questionCount(), 'вопрос', 'вопроса', 'вопросов')
+        : quantity(this.keys().length, 'карточка', 'карточки', 'карточек'),
   );
-  side = computed((): 'k' | 'r' => (this.key()?.endsWith(':k') ? 'k' : 'r'));
-  times: string[] = [];
-  private at = 0;
+  previousLesson = computed(() => {
+    const set = new Set(this.targets().map((t) => t.word.lesson));
+    const lesson = this.targets()[0]?.word.lesson;
+    return set.size === 1 && lesson > 1 ? lesson - 1 : 0;
+  });
+  scans = computed(() => this.targets().some((t) => !t.word.word));
+  empty = computed(() => {
+    if (!this.scope().length)
+      return this.source() === 'fav'
+        ? 'Отметьте слова звёздочкой в словаре.'
+        : 'Добавьте свои слова в словаре.';
+    if (this.noAudio())
+      return 'Здесь ещё нет записей. Прикрепите аудио после показа ответа на карточке.';
+    return 'Сейчас в этом направлении нечего повторять. Дневной лимит новых слов можно изменить в настройках.';
+  });
+  selectSource(id: Source) {
+    if (this.source() !== id) this.onlyToday.set(false);
+    this.source.set(id);
+  }
   start() {
-    this.queue.set(this.plan());
-    this.index.set(0);
-    this.revealed.set(false);
-    this.started.set(true);
+    if (!this.count()) return;
+    if (this.format() === 'pairs') {
+      this.pairs.set(this.targets().map((t) => t.word));
+    } else if (this.quiz()) {
+      this.test.set({
+        entries: this.study.words(),
+        targets: this.targets(),
+        limit: this.count(),
+        previous: !!this.previousLesson() && this.previous(),
+        double: this.assignment?.direction === 'both',
+      });
+    } else {
+      this.cards.set({
+        keys: this.keys(),
+        title: this.sourceName(),
+        free: !this.scheduled(),
+        listening: this.format() === 'audio',
+      });
+    }
+    window.scrollTo(0, 0);
   }
   finish() {
-    this.last.set('');
-    this.started.set(false);
+    this.pairs.set(null);
+    this.cards.set(null);
+    this.test.set(null);
     this.study.now.set(Date.now());
-  }
-  reveal() {
-    this.at = Date.now();
-    const key = this.key();
-    if (!this.free())
-      this.times = this.labels.map((_, i) =>
-        interval(
-          this.study.scheduler.next(
-            key,
-            this.study.state().cards[key],
-            this.at,
-            i + 1,
-            this.study.retention(),
-          ).due - this.at,
-        ),
-      );
-    this.revealed.set(true);
-  }
-  async rate(grade: number) {
-    if (this.busy() || !this.revealed()) return;
-    this.busy.set(true);
-    try {
-      if (this.listening()) this.player.stop();
-      this.last.set(await this.study.grade(this.key(), grade, Date.now(), this.assignment));
-      this.index.update((i) => i + 1);
-      this.revealed.set(false);
-    } catch (e) {
-      this.study.fail(e);
-    } finally {
-      this.busy.set(false);
-    }
-  }
-  async undo() {
-    if (!this.last() || this.busy()) return;
-    this.busy.set(true);
-    try {
-      await this.study.undo(this.last());
-      this.index.update((i) => i - 1);
-      this.last.set('');
-      this.revealed.set(false);
-    } catch (e) {
-      this.study.fail(e);
-    } finally {
-      this.busy.set(false);
-    }
+    window.scrollTo(0, 0);
   }
 }

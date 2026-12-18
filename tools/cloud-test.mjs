@@ -272,6 +272,9 @@ try {
   const devices = [s, pc];
   for (const p of devices) {
     await p.goto(url + '/train?lesson=2');
+    await p.getByRole('button', { name: 'Настроить подборку' }).click();
+    await p.getByRole('checkbox', { name: /Только на сегодня/ }).check();
+    await p.getByRole('button', { name: 'Готово', exact: true }).click();
     await p.getByText(/Начать ·/).waitFor();
     await p.context().setOffline(true);
     await p.getByText(/Начать ·/).click();

@@ -1,0 +1,79 @@
+@if (done() === words().length) {
+  <section class="compact box stack">
+    <h1>Все пары найдены</h1>
+    <p>Совпадений — {{ done() }} · Ошибок — {{ mistakes() }}</p>
+    <button class="primary" (click)="restart()">Ещё раз</button>
+    <button class="outline" (click)="closed.emit()">К выбору слов</button>
+  </section>
+} @else {
+  <header class="bar">
+    <h1>Найдите пары</h1>
+    <b>{{ done() + (hit() ? 1 : 0) }} / {{ words().length }}</b>
+    <button class="outline" (click)="closed.emit()">Завершить</button>
+  </header>
+  <progress
+    aria-label="Найдено пар"
+    [value]="done() + (hit() ? 1 : 0)"
+    [max]="words().length"
+  ></progress>
+  @if (pictures.error()) {
+    <section class="box stack">
+      <h2>Нужен учебник</h2>
+      <a class="action" routerLink="/downloads">К загрузкам</a>
+      <button class="outline" (click)="pictures.reload()">Попробовать ещё раз</button>
+    </section>
+  } @else {
+    <div class="board">
+      @for (side of sides; track side) {
+        <div
+          class="column"
+          role="group"
+          [attr.aria-label]="side === 'k' ? 'Калмыцкие слова' : 'Переводы'"
+        >
+          @for (w of board()[side]; track $index; let i = $index) {
+            @if (w) {
+              @let active = selected(side, w.id);
+              <button
+                class="pair"
+                [attr.aria-pressed]="active"
+                [class.right]="active && hit()"
+                [class.wrong]="active && second() && !hit()"
+                [disabled]="!w.word && !picture(w, side)"
+                (click)="pick(side, w.id)"
+              >
+                @if (w.word) {
+                  @if (side === 'k') {
+                    @if (w.ipa) {
+                      <small>[{{ w.ipa }}]</small>
+                    }
+                    <b>{{ w.word }}</b>
+                  } @else {
+                    <span [class.long]="w.ru.length > 26">{{ w.ru }}</span>
+                  }
+                } @else if (picture(w, side); as src) {
+                  <img [src]="src" [alt]="(side === 'k' ? 'Слово ' : 'Перевод ') + (i + 1)" />
+                } @else {
+                  <small>Загрузка…</small>
+                }
+                @if (active && second()) {
+                  <i aria-hidden="true" [class]="hit() ? 'pi pi-check' : 'pi pi-times'"></i>
+                }
+              </button>
+            } @else {
+              <div aria-hidden="true"></div>
+            }
+          }
+        </div>
+      }
+    </div>
+    <small role="status">
+      @if (second()) {
+        {{ hit() ? 'Верно!' : 'Попробуйте ещё раз' }}
+      } @else if (first()) {
+        {{ first()?.side === 'k' ? 'Найдите перевод' : 'Найдите калмыцкое слово' }}
+      } @else {
+        Выберите слово и его перевод в любом порядке
+      }
+    </small>
+  }
+}

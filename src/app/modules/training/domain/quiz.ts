@@ -14,7 +14,7 @@ export function quizPool(entries: Entry[], lesson: number, previous: boolean) {
   );
 }
 
-function shuffle<T>(values: readonly T[]) {
+export function shuffle<T>(values: readonly T[]) {
   const result = values.slice();
   for (let i = result.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
@@ -39,7 +39,7 @@ function terms(text: string) {
     )
     .filter(Boolean);
 }
-function aliases(w: Entry) {
+export function aliases(w: Entry) {
   return [...terms(w.word).map((t) => 'k:' + t), ...terms(w.ru).map((t) => 'r:' + t)];
 }
 
@@ -72,24 +72,55 @@ export function makeQuestion(target: Entry, side: Side, pool: Entry[]): Question
   return { target, side, options: shuffle(options) };
 }
 
-export function buildRound(
-  pool: Entry[],
-  lesson: number,
-  direction: Direction,
-  limit: number,
-  assigned?: string[],
-) {
-  const targets = shuffle(
-    pool.filter((w) => w.lesson === lesson && (!assigned || assigned.includes(w.id))),
-  );
-  const questions: Question[] = [];
-  const first = Math.random() < 0.5 ? 'k' : 'r';
-  const other = first === 'k' ? 'r' : 'k';
-  for (const target of targets) {
-    if (questions.length >= limit) break;
-    const side = direction === 'both' ? (questions.length % 2 === 0 ? first : other) : direction;
-    const question = makeQuestion(target, side, pool);
-    if (question) questions.push(question);
+export interface QuizTarget {
+  word: Entry;
+  sides: Side[];
+}
+export interface QuizPlan {
+  entries: Entry[];
+  targets: QuizTarget[];
+  limit: number;
+  previous: boolean;
+  double: boolean;
+}
+
+// One question per word, respecting independently scheduled directions.
+export function quizTargets(entries: Entry[], keys: string[]): QuizTarget[] {
+  const words = new Map(entries.map((w) => [w.id, w]));
+  const targets = new Map<string, QuizTarget>();
+  for (const key of keys) {
+    const word = words.get(key.slice(0, -2));
+    if (!word) continue;
+    const target = targets.get(word.id) ?? { word, sides: [] as Side[] };
+    target.sides.push(key.endsWith(':k') ? 'k' : 'r');
+    targets.set(word.id, target);
   }
-  return questions;
+  return [...targets.values()];
+}
+
+export function optionsFor(plan: QuizPlan, word: Entry) {
+  // Personal cards can use the first lesson as a source of distractors.
+  return word.lesson
+    ? quizPool(plan.entries, word.lesson, plan.previous)
+    : plan.entries.filter((w) => w.lesson === 0 || w.lesson === 1);
+}
+
+export function buildRound(plan: QuizPlan) {
+  const questions: Question[] = [];
+  const reverse: Question[] = [];
+  let preferred: Side = Math.random() < 0.5 ? 'k' : 'r';
+  for (const { word, sides } of shuffle(plan.targets)) {
+    if (questions.length >= plan.limit) break;
+    const pool = optionsFor(plan, word);
+    const side = sides.includes(preferred) ? preferred : sides[0];
+    const question = makeQuestion(word, side, pool);
+    if (!question) continue;
+    questions.push(question);
+    preferred = side === 'k' ? 'r' : 'k';
+    if (plan.double && sides.includes(preferred)) {
+      const other = makeQuestion(word, preferred, pool);
+      if (other) reverse.push(other);
+    }
+  }
+  return [...questions, ...reverse];
 }

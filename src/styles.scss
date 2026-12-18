@@ -605,45 +605,14 @@ kb-scan {
   display: block;
   width: 100%;
 }
-.flashcard {
-  text-align: center;
-  min-height: 355px;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  align-items: center;
-  justify-content: center;
+.flashcard .scan {
+  margin: 0 auto;
+  max-height: min(212px, 26dvh);
 }
-.flashcard .bar {
-  width: 100%;
-  margin-bottom: 15px;
-}
-.flashcard .prompt {
-  font-size: clamp(29px, 5vw, 46px);
-  margin-block: 18px 25px;
-  padding-bottom: 10px;
-}
-.flashcard hr {
-  border: 0;
-  border-top: 1px solid var(--line);
-  width: 100%;
-}
-.grades {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 8px;
-}
-.grades button {
-  flex-direction: column;
-  padding: 14px 0;
-  gap: 5px;
-}
-.grades button:first-child {
-  color: var(--accent);
-}
-.grades button:nth-child(3) {
-  background: var(--mint);
-  color: var(--green);
+@media (max-width: 710px) {
+  .flashcard .scan {
+    max-height: min(138px, 16dvh);
+  }
 }
 .toast,
 .player {
@@ -666,6 +635,11 @@ kb-scan {
   width: min(93vw, 580px);
   box-shadow: 0 3px 22px #0002;
   padding: 12px 22px;
+}
+main:has(kb-flashcards) .player {
+  position: static;
+  transform: none;
+  margin: 16px auto;
 }
 .seek {
   width: 100%;
@@ -868,16 +842,6 @@ body:has(kb-settings dialog[open]) {
   }
   .alphabet button {
     font-size: 20px;
-  }
-  .grades {
-    gap: 5px;
-  }
-  .grades button {
-    padding: 14px 0;
-    font-size: 13px;
-  }
-  .grades small {
-    font-size: 12px;
   }
   .reader .bar {
     gap: 4px;

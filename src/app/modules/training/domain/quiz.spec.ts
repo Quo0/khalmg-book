@@ -1,13 +1,31 @@
 import { describe, expect, it } from 'vitest';
 import { catalog, Entry } from '../../books/domain/book';
-import { buildRound, makeQuestion, quizPool } from './quiz';
+import { buildRound, makeQuestion, quizPool, quizTargets, type QuizPlan } from './quiz';
 
-const pool = quizPool(catalog, 3, true);
 const first = catalog.filter((w) => w.lesson === 1);
+const lessonPlan = (
+  lesson: number,
+  direction: 'k' | 'r' | 'both',
+  limit: number,
+  previous = false,
+): QuizPlan => ({
+  entries: catalog,
+  targets: quizTargets(
+    catalog,
+    catalog
+      .filter((w) => w.lesson === lesson)
+      .flatMap((w) =>
+        direction === 'both' ? [w.id + ':k', w.id + ':r'] : [w.id + ':' + direction],
+      ),
+  ),
+  limit,
+  previous,
+  double: false,
+});
 
 describe('Варианты ответа', () => {
   it('keeps questions within the chosen lesson and mixes options from the preceding lesson', () => {
-    const round = buildRound(pool, 3, 'both', 10);
+    const round = buildRound(lessonPlan(3, 'both', 10, true));
     expect(round).toHaveLength(10);
     expect(new Set(round.map((q) => q.target.id))).toHaveLength(10);
     expect(round.filter((q) => q.side === 'k')).toHaveLength(5);
@@ -23,8 +41,7 @@ describe('Варианты ответа', () => {
   it('supports either direction, first lesson, and opting out of previous words', () => {
     for (const lesson of [1, 3]) {
       for (const side of ['k', 'r'] as const) {
-        const list = quizPool(catalog, lesson, lesson === 1);
-        const round = buildRound(list, lesson, side, 99);
+        const round = buildRound(lessonPlan(lesson, side, 99));
         expect(round.length).toBe(lesson === 1 ? 38 : 46);
         expect(
           round.every((q) => q.side === side && q.options.every((w) => w.lesson === lesson)),
@@ -33,10 +50,31 @@ describe('Варианты ответа', () => {
     }
   });
   it('uses the entire lesson for alternatives even for one assigned word', () => {
-    const [q] = buildRound(first, 1, 'r', 10, [first[0].id]);
+    const plan = lessonPlan(1, 'r', 10);
+    const [q] = buildRound({ ...plan, targets: plan.targets.slice(0, 1) });
     expect(q.target).toBe(first[0]);
     expect(q.options).toHaveLength(4);
-    expect(buildRound(first, 1, 'k', 5, [])).toHaveLength(0);
+    expect(buildRound({ ...plan, targets: [] })).toHaveLength(0);
+  });
+  it('uses the selected words and only their eligible sides in a mixed daily quiz', () => {
+    const custom = { ...first[0], id: 'custom', lesson: 0, word: 'моё', ru: 'своё' };
+    const entries = [...catalog, custom];
+    const keys = ['p1-1-1:r', 'p1-3-1:k', 'custom:k'];
+    const targets = quizTargets(entries, keys);
+    const round = buildRound({ entries, targets, limit: 10, previous: false, double: false });
+    expect(round.map((q) => q.target.id + ':' + q.side).sort()).toEqual([...keys].sort());
+    expect(round.every((q) => q.options.length === 4)).toBe(true);
+    expect(round.find((q) => q.target.lesson === 3)!.options.every((w) => w.lesson === 3)).toBe(
+      true,
+    );
+  });
+  it('checks both sides of each assigned word even with a limited round', () => {
+    const plan = lessonPlan(1, 'both', 5);
+    expect(plan.targets).toHaveLength(38);
+    const round = buildRound({ ...plan, double: true });
+    expect(round).toHaveLength(10);
+    for (const q of round.slice(0, 5))
+      expect(round.some((r) => r.target.id === q.target.id && r.side !== q.side)).toBe(true);
   });
   it('prevents synonymous and duplicate choices on both sides', () => {
     const item = (n: number, word: string, ru: string): Entry => ({
@@ -75,7 +113,7 @@ describe('Варианты ответа', () => {
     const scans = quizPool(catalog, 7, true);
     const ids = scans.map((w) => w.id);
     expect(
-      buildRound(scans, 7, 'r', 5).every(
+      buildRound(lessonPlan(7, 'r', 5, true)).every(
         (q) => q.options.length === 4 && q.options.every((w) => !!w.crop),
       ),
     ).toBe(true);

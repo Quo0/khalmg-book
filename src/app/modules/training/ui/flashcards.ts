@@ -1,0 +1,114 @@
+import { Component, computed, inject, input, output, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { StudyService } from '../../../core/application/study.service';
+import { Assignment } from '../../../core/domain/cloud';
+import { Player } from '../../materials/application/player';
+import { Scan } from '../../books/ui/scan';
+import { Entry } from '../../books/domain/book';
+import { illustrations } from './illustrations';
+
+export interface CardPlan {
+  keys: string[];
+  title: string;
+  free: boolean;
+  listening: boolean;
+}
+
+const labels = ['Снова', 'Трудно', 'Хорошо', 'Легко'];
+function interval(ms: number) {
+  const min = Math.round(ms / 60000);
+  if (min < 60) return Math.max(1, min) + ' мин';
+  if (min < 1440) return Math.round(min / 60) + ' ч';
+  return Math.round(min / 1440) + ' дн.';
+}
+
+@Component({
+  selector: 'kb-flashcards',
+  imports: [RouterLink, Scan],
+  templateUrl: './flashcards.html',
+  styleUrl: './flashcards.scss',
+})
+export class Flashcards {
+  readonly illustrations = illustrations;
+  study = inject(StudyService);
+  player = inject(Player);
+  plan = input.required<CardPlan>();
+  assignment = input<Assignment>();
+  closed = output<void>();
+  labels = labels;
+  index = signal(0);
+  revealed = signal(false);
+  busy = signal(false);
+  last = signal('');
+  key = computed(() => this.plan().keys[this.index()]);
+  current = computed(() => this.study.words().find((w) => w.id === this.key()?.slice(0, -2)));
+  forward = computed(() => this.key()?.endsWith(':k'));
+  times: string[] = [];
+  audioKey(w: Entry) {
+    return 'Аудиокарточка · ' + w.id;
+  }
+  listen(w: Entry) {
+    void this.study.run(() => this.player.open(this.audioKey(w)));
+  }
+  attach(event: Event, w: Entry) {
+    const file = (event.target as HTMLInputElement).files?.[0];
+    if (file) void this.study.run(() => this.player.add(file, this.audioKey(w)));
+  }
+  private stopAudio() {
+    const word = this.current();
+    if (word && this.player.key() === this.audioKey(word)) this.player.stop();
+  }
+  finish() {
+    this.stopAudio();
+    this.closed.emit();
+  }
+  next() {
+    this.stopAudio();
+    this.index.update((i) => i + 1);
+    this.revealed.set(false);
+  }
+  reveal() {
+    const at = Date.now();
+    const key = this.key();
+    if (!this.plan().free)
+      this.times = this.labels.map((_, i) =>
+        interval(
+          this.study.scheduler.next(
+            key,
+            this.study.state().cards[key],
+            at,
+            i + 1,
+            this.study.retention(),
+          ).due - at,
+        ),
+      );
+    this.revealed.set(true);
+  }
+  async rate(grade: number) {
+    if (this.busy() || !this.revealed() || this.plan().free) return;
+    this.busy.set(true);
+    try {
+      this.last.set(await this.study.grade(this.key(), grade, Date.now(), this.assignment()));
+      this.next();
+    } catch (e) {
+      this.study.fail(e);
+    } finally {
+      this.busy.set(false);
+    }
+  }
+  async undo() {
+    if (!this.last() || this.busy()) return;
+    this.busy.set(true);
+    try {
+      await this.study.undo(this.last());
+      this.stopAudio();
+      this.index.update((i) => i - 1);
+      this.last.set('');
+      this.revealed.set(false);
+    } catch (e) {
+      this.study.fail(e);
+    } finally {
+      this.busy.set(false);
+    }
+  }
+}

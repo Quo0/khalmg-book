@@ -1,16 +1,27 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 import { existsSync } from 'node:fs';
 import first from '../content/pkkya-1/01.json';
 import second from '../content/pkkya-1/02.json';
+
+async function openSettings(page: Page, type: 'теста' | 'подборки') {
+  const name = 'Настройки ' + type;
+  const button = type === 'подборки' ? 'Настроить подборку' : 'Настроить тест';
+  await page.getByRole('button', { name: button, exact: true }).click();
+  return page.getByRole('dialog', { name, exact: true });
+}
 
 test('choose a translation, lock feedback, retry mistakes and keep FSRS untouched', async ({
   page,
 }) => {
   await page.goto('/train?lesson=1');
   await page.getByRole('button', { name: 'Выбор ответа' }).click({ timeout: 3000 });
-  await expect(page.getByLabel('Урок', { exact: true })).toHaveValue('1');
-  await expect(page.getByRole('checkbox')).toHaveCount(0);
-  await page.getByRole('button', { name: '5', exact: true }).click();
+  const source = await openSettings(page, 'подборки');
+  await expect(source.getByLabel('Урок', { exact: true })).toHaveValue('1');
+  await source.getByRole('button', { name: 'Готово' }).click();
+  const quiz = await openSettings(page, 'теста');
+  await expect(quiz.getByRole('checkbox', { name: /Варианты ответа из урока/ })).toHaveCount(0);
+  await quiz.getByRole('button', { name: '5', exact: true }).click();
+  await quiz.getByRole('button', { name: 'Готово' }).click();
   await page.getByRole('button', { name: /Начать/ }).click();
   let wrong = '';
   const options = page.locator('.quiz-option');
@@ -48,10 +59,15 @@ test('choose a translation, lock feedback, retry mistakes and keep FSRS untouche
 test('from lesson, choose Kalmyk answers from the same or previous lesson', async ({ page }) => {
   await page.goto('/lesson/2');
   await page.getByRole('link', { name: 'Выбор ответа' }).click({ timeout: 3000 });
-  await expect(page.getByLabel('Урок', { exact: true })).toHaveValue('2');
-  await page.getByLabel('Направление').selectOption('r');
+  const source = await openSettings(page, 'подборки');
+  await expect(source.getByLabel('Урок', { exact: true })).toHaveValue('2');
+  await source.getByRole('button', { name: 'Готово' }).click();
   for (const mixed of [true, false]) {
-    await page.getByRole('checkbox').setChecked(mixed);
+    const quiz = await openSettings(page, 'теста');
+    if (mixed) await quiz.getByLabel('Направление').selectOption('r');
+    await expect(quiz.getByLabel('Направление')).toHaveValue('r');
+    await quiz.getByRole('checkbox', { name: /Варианты ответа из урока/ }).setChecked(mixed);
+    await quiz.getByRole('button', { name: 'Готово' }).click();
     await page.getByRole('button', { name: /Начать/ }).click();
     const translation = await page.locator('.quiz-prompt').innerText();
     const words = await page.locator('.choice-text').allTextContents();
@@ -71,7 +87,9 @@ test('quiz renders four PDF alternatives from two lessons offline', async ({ pag
   await expect(page.getByText('Приложение готово к работе без сети')).toBeVisible();
   await context.setOffline(true);
   await page.goto('/train?mode=quiz&lesson=7');
-  await page.getByLabel('Направление').selectOption('r');
+  const quiz = await openSettings(page, 'теста');
+  await quiz.getByLabel('Направление').selectOption('r');
+  await quiz.getByRole('button', { name: 'Готово' }).click();
   await page.getByRole('button', { name: /Начать/ }).click();
   await expect(page.locator('.quiz-option img')).toHaveCount(4);
   await page.locator('.quiz-option').first().click();

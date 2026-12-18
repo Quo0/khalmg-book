@@ -1,0 +1,132 @@
+:host {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  width: min(100%, 920px);
+  margin: auto;
+}
+h1 {
+  font-size: clamp(23px, 3vw, 34px);
+}
+header b {
+  margin-left: auto;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.board {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+.column {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: repeat(5, clamp(78px, calc((100dvh - 340px) / 5), 120px));
+  gap: 12px;
+}
+.pair {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: safe center;
+  position: relative;
+  border: 1.5px solid var(--line);
+  border-radius: 16px;
+  background: var(--paper);
+  box-shadow: 0 3px 0 var(--line);
+  padding: 8px 18px;
+  font-size: clamp(17px, 2vw, 21px);
+  line-height: 1.22;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+.pair > * {
+  max-width: 100%;
+  flex: none;
+}
+.pair b {
+  font:
+    600 clamp(21px, 2.4vw, 30px)/1.14 Georgia,
+    serif;
+}
+.pair small {
+  font-size: 16px;
+  margin-bottom: 4px;
+}
+.pair i {
+  position: absolute;
+  top: 7px;
+  right: 9px;
+  font-size: 13px;
+}
+.pair img {
+  max-height: 100%;
+  object-fit: contain;
+}
+.pair[aria-pressed='true'] {
+  color: var(--gold);
+  background: var(--sand);
+  border-color: currentColor;
+  box-shadow:
+    inset 0 0 0 1px currentColor,
+    0 3px 0 currentColor;
+}
+.pair[aria-pressed='true'] small {
+  color: inherit;
+}
+.pair.right {
+  color: var(--green);
+  background: var(--mint);
+}
+.pair.wrong {
+  color: var(--accent);
+  background: var(--soft);
+}
+[role='status'],
+.compact {
+  text-align: center;
+}
+@media (hover: hover) {
+  .pair:hover {
+    border-color: var(--green);
+  }
+}
+@media (max-width: 880px) {
+  .column {
+    grid-template-rows: repeat(5, clamp(84px, calc((100dvh - 330px) / 5), 125px));
+  }
+}
+@media (max-width: 580px) {
+  :host {
+    gap: 11px;
+  }
+  header .outline {
+    padding-inline: 10px;
+  }
+  .column,
+  .board {
+    gap: 10px;
+  }
+  .pair {
+    font-size: 16px;
+    padding: 6px;
+    border-radius: 13px;
+  }
+  .pair small {
+    font-size: 14px;
+  }
+  .long {
+    font-size: 14px;
+  }
+}
+@media (max-width: 360px) {
+  h1 {
+    font-size: 19px;
+  }
+  .long {
+    font-size: 13px;
+  }
+  .pair b {
+    font-size: 18px;
+  }
+}

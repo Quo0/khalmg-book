@@ -1,0 +1,221 @@
+:host {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+}
+h1 {
+  font-size: clamp(23px, 3vw, 34px);
+  overflow-wrap: anywhere;
+}
+header b {
+  margin-left: auto;
+  white-space: nowrap;
+  color: var(--dim);
+  font-variant-numeric: tabular-nums;
+}
+progress {
+  height: 7px;
+}
+.flashcard {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-radius: var(--radius);
+  border: 1px solid var(--line);
+  background: var(--paper);
+  overflow: hidden;
+}
+.front,
+.back {
+  display: grid;
+  position: relative;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  height: clamp(346px, 48dvh, 480px);
+  align-items: stretch;
+}
+.source {
+  position: absolute;
+  inset: 12px 14px auto 24px;
+}
+.back {
+  background: var(--mint);
+  border-left: 1px solid var(--line);
+}
+.cover {
+  width: 86%;
+  max-height: 85%;
+  color: var(--green);
+  opacity: 0.46;
+  place-self: center;
+}
+.prompt,
+.solution {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 14px;
+  margin: 60px 20px;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+.prompt > :first-child,
+.solution > :first-child {
+  margin-top: auto;
+}
+.prompt > :last-child,
+.solution > :last-child {
+  margin-bottom: auto;
+}
+.prompt > *,
+.solution > * {
+  max-width: 100%;
+  flex: none;
+}
+.prompt small {
+  font-size: 16px;
+}
+.prompt h2 {
+  font-size: clamp(38px, 5.6vw, 72px);
+}
+.solution h2 {
+  font-size: clamp(30px, 3.8vw, 48px);
+  color: var(--green);
+}
+.flashcard h2.long {
+  font-size: clamp(23px, 2.4vw, 32px);
+  line-height: 1.26;
+}
+.solution p {
+  color: var(--dim);
+  font-size: 17px;
+}
+.solution:has(.illustration) {
+  margin-top: 20px;
+  gap: 8px;
+}
+.illustration {
+  height: 58%;
+  object-fit: contain;
+  border-radius: 12px;
+}
+.recording {
+  position: absolute;
+  inset: auto 0 12px;
+  display: flex;
+  justify-content: center;
+  gap: 18px;
+}
+.recording .link {
+  min-height: 44px;
+  font-size: 14px;
+  color: var(--green);
+}
+.actions {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  min-height: 72px;
+}
+.actions .primary {
+  grid-column: 1/-1;
+  width: min(100%, 440px);
+  justify-self: center;
+  font-size: 17px;
+}
+.actions .outline {
+  flex-direction: column;
+  padding: 8px 0;
+  gap: 4px;
+  font-size: 16px;
+}
+.actions .outline:first-child {
+  color: var(--accent);
+  background: var(--soft);
+}
+.actions .outline:nth-child(3) {
+  color: var(--green);
+  background: var(--mint);
+}
+.actions .outline:hover {
+  border-color: currentColor;
+}
+.undo {
+  justify-self: center;
+  min-height: 42px;
+}
+.result {
+  text-align: center;
+}
+@media (max-width: 710px) {
+  :host {
+    gap: 12px;
+  }
+  header h1 {
+    font-size: 20px;
+    min-width: 0;
+    text-wrap: balance;
+  }
+  header .outline {
+    flex: none;
+    padding-inline: 10px;
+  }
+  .flashcard {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .front {
+    height: clamp(194px, 27dvh, 280px);
+  }
+  .back {
+    height: clamp(210px, 28dvh, 310px);
+    border: 0;
+    border-top: 1px solid var(--line);
+  }
+  .source {
+    inset: 3px 6px auto 16px;
+  }
+  .prompt {
+    margin: 44px 12px 12px;
+    gap: 9px;
+  }
+  .prompt small,
+  .solution p {
+    font-size: 14px;
+  }
+  .solution {
+    margin: 12px 12px 48px;
+    gap: 8px;
+  }
+  .solution:has(.illustration) {
+    margin-top: 10px;
+    gap: 4px;
+  }
+  .illustration {
+    height: 52%;
+  }
+  .flashcard h2.long {
+    font-size: clamp(18px, 5.4vw, 24px);
+  }
+  .recording {
+    bottom: 3px;
+  }
+  .actions {
+    gap: 5px;
+    min-height: 64px;
+  }
+  .actions .outline {
+    font-size: 13px;
+  }
+  .actions small {
+    font-size: 12px;
+  }
+}
+@media (max-height: 700px) and (min-width: 711px) {
+  :host {
+    gap: 10px;
+  }
+  .front,
+  .back {
+    height: 300px;
+  }
+}
