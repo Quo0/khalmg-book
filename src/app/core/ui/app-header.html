@@ -29,8 +29,12 @@
         <a
           class="icon bell"
           routerLink="/questions"
-          [attr.aria-label]="'Вопросы · непрочитанных диалогов ' + unread()"
-          title="Вопросы и ответы"
+          [attr.aria-label]="
+            (workspace.student()
+              ? 'Уведомления · непрочитанных '
+              : 'Вопросы · непрочитанных диалогов ') + unread()
+          "
+          [title]="workspace.student() ? 'Уведомления' : 'Вопросы и ответы'"
         >
           <i class="pi pi-bell" aria-hidden="true"></i>
           @if (unread(); as count) {

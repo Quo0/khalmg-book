@@ -21,7 +21,7 @@ dialog button.left {
 dialog button:hover:not(.primary) {
   color: var(--accent);
 }
-dialog input,
+dialog input:not([type='checkbox']),
 dialog select {
   max-width: 100%;
   min-width: 0;
@@ -29,4 +29,9 @@ dialog select {
 }
 dialog .danger {
   color: var(--accent);
+}
+dialog .announce {
+  display: flex;
+  align-items: center;
+  gap: 10px;
 }

@@ -1,6 +1,6 @@
 import { Workspace } from '../../../core/application/workspace';
 import { RouteTabs, routeTabs } from '../../../core/ui/route-tabs';
-import { Component, computed, inject, input } from '@angular/core';
+import { Component, computed, inject, input, OnInit } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { StudyService } from '../../../core/application/study.service';
@@ -14,12 +14,20 @@ import { sectionAt } from '../../books/domain/book';
   templateUrl: './question-list.html',
   styleUrl: './questions.scss',
 })
-export class QuestionList {
+export class QuestionList implements OnInit {
   readonly study = inject(StudyService);
   readonly questions = inject(QuestionsService);
   readonly group = input('');
   readonly inbox = input(false);
   readonly section = sectionAt;
+  private readonly workspace = inject(Workspace);
+  readonly notices = computed(() =>
+    this.inbox() ? this.workspace.notices().filter((n) => !this.sections.active() || n.unread) : [],
+  );
+  refresh() {
+    if (this.inbox() && this.workspace.student()) void this.study.sync();
+    void this.questions.refresh();
+  }
   readonly rows = computed(() =>
     this.questions.visible().filter((q) => {
       if (this.group()) return q.role === 'teacher' && q.group === this.group();
@@ -46,8 +54,8 @@ export class QuestionList {
   readonly queue = computed(() =>
     this.questions.visibleQueue().filter((q) => !this.group() || q.target.group === this.group()),
   );
-  constructor() {
-    void this.questions.refresh();
+  ngOnInit() {
+    this.refresh();
   }
   private matches(q: QuestionThread) {
     const f = this.sections.active();
@@ -76,7 +84,7 @@ export class QuestionList {
 @Component({
   imports: [QuestionList, RouterLink],
   template: `<div class="heading">
-      <h1>Вопросы</h1>
+      <h1>{{ workspace.student() ? 'Уведомления' : 'Вопросы' }}</h1>
       @if (workspace.student()) {
         <a class="link" routerLink="/mine" [queryParams]="{ tab: 4 }">Мои вопросы →</a>
       } @else {

@@ -40,7 +40,18 @@ export function canTeach(user: Profile | null, group?: Group): boolean {
 export function canPublish(user: Profile | null, group: Group): boolean {
   return !group.archivedAt && canTeach(user, group);
 }
+export interface AssignmentMessage {
+  comment: string;
+  changes: string[];
+}
+export interface AssignmentNotice extends AssignmentMessage {
+  id: string;
+  kind: 'new' | 'edit';
+  teacher: string;
+  at: number;
+}
 export interface Assignment {
+  notice?: AssignmentNotice;
   id: string;
   group: string;
   title: string;
@@ -190,11 +201,12 @@ export abstract class RemoteReviewsRepository {
 export abstract class GroupsRepository {
   abstract load(user: Profile): Promise<Classroom>;
   abstract create(title: string, requestId: string): Promise<string>;
-  abstract publish(work: Assignment): Promise<void>;
+  abstract publish(work: Assignment, message?: AssignmentMessage): Promise<void>;
   abstract changeAssignments(
     action: AssignmentAction,
     group: string,
     items: Assignment[],
+    message?: AssignmentMessage,
   ): Promise<void>;
   abstract attach(data: Material, file?: File): Promise<void>;
   abstract publishWordAudio(group: string, word: string, id: string, file: File): Promise<void>;

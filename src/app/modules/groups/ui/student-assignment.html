@@ -26,6 +26,22 @@
       </div>
     </div>
   </header>
+  @if (announcement()?.notice; as notice) {
+    @if (notice.comment || notice.changes.length) {
+      <section class="box stack">
+        <b
+          >{{ notice.teacher }} ·
+          {{ notice.kind === 'edit' ? 'Задание изменено' : 'Комментарий к заданию' }}</b
+        >
+        @if (notice.changes.length) {
+          <p>{{ notice.changes.join(' · ') }}</p>
+        }
+        @if (notice.comment) {
+          <p class="message">{{ notice.comment }}</p>
+        }
+      </section>
+    }
+  }
   <kb-assignment-links [assignment]="a" />
   <div class="parts" [class.split]="a.words.length && a.tasks.length">
     @if (a.words.length) {

@@ -50,7 +50,11 @@ export class AppHeader {
   private readonly router = inject(Router);
   readonly workspace = inject(Workspace);
   readonly multiple = computed(() => this.workspace.modes().length > 1 && !this.invitation());
-  readonly unread = computed(() => this.questions.unread()[this.workspace.mode()]);
+  readonly unread = computed(
+    () =>
+      this.questions.unread()[this.workspace.mode()] +
+      this.workspace.notices().filter((n) => n.unread).length,
+  );
   readonly nav = computed(() => ({ student, teacher, admin })[this.workspace.mode()]);
   readonly active = computed(() => {
     const url = this.router.lastSuccessfulNavigation()?.finalUrl;

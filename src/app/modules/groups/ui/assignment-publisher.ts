@@ -39,6 +39,20 @@ import { quantity } from '../../../core/ui/format';
         <label
           >Срок выполнения<input required name="due" type="date" [(ngModel)]="deadline"
         /></label>
+        <label class="announce"
+          ><input name="notify" type="checkbox" [(ngModel)]="notify" />Уведомить учеников</label
+        >
+        @if (notify) {
+          <label
+            >Комментарий для группы<textarea
+              name="comment"
+              rows="2"
+              maxlength="600"
+              [(ngModel)]="comment"
+              placeholder="Необязательно"
+            ></textarea>
+          </label>
+        }
         <div class="bar wrap">
           <button type="button" class="link" [disabled]="busy()" (click)="panel.close()">
             Отмена
@@ -67,6 +81,8 @@ export class AssignmentPublisher {
   readonly busy = signal(false);
   readonly source = signal<Assignment | undefined>(undefined);
   deadline = '';
+  notify = true;
+  comment = '';
   private pending?: Assignment;
   open(a: Assignment, group?: string) {
     if (!ready(a) || !this.groups().length) return;
@@ -74,6 +90,8 @@ export class AssignmentPublisher {
     this.source.set(a);
     this.pending = undefined;
     this.deadline = '';
+    this.notify = true;
+    this.comment = '';
     this.panel().nativeElement.showModal();
   }
   publish() {
@@ -86,7 +104,10 @@ export class AssignmentPublisher {
     this.busy.set(true);
     void this.study
       .run(async () => {
-        await this.study.groups.publish(a);
+        await this.study.groups.publish(
+          a,
+          this.notify ? { changes: [], comment: this.comment } : undefined,
+        );
         this.study.classroom.update((data) => ({
           ...data,
           work: [...data.work.filter((w) => w.id !== a.id || w.group !== a.group), a],

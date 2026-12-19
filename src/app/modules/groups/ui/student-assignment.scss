@@ -87,3 +87,7 @@ input:checked + span {
   color: var(--dim);
   text-decoration: line-through;
 }
+.message {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

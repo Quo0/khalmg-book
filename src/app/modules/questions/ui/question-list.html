@@ -4,8 +4,8 @@
     @if (group() && waiting()) {
       <span class="tag new">Ждут ответа · {{ waiting() }}</span>
     }
-    <button class="link" [disabled]="questions.busy()" (click)="questions.refresh()">
-      Обновить вопросы
+    <button class="link" [disabled]="questions.busy()" (click)="refresh()">
+      {{ inbox() && study.user() && notices().length ? 'Обновить' : 'Обновить вопросы' }}
     </button>
   </div>
   <kb-route-tabs [tabs]="sections" />
@@ -13,6 +13,38 @@
     <small>Без сети. Сообщения из очереди отправятся при подключении.</small>
   } @else if (questions.issue()) {
     <small role="alert">{{ questions.issue() }}</small>
+  }
+  @if (notices().length) {
+    <h3>Задания</h3>
+    @for (row of notices(); track row.key) {
+      <a class="notice" [routerLink]="['/assignment', row.a.group, row.a.id]">
+        <div class="bar wrap">
+          <span class="tag" [class.new]="row.unread">
+            @if (row.unread) {
+              <i class="pi pi-circle-fill"></i><span class="sr-only">Не прочитано</span>
+            }
+            {{ row.notice.kind === 'new' ? 'Новое задание' : 'Задание изменено' }}</span
+          >
+          <small>{{ row.notice.at | date: 'dd.MM.yyyy HH:mm' }}</small>
+        </div>
+        <strong>{{ row.a.title }}</strong>
+        @if (row.notice.changes.length) {
+          <p>{{ row.notice.changes.join(' · ') }}</p>
+        }
+        @if (row.notice.comment) {
+          <p class="message">{{ row.notice.comment }}</p>
+        }
+        <div class="bar wrap">
+          <small
+            >{{ row.group }} · {{ row.notice.teacher }} · До
+            {{ row.a.deadline | date: 'dd.MM.yyyy' }}</small
+          ><span class="link">Открыть →</span>
+        </div>
+      </a>
+    }
+    @if (filtered().length || queue().length) {
+      <h3>Вопросы и ответы</h3>
+    }
   }
   @for (row of queue(); track row.id) {
     <article class="topic pending">
@@ -79,14 +111,20 @@
       </div>
     </a>
   } @empty {
-    @if (study.online() && !questions.issue() && !queue().length) {
+    @if (study.online() && !questions.issue() && !queue().length && !notices().length) {
       @if (!questions.loaded()) {
         <small role="status">Обновляем вопросы…</small>
       } @else if (!group() && !inbox() && !sections.active()) {
         <p class="muted">На странице учебника нажмите «Вопрос преподавателю» рядом с карандашом.</p>
         <a class="link" [routerLink]="['/read', study.page()]">К странице {{ study.page() }} →</a>
       } @else {
-        <small>Здесь пока нет вопросов.</small>
+        <small>{{
+          inbox()
+            ? sections.active()
+              ? 'Нет непрочитанных уведомлений'
+              : 'Пока нет уведомлений'
+            : 'Здесь пока нет вопросов.'
+        }}</small>
       }
     }
   }

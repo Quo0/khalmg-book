@@ -1,5 +1,6 @@
 import { lessonLabel } from '../../../core/domain/assignments';
-import { Component, computed, inject } from '@angular/core';
+import { Component, computed, inject, effect, untracked } from '@angular/core';
+import { fromEvent, map } from 'rxjs';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { StudyService } from '../../../core/application/study.service';
@@ -29,6 +30,28 @@ export class StudentAssignment {
       .myWork()
       .find((a) => a.group === this.params().get('group') && a.id === this.params().get('id')),
   );
+  readonly announcement = computed(() =>
+    this.workspace
+      .notices()
+      .find(
+        (row) => row.a.id === this.assignment()?.id && row.a.group === this.assignment()?.group,
+      ),
+  );
+  private readonly visible = toSignal(
+    fromEvent(document, 'visibilitychange').pipe(map(() => !document.hidden)),
+    { initialValue: !document.hidden },
+  );
+  constructor() {
+    let reading = '';
+    effect(() => {
+      const row = this.announcement();
+      if (!this.visible() || !row?.unread || reading === row.key) return;
+      reading = row.key;
+      untracked(
+        () => void this.study.run(() => this.study.put(row.key, '1')).finally(() => (reading = '')),
+      );
+    });
+  }
   readonly words = computed(() => {
     const a = this.assignment();
     if (!a) return [];

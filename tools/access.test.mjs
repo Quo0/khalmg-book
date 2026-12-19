@@ -222,13 +222,21 @@ try {
     const manage = (user, action, items) => invoke(user, 'assignments', { group, action, items });
     await denied(manage(s, 'publish', [issue]));
     await denied(manage(b, 'publish', [issue]));
-    await manage(a, 'publish', [issue]);
+    await invoke(a, 'assignments', {
+      group,
+      action: 'publish',
+      items: [issue],
+      message: { comment: 'Проверка', changes: [], teacher: 'Подмена' },
+    });
     const assigned = (await workRef.get()).data();
     assert.equal(assigned.revision, 1);
+    assert.equal(assigned.notice.teacher, a.name);
+    assert.equal(assigned.notice.kind, 'new');
     await invoke(s, 'report', { group, assignment: id, count: 1, tasks: [0], revision: 1 });
     await manage(a, 'edit', [
       { ...assigned, tasks: ['Страница 2', 'Страница 1'], taskIds: ['y', 'x'] },
     ]);
+    assert.deepEqual((await workRef.get()).data().notice, assigned.notice);
     await assert.rejects(manage(a, 'edit', [assigned]), /ABORTED/);
     const scoreRef = doc.collection('scores').doc(id + '_' + s.id);
     assert.deepEqual((await scoreRef.get()).data().tasks, [1]);

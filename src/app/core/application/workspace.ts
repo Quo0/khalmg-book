@@ -1,6 +1,7 @@
 import { computed, DestroyRef, effect, inject, Injectable } from '@angular/core';
 import { Router } from '@angular/router';
 import { StudyService } from './study.service';
+import { notifications } from '../domain/assignments';
 import { groupPlans, studentPlan } from '../domain/journal';
 import { availableModes, groupMode, groupsFor, Mode, preferredMode } from '../domain/workspace';
 
@@ -31,6 +32,17 @@ export class Workspace {
     this.groups()
       .filter((g) => g.archivedAt)
       .sort((a, b) => b.archivedAt! - a.archivedAt!),
+  );
+  readonly notices = computed(() =>
+    this.student() && !this.study.user()?.local
+      ? notifications(
+          this.groups(),
+          this.study.myWork(),
+          this.study.user()?.id ?? '',
+          this.study.fields(),
+          this.study.now(),
+        )
+      : [],
   );
   readonly studentPlans = computed(() =>
     this.student()

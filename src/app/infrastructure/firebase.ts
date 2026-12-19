@@ -51,6 +51,7 @@ import {
   Group,
   Assignment,
   AssignmentAction,
+  AssignmentMessage,
   Summary,
   Profile,
   canTeach,
@@ -407,11 +408,21 @@ export function firebaseProviders(config: {
         'Не удалось подтвердить создание группы. Проверьте соединение и повторите попытку.',
       );
     }
-    async publish(work: Assignment) {
-      await call('assignments', { action: 'publish', group: work.group, items: [work] });
+    async publish(work: Assignment, message?: AssignmentMessage) {
+      await call('assignments', {
+        action: 'publish',
+        group: work.group,
+        items: [work],
+        message: message ?? null,
+      });
     }
-    async changeAssignments(action: AssignmentAction, group: string, items: Assignment[]) {
-      await call('assignments', { action, group, items });
+    async changeAssignments(
+      action: AssignmentAction,
+      group: string,
+      items: Assignment[],
+      message?: AssignmentMessage,
+    ) {
+      await call('assignments', { action, group, items, message: message ?? null });
     }
     async attach(m: Material, file?: File) {
       if (file) await files.put(m.path, file);

@@ -6,6 +6,7 @@
   gap: 14px;
   overflow-wrap: anywhere;
 }
+.notice,
 .topic {
   display: grid;
   gap: 9px;
@@ -20,6 +21,7 @@
 .topic .bar > :last-child {
   margin-left: auto;
 }
+.notice:hover strong,
 .topic:hover .preview {
   color: var(--accent);
 }
@@ -83,4 +85,15 @@
     max-width: 96%;
     padding: 11px 14px;
   }
+}
+.notice .sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.notice .message {
+  padding-left: 12px;
+  border-left: 3px solid var(--mint);
 }

@@ -164,12 +164,38 @@
       <button class="link left" (click)="copy()">Сохранить отдельным черновиком</button>
     </div>
   }
+  @if (original && summary.changes.length) {
+    <section class="box stack">
+      <h3>Что изменилось</h3>
+      <p>{{ summary.changes.join(' · ') }}</p>
+      <label class="file"
+        ><input
+          type="checkbox"
+          [ngModel]="notify"
+          (ngModelChange)="notifyOverride = $event"
+        />Уведомить учеников об изменениях</label
+      >
+      @if (notify) {
+        <label
+          >Комментарий для группы<textarea
+            rows="2"
+            maxlength="600"
+            [(ngModel)]="comment"
+            placeholder="Необязательно"
+          ></textarea>
+        </label>
+        <small>Ученики увидят изменения и комментарий в уведомлениях.</small>
+      }
+    </section>
+  }
   <div class="actions bar wrap">
     @if (original) {
       <button class="outline" (click)="back()" [disabled]="saving()">Отмена</button>
       <button
         class="primary"
-        [disabled]="saving() || !study.online() || !a.deadline || !ready(a)"
+        [disabled]="
+          saving() || !study.online() || !a.deadline || !ready(a) || !summary.changes.length
+        "
         (click)="update()"
       >
         Сохранить изменения

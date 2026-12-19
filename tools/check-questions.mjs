@@ -2,7 +2,7 @@ import { chooseMode } from './check-workspaces.mjs';
 import { expect } from '@playwright/test';
 
 const button = (page, name) => page.getByRole('button', { name, exact: true });
-const bell = (page) => page.getByRole('link', { name: /Вопросы · непрочитанных/ });
+const bell = (page) => page.getByRole('link', { name: /(Вопросы|Уведомления) · непрочитанных/ });
 const choose = (page) => page.getByLabel('Группа для вопроса').selectOption({ label: 'Группа A' });
 const fits = async (page) =>
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);

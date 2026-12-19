@@ -6,7 +6,7 @@ import { StudyService } from '../../../core/application/study.service';
 import { watchDraft, Workspace } from '../../../core/application/workspace';
 import { Assignment } from '../../../core/domain/cloud';
 import { groupJournal } from '../../../core/domain/journal';
-import { lessonNumbers, ready, toggleLesson } from '../../../core/domain/assignments';
+import { editSummary, lessonNumbers, ready, toggleLesson } from '../../../core/domain/assignments';
 import { catalog, lessons } from '../../books/domain/book';
 import { AssignmentPublisher } from './assignment-publisher';
 
@@ -50,6 +50,19 @@ export class TeacherEditor implements OnInit {
   missing = false;
   readonly dueOnly = this.query.has('due');
   original?: Assignment;
+  notifyOverride?: boolean;
+  comment = '';
+  get summary() {
+    const started = this.results?.results.some(
+      (r) => r.score?.count || r.score?.tasks.length || r.score?.pending,
+    );
+    return this.original
+      ? editSummary(this.original, this.a, Date.now(), !!started)
+      : { changes: [], notify: false };
+  }
+  get notify() {
+    return this.notifyOverride ?? this.summary.notify;
+  }
   get results() {
     const g = this.workspace.activeGroups().find((g) => g.id === this.group());
     if (!g || !this.original) return undefined;
@@ -80,7 +93,13 @@ export class TeacherEditor implements OnInit {
     this.saving.set(true);
     void this.study
       .run(async () => {
-        await this.study.groups.changeAssignments('edit', this.group(), [this.a]);
+        const changes = this.summary.changes;
+        await this.study.groups.changeAssignments(
+          'edit',
+          this.group(),
+          [this.a],
+          this.notify && changes.length ? { changes, comment: this.comment } : undefined,
+        );
         this.dirty = false;
         await this.study.sync();
         this.study.flash('Изменения сохранены');

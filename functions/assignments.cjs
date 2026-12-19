@@ -65,7 +65,7 @@ function remap(old, a, s) {
     revision: a.revision,
   };
 }
-async function change(tx, snap, items, action, key) {
+async function change(tx, snap, items, action, key, teacher, message) {
   const g = snap.data(),
     group = snap.ref,
     at = Date.now();
@@ -132,6 +132,24 @@ async function change(tx, snap, items, action, key) {
         revision,
         createdAt: old?.createdAt ?? at,
       };
+      if (message) {
+        valid(
+          typeof message.comment === 'string' &&
+            message.comment.length <= 600 &&
+            Array.isArray(message.changes) &&
+            message.changes.length <= 10 &&
+            message.changes.every((line) => typeof line === 'string' && line.length <= 180),
+        );
+        // A silent correction leaves the existing notice and its read marker untouched.
+        next.notice = {
+          id: String(revision),
+          at,
+          teacher: teacher || 'Преподаватель',
+          kind: old ? 'edit' : 'new',
+          changes: message.changes,
+          comment: message.comment.trim(),
+        };
+      }
       if (old) {
         const scores = await tx.get(group.collection('scores').where('assignment', '==', id));
         const complete = new Set();

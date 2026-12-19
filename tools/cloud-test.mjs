@@ -233,6 +233,7 @@ try {
   await t.getByRole('button', { name: 'Выбрать все · 45' }).click();
   await expect(t.getByText('Всего слов · 46')).toBeVisible();
   await t.getByRole('button', { name: 'Снять выбор · 45' }).click();
+  await expect(t.locator('kb-teacher-editor [role=status]')).toHaveText('Черновик сохранён');
   await t.getByRole('button', { name: 'Сохранить черновик' }).click();
   await expect(t.getByRole('table', { name: 'Черновики' })).toContainText('Уроки 1, 2');
   await t.reload();
@@ -240,11 +241,48 @@ try {
   await s.getByText('Обновить', { exact: true }).click();
   await expect(s.getByRole('link', { name: /К пятнице/ })).toHaveCount(0);
   await t.getByRole('button', { name: 'Назначить', exact: true }).click();
+  await expect(t.getByLabel('Уведомить учеников')).toBeChecked();
+  await t.getByLabel('Комментарий для группы').fill('Послушайте произношение');
   await t.getByLabel('Срок выполнения').fill(new Date().getFullYear() + 1 + '-01-15');
   await t.getByRole('button', { name: /Назначить 1 ученику/ }).click();
   await t.getByRole('heading', { name: 'К пятнице' }).waitFor();
   await s.getByText('Обновить', { exact: true }).click();
   await expect(s.getByRole('link', { name: /К пятнице/ })).toBeVisible();
+  const notices = s.getByRole('link', { name: /Уведомления · непрочитанных/ });
+  await expect(notices).toHaveText('1');
+  await notices.click();
+  const taskNotice = s.locator('a.notice');
+  await expect(taskNotice).toContainText('Послушайте произношение');
+  await taskNotice.click();
+  await expect(s.getByRole('heading', { name: 'К пятнице' })).toBeVisible();
+  await expect(notices).toHaveText('');
+  await t.getByRole('button', { name: 'Редактировать' }).click();
+  await t.getByLabel('Срок выполнения').fill(new Date().getFullYear() + 1 + '-01-16');
+  const notify = t.getByLabel('Уведомить учеников об изменениях');
+  await expect(notify).not.toBeChecked();
+  await notify.check();
+  await t.getByLabel('Комментарий для группы').fill('Срок продлён на день');
+  if (process.env.KB_SHOTS) {
+    await t.evaluate(() =>
+      window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }),
+    );
+    await t.screenshot({ path: '.local/p64-edit.png', animations: 'disabled' });
+  }
+  await t.getByRole('button', { name: 'Сохранить изменения' }).click();
+  await expect(t.getByRole('heading', { name: 'К пятнице' })).toBeVisible();
+  await notices.click();
+  await expect(taskNotice).toHaveCount(1);
+  await expect(taskNotice).toContainText('Срок продлён на день', { timeout: 15000 });
+  await expect(taskNotice).toContainText('Задание изменено');
+  if (process.env.KB_SHOTS) {
+    await s.evaluate(async () => {
+      const transition = document.activeViewTransition;
+      if (transition) await transition.finished;
+    });
+    await s.screenshot({ path: '.local/p64-notices.png', animations: 'disabled' });
+  }
+  await taskNotice.click();
+  await expect(notices).toHaveText('');
   await s.getByRole('link', { name: 'Сегодня' }).click();
   await expect(s.locator('kb-today-work').getByRole('link', { name: 'Группа A' })).toBeVisible();
   await expect(s.locator('kb-today-work')).toContainText('Преподаватель · Анна');
