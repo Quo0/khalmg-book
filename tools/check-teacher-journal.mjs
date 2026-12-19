@@ -145,9 +145,30 @@ export async function checkTeacherJournal(t, db, teacher, url) {
   const search = t.getByRole('searchbox', { name: 'Найти задание' });
   const menuItem = (name) => t.getByRole('menuitem', { name, exact: true });
   const actions = button('Действия · Диалог');
-  for (const width of [320, 390, 1280]) {
+  const bounds = () =>
+    work.locator('tbody tr').evaluateAll((rows) =>
+      rows.map((row) => {
+        const r = row.getBoundingClientRect();
+        return [r.x + scrollX, r.y + scrollY, r.width, r.height];
+      }),
+    );
+  const header = work.locator('thead');
+  const selectAll = header.getByLabel('Выбрать все задания');
+  for (const width of [320, 390, 851, 1280]) {
     await t.setViewportSize({ width, height: 900 });
     await fits();
+    const before = await bounds();
+    await work.locator('tbody input[type=checkbox]').first().check();
+    await expect(header.getByRole('button', { name: 'В архив', exact: true })).toBeVisible();
+    await expect(header.getByRole('button', { name: 'Удалить', exact: true })).toBeVisible();
+    expect(await bounds()).toEqual(before);
+    await selectAll.check();
+    await expect(header).toContainText('Выбрано · 4');
+    await fits();
+    expect(await bounds()).toEqual(before);
+    await header.getByRole('button', { name: 'Снять выбор' }).click();
+    await expect(selectAll).not.toBeChecked();
+    expect(await bounds()).toEqual(before);
     await actions.scrollIntoViewIfNeeded();
     await actions.focus();
     await t.keyboard.press('Enter');
@@ -172,6 +193,11 @@ export async function checkTeacherJournal(t, db, teacher, url) {
   await search.fill('Первый день');
   await expect(t.getByLabel('Выбрать все задания')).not.toBeChecked();
   await expect(t.getByText('Скрыто фильтром · 1')).toBeVisible();
+  await search.fill('задания с таким названием нет');
+  await expect(t.getByRole('button', { name: 'Сбросить фильтры' })).toBeVisible();
+  await expect(work.getByLabel('Выбрать все задания')).toBeDisabled();
+  await expect(work.getByRole('button', { name: 'Снять выбор' })).toBeVisible();
+  await search.fill('Первый день');
   await t.getByLabel('Выбрать · Первый день').check();
   await button('В архив').click();
   await expect(t.getByRole('dialog')).toContainText('скрытые фильтром · 1');
@@ -215,6 +241,12 @@ export async function checkTeacherJournal(t, db, teacher, url) {
   await expect(work).not.toContainText('Диалог');
   await button(/Архив · 4/).click();
   await expect(work).toContainText('Первый день · правка');
+  await t.getByLabel('Выбрать · Диалог').check();
+  await expect(work.locator('thead').getByRole('button', { name: 'В архив' })).toHaveCount(0);
+  await work.locator('thead').getByRole('button', { name: 'Удалить' }).click();
+  await expect(t.getByRole('dialog')).toContainText('Диалог');
+  await confirm('Отмена');
+  await button('Снять выбор').click();
   await button('Действия · Диалог').click();
   await menuItem('Вернуть в работу').click();
   await t.getByLabel('Новый срок').fill(day(4));

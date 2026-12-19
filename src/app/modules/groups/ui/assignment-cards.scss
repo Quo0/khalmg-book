@@ -13,8 +13,43 @@
     display: grid;
     gap: 12px;
   }
-  thead {
+  thead:not(.selectable),
+  thead .sort,
+  th.deadline,
+  th.done,
+  th.status {
     display: none;
+  }
+  thead.selectable {
+    display: block;
+    margin-bottom: 8px;
+  }
+  thead tr {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    height: 44px;
+    padding: 0 12px 0 10px;
+  }
+  thead th {
+    height: auto;
+    padding: 0;
+    background: none;
+    width: auto;
+  }
+  th.check label {
+    display: flex;
+    gap: 10px;
+    padding-inline: 8px;
+    white-space: nowrap;
+  }
+  th.check label span {
+    display: inline;
+  }
+  th.more {
+    margin-left: auto;
+    width: auto;
+    padding: 0;
   }
   tbody tr {
     min-width: 0;

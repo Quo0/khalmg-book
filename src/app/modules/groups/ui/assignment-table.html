@@ -114,40 +114,26 @@
     <p class="box">Корзина пуста</p>
   }
 } @else {
-  @if (selected().length) {
-    <div class="batch">
-      <b
-        >Выбрано · {{ selected().length }}
-        @if (selected().length > checked()) {
-          <small>Скрыто фильтром · {{ selected().length - checked() }}</small>
-        }
-      </b>
-      @if (!archive()) {
-        <button (click)="prepare(confirmBox, 'archive', selected())">
-          <i class="pi pi-inbox" aria-hidden="true"></i>В архив
-        </button>
-      }
-      <button class="danger" (click)="prepare(confirmBox, 'delete', selected())">
-        <i class="pi pi-trash" aria-hidden="true"></i>Удалить
-      </button>
-      <button aria-label="Снять выбор" title="Снять выбор" (click)="table.resetRowSelection()">
-        <i class="pi pi-times" aria-hidden="true"></i>
-      </button>
-    </div>
-  }
-  @if (visible().length) {
+  @let count = selected().length;
+  @if (visible().length || count) {
     <table [attr.aria-label]="drafts() ? 'Черновики' : 'Задания группы'">
-      <thead>
+      <thead [class.selectable]="manageable()">
         <tr>
           @if (manageable()) {
             <th class="check">
-              <input
-                aria-label="Выбрать все задания"
-                type="checkbox"
-                [checked]="checked() === visible().length"
-                [indeterminate]="checked() > 0 && checked() < visible().length"
-                (change)="toggleVisible()"
-              />
+              <label>
+                <input
+                  aria-label="Выбрать все задания"
+                  type="checkbox"
+                  [disabled]="!visible().length"
+                  [checked]="checked() > 0 && checked() === visible().length"
+                  [indeterminate]="checked() > 0 && checked() < visible().length"
+                  (change)="toggleVisible()"
+                />
+                @if (!count) {
+                  <span>Выбрать все</span>
+                }
+              </label>
             </th>
           }
           @if (drafts()) {
@@ -163,21 +149,62 @@
                   dir === 'asc' ? 'ascending' : dir === 'desc' ? 'descending' : null
                 "
               >
-                <button (click)="sort(heading.key)" [class.sorted]="dir">
-                  {{ heading.label }}
-                  <i
-                    class="pi"
-                    [class.pi-sort-alt]="!dir"
-                    [class.pi-arrow-up]="dir === 'asc'"
-                    [class.pi-arrow-down]="dir === 'desc'"
-                    aria-hidden="true"
-                  ></i>
-                </button>
+                <div class="column">
+                  <button class="sort" (click)="sort(heading.key)" [class.sorted]="dir">
+                    {{ heading.label }}
+                    <i
+                      class="pi"
+                      [class.pi-sort-alt]="!dir"
+                      [class.pi-arrow-up]="dir === 'asc'"
+                      [class.pi-arrow-down]="dir === 'desc'"
+                      aria-hidden="true"
+                    ></i>
+                  </button>
+                  @if (heading.key === 'title' && count) {
+                    <button
+                      class="selection"
+                      aria-label="Снять выбор"
+                      title="Снять выбор"
+                      (click)="table.resetRowSelection()"
+                    >
+                      <span aria-live="polite">
+                        <span class="count-label">Выбрано · </span>{{ count }}
+                        @if (count > checked()) {
+                          <small>Скрыто <span>фильтром </span>· {{ count - checked() }}</small>
+                        }
+                      </span>
+                      <i class="pi pi-times" aria-hidden="true"></i>
+                    </button>
+                  }
+                </div>
               </th>
             }
           }
           @if (workspace.teacher()) {
-            <th class="more" aria-label="Действия"></th>
+            <th class="more" aria-label="Действия">
+              @if (count) {
+                <div class="buttons">
+                  @if (!archive()) {
+                    <button
+                      class="square"
+                      title="В архив"
+                      aria-label="В архив"
+                      (click)="prepare(confirmBox, 'archive', selected())"
+                    >
+                      <i class="pi pi-inbox" aria-hidden="true"></i>
+                    </button>
+                  }
+                  <button
+                    class="square danger"
+                    title="Удалить"
+                    aria-label="Удалить"
+                    (click)="prepare(confirmBox, 'delete', selected())"
+                  >
+                    <i class="pi pi-trash" aria-hidden="true"></i>
+                  </button>
+                </div>
+              }
+            </th>
           }
         </tr>
       </thead>
@@ -312,7 +339,8 @@
         }
       </tbody>
     </table>
-  } @else {
+  }
+  @if (!visible().length) {
     <div class="box empty">
       @if (query() || status()) {
         <i class="pi pi-search" aria-hidden="true"></i>Ничего не найдено

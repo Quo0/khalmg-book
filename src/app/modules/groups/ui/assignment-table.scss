@@ -41,7 +41,7 @@ th button {
   min-height: 36px;
   font-weight: 600;
 }
-th .pi {
+.sort .pi {
   font-size: 12px;
   opacity: 0.72;
 }
@@ -73,6 +73,9 @@ th:first-child:not(.check) {
   place-items: center;
   min-height: 36px;
   cursor: pointer;
+}
+.check label span {
+  display: none;
 }
 .check input {
   cursor: pointer;

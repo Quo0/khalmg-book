@@ -1,16 +1,13 @@
 .tools,
 .find,
 .tool,
-.batch,
-.batch button,
 .empty,
 .popup button {
   display: flex;
   align-items: center;
   gap: 10px;
 }
-.tools,
-.batch {
+.tools {
   flex-wrap: wrap;
 }
 .find {
@@ -42,8 +39,7 @@
   color: var(--dim);
   opacity: 0.95;
 }
-.tool,
-.batch button {
+.tool {
   justify-content: center;
   min-height: 44px;
   border-radius: 12px;
@@ -62,8 +58,7 @@
 }
 .tool:hover,
 .tool.on,
-.tool[aria-expanded='true'],
-.batch button:hover {
+.tool[aria-expanded='true'] {
   border-color: var(--green);
   color: var(--green);
   background: var(--mint);
@@ -72,24 +67,68 @@
 .filtered {
   display: none;
 }
-.batch {
-  background: var(--mint);
-  color: var(--green);
-  border-radius: 14px;
-  padding: 8px 12px;
-  font-size: 14px;
-}
-.batch b {
-  margin-right: auto;
-}
-.batch button {
-  min-height: 38px;
-  border-radius: 9px;
-}
-.batch .danger,
 .popup button.danger,
 .popup .danger i {
   color: var(--accent);
+}
+th.title {
+  padding-right: 0;
+}
+.sort,
+.selection {
+  white-space: nowrap;
+}
+.column {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.selection {
+  background: var(--mint);
+  color: var(--green);
+  font-size: 13px;
+  line-height: 1.2;
+  min-height: 34px;
+  padding: 0 10px;
+  text-align: left;
+  border-radius: 10px;
+}
+.selection small {
+  display: block;
+  color: inherit;
+  font-size: 11px;
+  font-weight: 500;
+}
+.selection .pi {
+  font-size: 12px;
+}
+.selection:hover {
+  background: var(--green);
+  color: var(--paper);
+}
+th .square.danger {
+  color: var(--accent);
+}
+th .square.danger:hover {
+  border-color: var(--accent);
+  background: var(--soft);
+}
+@media (min-width: 851px) and (max-width: 1000px) {
+  .column {
+    gap: 6px;
+  }
+  .selection .count-label {
+    display: none;
+  }
+}
+@media (max-width: 360px), (min-width: 851px) and (max-width: 1000px) {
+  .selection {
+    gap: 4px;
+    padding-inline: 6px;
+  }
+  .selection small span {
+    display: none;
+  }
 }
 .empty {
   justify-content: center;
@@ -199,20 +238,7 @@
   .tool.on i {
     color: var(--paper);
   }
-  .find,
-  .batch {
+  .find {
     gap: 6px;
-  }
-  .batch {
-    padding: 8px;
-  }
-  .batch button {
-    padding: 6px 10px;
-  }
-  .batch b {
-    width: 100%;
-  }
-  .batch button:last-child {
-    margin-left: auto;
   }
 }
