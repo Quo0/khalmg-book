@@ -6,7 +6,7 @@
   @let status = workStatus(a, score, study.now());
   @let learned = score.count === a.words.length;
   <header>
-    <p class="eyebrow">Задание · Урок {{ a.lesson }}</p>
+    <p class="eyebrow">Задание · {{ lessonLabel(a) }}</p>
     <div class="bar wrap">
       <h1>{{ a.title }}</h1>
       <div class="bar wrap meta">
@@ -23,7 +23,7 @@
       </div>
     </div>
   </header>
-  <kb-assignment-links [assignment]="a" [files]="files()" />
+  <kb-assignment-links [assignment]="a" />
   <div class="parts" [class.split]="a.words.length && a.tasks.length">
     @if (a.words.length) {
       <section class="box stack vocabulary">

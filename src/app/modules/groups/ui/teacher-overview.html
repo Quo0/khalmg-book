@@ -21,6 +21,9 @@
     </button>
   }
 </div>
+<a class="link left" routerLink="/group" [queryParams]="{ mode: 'teach', view: 'assignments' }"
+  ><i class="pi pi-file-edit"></i> Мои черновики заданий</a
+>
 <ng-content />
 @if (info.active.length || info.archived.length) {
   <div class="bar wrap">

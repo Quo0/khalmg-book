@@ -1,3 +1,4 @@
+import { lessonLabel } from '../../../core/domain/assignments';
 import { Workspace } from '../../../core/application/workspace';
 import { Component, computed, inject, linkedSignal, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -24,6 +25,7 @@ type Format = Direction | 'quiz' | 'audio' | 'pairs';
   styleUrl: './training.scss',
 })
 export class Training {
+  readonly lessonLabel = lessonLabel;
   readonly workspace = inject(Workspace);
   study = inject(StudyService);
   private player = inject(Player);

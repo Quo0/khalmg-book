@@ -1,0 +1,32 @@
+dialog {
+  background: var(--paper);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: clamp(16px, 4vw, 26px);
+  width: min(440px, calc(100% - 24px));
+  overflow-wrap: anywhere;
+  max-height: 90dvh;
+}
+dialog::backdrop {
+  background: #15242166;
+}
+dialog small {
+  display: block;
+  margin-top: 6px;
+}
+dialog button.left {
+  padding: 10px 0;
+}
+dialog button:hover:not(.primary) {
+  color: var(--accent);
+}
+dialog input,
+dialog select {
+  max-width: 100%;
+  min-width: 0;
+  width: 100%;
+}
+dialog .danger {
+  color: var(--accent);
+}

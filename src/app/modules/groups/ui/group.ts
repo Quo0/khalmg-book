@@ -3,6 +3,8 @@ import { Component, computed, DestroyRef, effect, inject, signal, untracked } fr
 import { NgTemplateOutlet } from '@angular/common';
 import { QuestionsService } from '../../../core/application/questions.service';
 import { Workspace, watchDraft } from '../../../core/application/workspace';
+import { TeacherEditor } from './teacher-editor';
+import { AssignmentTable } from './assignment-table';
 import { TeacherJournal } from './teacher-journal';
 import { TeacherOverviewPage } from './teacher-overview';
 import { GroupHeader } from './group-header';
@@ -27,6 +29,8 @@ import { QuestionList } from '../../questions/ui/question-list';
     Invitations,
     NgTemplateOutlet,
     TeacherJournal,
+    TeacherEditor,
+    AssignmentTable,
     TeacherOverviewPage,
     GroupHeader,
     StudentAssignments,
@@ -96,6 +100,7 @@ export class GroupPage {
       this.params().get('scope') === 'archived' &&
       (this.workspace.teacher() || !!this.workspace.archivedGroups().length),
   );
+  readonly editorKey = computed(() => this.params().get('draft') ?? 'new');
   readonly compact = computed(() => this.params().has('member'));
   readonly summary = computed(() =>
     teacherOverview(

@@ -1,0 +1,141 @@
+@if (drafts()) {
+  <small
+    >Личные черновики для всех групп. Задание появится у учеников только после назначения.</small
+  >
+}
+@if (rows().length > 5 || query()) {
+  <input
+    type="search"
+    aria-label="Найти задание"
+    placeholder="Поиск по названию или уроку"
+    [(ngModel)]="query"
+  />
+}
+@if (filtered().length) {
+  <table [attr.aria-label]="drafts() ? 'Черновики' : 'Задания группы'">
+    <thead>
+      <tr>
+        <th>Задание</th>
+        <th>Уроки</th>
+        @if (drafts()) {
+          <th>Порядок</th>
+          <th>Назначение</th>
+        } @else {
+          <th>Срок</th>
+          <th>Выполнили</th>
+          <th>Статус</th>
+        }
+        @if (workspace.teacher()) {
+          <th></th>
+        }
+      </tr>
+    </thead>
+    <tbody>
+      @for (row of filtered(); track row.a.id; let i = $index) {
+        @let a = row.a;
+        <tr>
+          <td class="title">
+            <button class="left" (click)="drafts() ? edit(a) : select.emit(a.id)">
+              <b>{{ a.title || 'Без названия' }}</b><small
+                >Слов {{ a.words.length }} · Пунктов {{ a.tasks.length }}
+                @if (a.materialIds?.length) {
+                  · <i class="pi pi-paperclip"></i> {{ a.materialIds?.length }}
+                }
+              </small>
+            </button>
+          </td>
+          <td>{{ lessonLabel(a) }}</td>
+          @if (drafts()) {
+            <td>
+              <div class="order">
+                <button
+                  class="icon"
+                  aria-label="Выше"
+                  [disabled]="$first || !!query()"
+                  (click)="library.move(i, -1)"
+                >
+                  <i class="pi pi-arrow-up"></i>
+                </button>
+                <button
+                  class="icon"
+                  aria-label="Ниже"
+                  [disabled]="$last || !!query()"
+                  (click)="library.move(i, 1)"
+                >
+                  <i class="pi pi-arrow-down"></i>
+                </button>
+              </div>
+            </td>
+            <td>
+              <button
+                class="outline"
+                [disabled]="!ready(a) || !workspace.activeGroups().length"
+                (click)="publisher.open(a, group()?.id)"
+              >
+                Назначить
+              </button>
+            </td>
+          } @else {
+            <td>{{ a.deadline | date: 'dd.MM.yyyy' }}</td>
+            <td class="count">
+              {{ row.done }} из {{ group()?.members?.length
+              }}<progress [value]="row.done" [max]="group()?.members?.length || 1"></progress>
+            </td>
+            <td [class.late]="row.late">{{ row.status }}</td>
+          }
+          @if (workspace.teacher()) {
+            <td class="more">
+              <button
+                class="icon"
+                [attr.aria-label]="'Действия · ' + a.title"
+                (click)="active = a; menu.showModal()"
+              >
+                <i class="pi pi-ellipsis-h"></i>
+              </button>
+            </td>
+          }
+        </tr>
+      }
+    </tbody>
+  </table>
+} @else {
+  <p class="box">
+    {{
+      query()
+        ? 'Ничего не найдено'
+        : drafts()
+          ? 'Создайте задание и сохраните его как черновик.'
+          : archive()
+            ? 'Архив пуст'
+            : 'Пока нет назначенных заданий.'
+    }}
+  </p>
+}
+<dialog #menu aria-labelledby="action-title">
+  @if (active; as a) {
+    <div class="stack">
+      <div class="bar">
+        <h3 id="action-title">{{ a.title || 'Без названия' }}</h3>
+        <button class="icon" aria-label="Закрыть" (click)="menu.close()">
+          <i class="pi pi-times"></i>
+        </button>
+      </div>
+      @if (drafts()) {
+        <button class="left" (click)="menu.close(); edit(a)">Редактировать</button>
+      }
+      <button class="left" (click)="menu.close(); copy(a)">Создать копию</button>
+      @if (!drafts() && ready(a) && workspace.activeGroups().some(otherGroup)) {
+        <button
+          class="left"
+          (click)="menu.close(); publisher.open(a, workspace.activeGroups().find(otherGroup)?.id)"
+        >
+          Назначить другой группе
+        </button>
+      }
+      @if (drafts()) {
+        <button class="left danger" (click)="menu.close(); remove(a)">Удалить черновик</button>
+      }
+    </div>
+  }
+</dialog>
+<kb-assignment-publisher #publisher />

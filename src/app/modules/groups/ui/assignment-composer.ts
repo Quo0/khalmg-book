@@ -1,5 +1,5 @@
 import { watchDraft } from '../../../core/application/workspace';
-import { Component, inject, input, output, signal } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { StudyService } from '../../../core/application/study.service';
@@ -20,10 +20,7 @@ export class AssignmentComposer {
   }
 
   private readonly study = inject(StudyService);
-  readonly group = input.required<string>();
-  readonly published = output<string>();
   readonly saving = signal(false);
-  readonly local = this.study.user()!.local;
   lesson = 1;
   lessons = lessons;
   choices = new Set<string>();
@@ -45,7 +42,7 @@ export class AssignmentComposer {
     if (this.saving()) return;
     const a: Assignment = {
       id: crypto.randomUUID(),
-      group: this.group(),
+      group: 'local',
       title: this.taskTitle,
       deadline: this.deadline,
       words: [...this.choices],
@@ -59,14 +56,11 @@ export class AssignmentComposer {
     this.saving.set(true);
     void this.study
       .run(async () => {
-        if (this.local) await this.study.put('plan:' + a.id, JSON.stringify(a));
-        else await this.study.groups.publish(a);
+        await this.study.put('plan:' + a.id, JSON.stringify(a));
         await this.study.sync();
         this.study.flash('Сохранено');
         this.choices.clear();
         this.taskTitle = this.tasks = '';
-        if (!this.local) this.deadline = '';
-        this.published.emit(a.id);
       })
       .finally(() => this.saving.set(false));
   }

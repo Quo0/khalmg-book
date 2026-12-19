@@ -44,7 +44,7 @@
             r.status
           }}</b>
         </div>
-        <small>Урок {{ r.a.lesson }} · До {{ r.a.deadline | date: 'dd.MM.yyyy' }}</small>
+        <small>{{ lessonLabel(r.a) }} · До {{ r.a.deadline | date: 'dd.MM.yyyy' }}</small>
         @if (r.a.words.length) {
           <p>Слова · {{ r.score?.count || 0 }} из {{ r.a.words.length }}</p>
         }
@@ -106,21 +106,30 @@
   </section>
 } @else {
   @let pages = view() === 'journal' && !mobile() && columns().length > pageSize();
-  @if (data.archive.length || archive() || pages) {
+  @if (view() === 'assignments' || data.archive.length || archive() || pages) {
     <div class="bar wrap">
-      @if (data.archive.length || archive()) {
-        <div class="tabs">
+      @if (view() === 'assignments' || data.archive.length || archive()) {
+        <div class="tabs wrap">
           <button
-            [class.active]="!archive()"
-            [attr.aria-pressed]="!archive()"
-            (click)="change({ archive: null, assignment: null }, true)"
+            [class.active]="!archive() && !drafts()"
+            [attr.aria-pressed]="!archive() && !drafts()"
+            (click)="change({ archive: null, assignment: null, drafts: null }, true)"
           >
-            Текущие · {{ data.current.length }}
+            {{ view() === 'journal' ? 'Текущие' : 'Назначенные' }} · {{ data.current.length }}
           </button>
+          @if (view() === 'assignments' && mode() === 'teach') {
+            <button
+              [class.active]="drafts()"
+              [attr.aria-pressed]="drafts()"
+              (click)="change({ archive: null, assignment: null, drafts: '1' }, true)"
+            >
+              Черновики · {{ library.drafts().length }}
+            </button>
+          }
           <button
             [class.active]="archive()"
             [attr.aria-pressed]="archive()"
-            (click)="change({ archive: '1', assignment: null }, true)"
+            (click)="change({ archive: '1', assignment: null, drafts: null }, true)"
           >
             Архив · {{ data.archive.length }}
           </button>
@@ -154,7 +163,26 @@
       <small>Здесь задания, чей срок прошёл больше недели назад, и пустые задания.</small>
     }
   }
-  @if (!columns().length) {
+  @if (view() === 'assignments' && !member()) {
+    @if (detail() && !drafts()) {
+      <button
+        class="link left"
+        (click)="change({ assignment: null, archive: archive() ? '1' : null })"
+      >
+        ← К заданиям
+      </button>
+      <ng-container *ngTemplateOutlet="assignment" />
+    } @else {
+      @for (key of [drafts() ? 'drafts' : archive() ? 'archive' : 'current']; track key) {
+        <kb-assignment-table
+          [group]="group()"
+          [drafts]="drafts()"
+          [archive]="archive()"
+          (select)="select($event)"
+        />
+      }
+    }
+  } @else if (!columns().length) {
     <section class="box stack">
       <h2>
         {{
@@ -235,29 +263,6 @@
         <ng-container *ngTemplateOutlet="noMembers" />
       }
     </div>
-  } @else {
-    <div class="assignments">
-      <div class="choices">
-        @for (c of columns(); track c.a.id) {
-          <button class="choice" [attr.aria-pressed]="c === selected()" (click)="select(c.a.id)">
-            <span class="bar">
-              <ng-container *ngTemplateOutlet="due; context: { $implicit: c }" />
-              <small>Урок {{ c.a.lesson }}</small>
-            </span>
-            <strong>{{ c.a.title }}</strong>
-            <small>{{
-              c.empty ? 'Без содержимого' : 'Выполнили · ' + c.done + ' из ' + data.rows.length
-            }}</small>
-          </button>
-          @if (mobile() && c === selected()) {
-            <ng-container *ngTemplateOutlet="assignment" />
-          }
-        }
-      </div>
-      @if (!mobile()) {
-        <ng-container *ngTemplateOutlet="assignment" />
-      }
-    </div>
   }
 }
 <ng-template #assignment>
@@ -272,7 +277,7 @@
           }
         </div>
         <small
-          >Урок {{ a.lesson }}
+          >{{ lessonLabel(a) }}
           @if (a.words.length) {
             · Слов {{ a.words.length }}
           }
@@ -282,7 +287,7 @@
         </small>
         <details>
           <summary class="link">Состав задания</summary>
-          <kb-assignment-info [assignment]="a" [files]="folders().get(a.lesson)?.length" />
+          <kb-assignment-info [assignment]="a" />
           @if (a.tasks.length) {
             <ol>
               @for (task of a.tasks; track $index) {

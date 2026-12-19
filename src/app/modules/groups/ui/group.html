@@ -34,7 +34,20 @@
     }
   </form>
 </ng-template>
-@if (workspace.teacher() && !current()) {
+@if (workspace.teacher() && !current() && (view() === 'new' || view() === 'assignments')) {
+  <a class="link back" routerLink="/group" [queryParams]="{ mode: 'teach' }">← Мои группы</a>
+  @if (view() === 'new') {
+    @for (key of [editorKey()]; track key) {
+      <kb-teacher-editor />
+    }
+  } @else {
+    <div class="bar wrap">
+      <h1>Мои черновики</h1>
+      <button class="primary" (click)="open('new')">＋ Новое задание</button>
+    </div>
+    <kb-assignment-table [drafts]="true" />
+  }
+} @else if (workspace.teacher() && !current()) {
   <kb-teacher-overview
     [data]="summary()"
     [archived]="archived()"
@@ -182,7 +195,7 @@
     <kb-student-assignments [plan]="work" />
   }
   @if (user.local) {
-    <kb-assignment-composer group="local" />
+    <kb-assignment-composer />
   }
 } @else if (current(); as g) {
   @for (group of [g]; track group.id) {
@@ -204,7 +217,12 @@
   <nav aria-label="Разделы группы">
     @for (tab of tabs; track tab.key) {
       @if (tab.key !== 'questions' || canReadQuestions()) {
-        <button [attr.aria-current]="view() === tab.key ? 'page' : null" (click)="open(tab.key)">
+        <button
+          [attr.aria-current]="
+            (view() === 'new' ? 'assignments' : view()) === tab.key ? 'page' : null
+          "
+          (click)="open(tab.key)"
+        >
           <i aria-hidden="true" [class]="'pi ' + tab.icon"></i>{{ tab.label }}
           @if (tab.key === 'questions' && waiting().length) {
             <b>{{ waiting().length }}</b>
@@ -226,7 +244,9 @@
         <kb-question-list [group]="single.id" />
       }
       @case ('new') {
-        <kb-assignment-composer [group]="single.id" (published)="open('assignments', $event)" />
+        @for (key of [editorKey()]; track key) {
+          <kb-teacher-editor [group]="single.id" />
+        }
       }
       @case ('invite') {
         <kb-invitations class="box" [group]="single.id" />
@@ -240,12 +260,7 @@
       }
       @case ('create') {}
       @default {
-        <kb-teacher-journal
-          [group]="single"
-          [view]="view()"
-          [mode]="mode()"
-          [folders]="folders()"
-        />
+        <kb-teacher-journal [group]="single" [view]="view()" [mode]="mode()" />
       }
     }
   }

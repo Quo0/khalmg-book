@@ -1,3 +1,4 @@
+import { lessonLabel } from '../../../core/domain/assignments';
 import { Component, computed, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -15,6 +16,7 @@ import { AssignmentLinks, directionNames } from './assignment-info';
   styleUrl: './student-assignment.scss',
 })
 export class StudentAssignment {
+  readonly lessonLabel = lessonLabel;
   readonly study = inject(StudyService);
   private readonly workspace = inject(Workspace);
   private readonly router = inject(Router);
@@ -26,14 +28,6 @@ export class StudentAssignment {
     this.study
       .myWork()
       .find((a) => a.group === this.params().get('group') && a.id === this.params().get('id')),
-  );
-  readonly files = computed(
-    () =>
-      this.workspace
-        .materials()
-        .filter(
-          (m) => m.group === this.assignment()?.group && m.lesson === this.assignment()?.lesson,
-        ).length,
   );
   readonly words = computed(() => {
     const a = this.assignment();

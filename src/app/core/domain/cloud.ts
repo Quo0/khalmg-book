@@ -45,6 +45,10 @@ export interface Assignment {
   group: string;
   title: string;
   lesson: number;
+  lessons?: number[];
+  materialIds?: string[];
+  taskIds?: string[];
+  createdAt?: number;
   words: string[];
   direction: Direction;
   tasks: string[];
@@ -52,7 +56,7 @@ export interface Assignment {
 }
 export function taskKey(assignment: Assignment, index: number) {
   const prefix = assignment.group === 'local' ? '' : assignment.group + ':';
-  return 'task:' + prefix + assignment.id + ':' + index;
+  return 'task:' + prefix + assignment.id + ':' + (assignment.taskIds?.[index] ?? index);
 }
 export interface AssignmentProgress {
   updatedAt?: number;

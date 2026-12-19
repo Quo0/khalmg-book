@@ -138,5 +138,17 @@ export async function checkTeacherJournal(t, db, teacher, url) {
   await t.goBack();
   await t.getByRole('link', { name: 'Вечерняя группа', exact: true }).click();
   await expect(t.getByRole('heading', { name: 'Вечерняя группа' })).toBeVisible();
+  await t.emulateMedia({ colorScheme: 'light' });
+  await button('Задания').first().click();
+  const work = t.getByRole('table', { name: 'Задания группы' });
+  await expect(work).toContainText('Первый день');
+  for (const width of [320, 390, 1280]) {
+    await t.setViewportSize({ width, height: 900 });
+    await fits();
+    if (process.env.KB_SHOTS)
+      await t.screenshot({ path: '.local/p62-table-' + width + '.png', fullPage: true });
+  }
+  await work.getByRole('button', { name: /^Первый день/ }).click();
+  await expect(t.getByRole('heading', { name: 'Первый день' })).toBeVisible();
   console.log('Teacher journal, archive, tasks, mobile layout and group memory passed');
 }

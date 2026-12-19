@@ -5,21 +5,29 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { fromEvent, map } from 'rxjs';
 import { StudyService } from '../../../core/application/study.service';
 import { ClassroomService } from '../../../core/application/classroom.service';
-import { Group, Material, Membership } from '../../../core/domain/cloud';
+import { Group, Membership } from '../../../core/domain/cloud';
 import { groupJournal } from '../../../core/domain/journal';
+import { AssignmentTable } from './assignment-table';
+import { AssignmentLibrary } from '../../../core/application/assignment-library';
+import { lessonLabel } from '../../../core/domain/assignments';
 import { AssignmentInfo } from './assignment-info';
 import { JournalCell } from './journal-cell';
 
 @Component({
   selector: 'kb-teacher-journal',
-  imports: [DatePipe, NgTemplateOutlet, AssignmentInfo, JournalCell],
+  imports: [AssignmentTable, DatePipe, NgTemplateOutlet, AssignmentInfo, JournalCell],
   templateUrl: './teacher-journal.html',
   styleUrl: './teacher-journal.scss',
   host: { class: 'stack' },
 })
 export class TeacherJournal {
+  readonly lessonLabel = lessonLabel;
+  readonly library = inject(AssignmentLibrary);
+  readonly drafts = computed(
+    () => this.mode() === 'teach' && this.view() === 'assignments' && this.params().has('drafts'),
+  );
+  readonly detail = computed(() => this.params().get('assignment') === this.selected()?.a.id);
   readonly group = input.required<Group>();
-  readonly folders = input.required<Map<number, Material[]>>();
   readonly view = input.required<string>();
   readonly mode = input.required<string>();
   private readonly study = inject(StudyService);

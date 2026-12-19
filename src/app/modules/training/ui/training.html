@@ -98,8 +98,7 @@
         <div class="assignment">
           <p class="eyebrow">
             {{ work.group === 'local' ? 'Личное задание' : assignmentGroup() || 'Задание группы' }}
-            · Урок
-            {{ work.lesson }}
+            · {{ lessonLabel(work) }}
           </p>
           <h3>{{ work.title }}</h3>
           @if (!remaining().length) {

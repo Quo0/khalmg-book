@@ -1,3 +1,4 @@
+import { lessonLabel } from '../../../core/domain/assignments';
 import { Component, computed, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { StudyService } from '../../../core/application/study.service';
@@ -29,7 +30,7 @@ import { deadlineDate } from '../../../core/ui/format';
             <a class="row" [routerLink]="['/assignment', a.group, a.id]">
               <div class="grow">
                 <small
-                  >Урок {{ a.lesson }} · Срок
+                  >{{ lessonLabel(a) }} · Срок
                   <time [attr.datetime]="a.deadline">{{
                     deadlineDate(a.deadline, study.now())
                   }}</time></small
@@ -75,6 +76,7 @@ import { deadlineDate } from '../../../core/ui/format';
   `,
 })
 export class StudentAssignments {
+  readonly lessonLabel = lessonLabel;
   readonly study = inject(StudyService);
   readonly plan = input.required<StudentPlan>();
   readonly deadlineDate = deadlineDate;
