@@ -72,5 +72,8 @@
 | [P59](docs/tasks/P59.md) | Иллюстрации слов | Готово | P13, P16, P30–P34 | Codex | `feat/p59` |
 | [P60](docs/tasks/P60.md) | Несколько групп на странице «Сегодня» | Готово | P19, P50, P51, P58 | Codex | `feat/p60` |
 | [P61](docs/tasks/P61.md) | Обзор и архив групп | Готово | P21, P50, P52, P55, P57, P60 | Codex | `feat/p61` |
+| [P62](docs/tasks/P62.md) | Планирование заданий | Готово | P23, P51, P52, P61 | Codex | `feat/p62-p64-assignments` |
+| [P63](docs/tasks/P63.md) | Правки и архив заданий | Готово | P51, P52, P60, P61, P62 | Codex | `feat/p62-p64-assignments` |
+| [P64](docs/tasks/P64.md) | Уведомления о заданиях | Готово | P57, P62, P63 | Codex | `feat/p62-p64-assignments` |
 
 Для работы по веткам см. [AGENTS.md](AGENTS.md). Список фаз для сайта документации обновляется командой `npm run docs:index`.
