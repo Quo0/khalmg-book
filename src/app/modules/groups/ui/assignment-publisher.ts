@@ -1,6 +1,7 @@
 import { Component, computed, inject, signal, viewChild, ElementRef } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
+import { AssignmentLibrary } from '../../../core/application/assignment-library';
 import { Workspace } from '../../../core/application/workspace';
 import { StudyService } from '../../../core/application/study.service';
 import { Assignment } from '../../../core/domain/cloud';
@@ -53,6 +54,12 @@ import { quantity } from '../../../core/ui/format';
             ></textarea>
           </label>
         }
+        @if (fromDraft) {
+          <label class="announce">
+            <input type="checkbox" name="keepDraft" [(ngModel)]="keepDraft" [disabled]="busy()" />
+            Оставить в черновиках
+          </label>
+        }
         <div class="bar wrap">
           <button type="button" class="link" [disabled]="busy()" (click)="panel.close()">
             Отмена
@@ -71,6 +78,7 @@ import { quantity } from '../../../core/ui/format';
 })
 export class AssignmentPublisher {
   private readonly study = inject(StudyService);
+  private readonly library = inject(AssignmentLibrary);
   private readonly router = inject(Router);
   readonly groups = inject(Workspace).activeGroups;
   readonly panel = viewChild.required<ElementRef<HTMLDialogElement>>('panel');
@@ -81,13 +89,17 @@ export class AssignmentPublisher {
   readonly busy = signal(false);
   readonly source = signal<Assignment | undefined>(undefined);
   deadline = '';
+  fromDraft = false;
+  keepDraft = false;
   notify = true;
   comment = '';
   private pending?: Assignment;
-  open(a: Assignment, group?: string) {
+  open(a: Assignment, origin: 'draft' | 'assigned', group?: string) {
     if (!ready(a) || !this.groups().length) return;
+    this.fromDraft = origin === 'draft';
+    this.keepDraft = false;
     this.target.set(this.groups().find((g) => g.id === group)?.id ?? this.groups()[0].id);
-    this.source.set(a);
+    this.source.set(structuredClone(a));
     this.pending = undefined;
     this.deadline = '';
     this.notify = true;
@@ -101,6 +113,7 @@ export class AssignmentPublisher {
     if (this.pending?.group !== g.id || this.pending.deadline !== this.deadline)
       this.pending = issue(source, g.id, this.deadline);
     const a = this.pending;
+    const finishDraft = this.fromDraft && !this.keepDraft;
     this.busy.set(true);
     void this.study
       .run(async () => {
@@ -113,8 +126,16 @@ export class AssignmentPublisher {
           work: [...data.work.filter((w) => w.id !== a.id || w.group !== a.group), a],
         }));
         await this.study.sync();
+        let message = 'Задание назначено';
+        if (finishDraft) {
+          try {
+            await this.library.finishDraft(source);
+          } catch {
+            message = 'Задание назначено, но убрать его из черновиков не удалось';
+          }
+        }
         this.panel().nativeElement.close();
-        this.study.flash('Задание назначено');
+        this.study.flash(message);
         await this.router.navigate(['/group'], {
           queryParams: { mode: 'teach', group: a.group, view: 'assignments', assignment: a.id },
         });

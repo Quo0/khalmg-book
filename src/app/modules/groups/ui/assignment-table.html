@@ -115,7 +115,7 @@
                 <button
                   class="outline"
                   [disabled]="!ready(a) || !workspace.activeGroups().length"
-                  (click)="publisher.open(a, group()?.id)"
+                  (click)="publisher.open(a, 'draft', group()?.id)"
                 >
                   Назначить
                 </button>
@@ -162,8 +162,9 @@
       <small>Доступны для восстановления 30 дней.</small>
       @for (d of library.trash(); track d.id) {
         <div class="bar wrap">
-          <b>{{ d.title || 'Без названия' }}</b
-          ><button class="link" (click)="restoreDraft(d)">Восстановить</button>
+          <b>{{ d.title || 'Без названия' }}</b><button class="link" (click)="restoreDraft(d)">
+            Восстановить
+          </button>
         </div>
       }
     </details>
@@ -188,7 +189,10 @@
         @if (!drafts() && ready(a) && workspace.activeGroups().some(otherGroup)) {
           <button
             class="left"
-            (click)="menu.close(); publisher.open(a, workspace.activeGroups().find(otherGroup)?.id)"
+            (click)="
+              menu.close();
+              publisher.open(a, 'assigned', workspace.activeGroups().find(otherGroup)?.id)
+            "
           >
             Назначить другой группе
           </button>

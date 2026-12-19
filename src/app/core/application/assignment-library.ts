@@ -3,6 +3,10 @@ import { StudyService, parse } from './study.service';
 import { Assignment } from '../domain/cloud';
 import { issue } from '../domain/assignments';
 
+function draftValue(a: Assignment) {
+  return JSON.stringify({ ...a, deadline: '' });
+}
+
 @Injectable({ providedIn: 'root' })
 export class AssignmentLibrary {
   private readonly study = inject(StudyService);
@@ -30,7 +34,12 @@ export class AssignmentLibrary {
     return this.save(copy);
   }
   save(a: Assignment) {
-    return this.study.put('draft:' + a.id, JSON.stringify({ ...a, deadline: '' }));
+    return this.study.put('draft:' + a.id, draftValue(a));
+  }
+  async finishDraft(a: Assignment) {
+    const key = 'draft:' + a.id;
+    // Пока шло назначение, в другой вкладке могли сохранить новую версию.
+    if (this.study.fields()[key] === draftValue(a)) await this.study.put(key, '');
   }
   remove(a: Assignment) {
     return this.save({ ...a, deletedAt: Date.now() });

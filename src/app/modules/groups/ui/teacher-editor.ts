@@ -248,7 +248,7 @@ export class TeacherEditor implements OnInit {
     void this.study
       .run(async () => {
         await this.persist();
-        if (publisher) publisher.open(this.a, this.group());
+        if (publisher) publisher.open(this.a, 'draft', this.group());
         else
           await this.router.navigate(['/group'], {
             queryParams: {
