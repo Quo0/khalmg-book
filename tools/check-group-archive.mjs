@@ -82,13 +82,16 @@ export async function checkGroupListEdges(page, db, teacher, url) {
   const groups = db.collection('groups');
   const own = (await groups.where('teacher', '==', teacher.id).get()).docs;
   const refs = own.map((g) => g.ref);
+  const shortName = 'Поток 8';
+  const longName =
+    'Калмыцкий для начинающих · Дополнительные занятия по выходным для старшей группы';
   const add = db.batch();
   for (let i = refs.length; i < 9; i++) {
     const ref = groups.doc();
     refs.push(ref);
     add.set(ref, {
       id: ref.id,
-      title: 'Поток ' + i,
+      title: i === 7 ? longName : 'Поток ' + i,
       teacher: teacher.id,
       access: [teacher.id],
       members: [],
@@ -99,7 +102,58 @@ export async function checkGroupListEdges(page, db, teacher, url) {
   const search = page.getByRole('searchbox', { name: 'Поиск групп' });
   await search.fill('поТоК 8');
   await expect(page.locator('kb-teacher-overview tbody tr')).toHaveCount(1);
-  await expect(page.getByRole('link', { name: 'Поток 8' })).toBeVisible();
+  await page.getByRole('link', { name: shortName }).click();
+  const groupHeader = page.locator('kb-group-header');
+  const sections = page.getByRole('navigation', { name: 'Разделы группы' });
+  const create = page.getByRole('button', { name: 'Новое задание', exact: true });
+  const geometry = () =>
+    Promise.all(
+      [
+        groupHeader,
+        groupHeader.getByRole('button', { name: 'Сменить группу' }),
+        groupHeader.getByRole('button', { name: 'Пригласить' }),
+        sections,
+        create,
+      ].map((locator) =>
+        locator.evaluate((el) => {
+          const { x, y, width, height } = el.getBoundingClientRect();
+          return [x + scrollX, y + scrollY, width, height];
+        }),
+      ),
+    );
+  async function switchTo(title) {
+    if (title === shortName) await groupHeader.getByRole('heading').click();
+    else await groupHeader.getByRole('button', { name: 'Сменить группу' }).click();
+    const picker = page.getByRole('dialog', { name: 'Активные группы' });
+    await picker.getByRole('button').filter({ hasText: title }).click();
+    await expect(groupHeader.getByRole('heading', { name: title, exact: true })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+  }
+  for (const width of [320, 390, 768, 1024, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    await sections.getByRole('button', { name: 'Журнал' }).click();
+    await expect(create).toBeVisible();
+    const initial = await geometry();
+    await switchTo(longName);
+    expect(await geometry()).toEqual(initial);
+    await expect(groupHeader.getByRole('button', { name: 'Новое задание' })).toHaveCount(0);
+    await sections.getByRole('button', { name: 'Задания' }).click();
+    await expect(sections.getByRole('button', { name: 'Задания' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    expect(await geometry()).toEqual(initial);
+    await switchTo(shortName);
+    await expect(sections.getByRole('button', { name: 'Задания' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    expect(await geometry()).toEqual(initial);
+  }
+  await page.getByRole('link', { name: '← Мои группы' }).click();
+  await expect(search).toBeVisible();
   const end = db.batch();
   refs.forEach((ref, i) => end.update(ref, { archivedAt: Date.now() + i }));
   await end.commit();

@@ -9,21 +9,14 @@
 } @else {
   <a class="link back" routerLink="/admin" [queryParams]="{ tab: 2 }">← Все группы</a>
 }
-<header [class.compact]="compact()">
+<header [class.compact]="compact()" [class.teacher]="workspace.teacher()">
   <div class="name">
-    <h1 [attr.aria-label]="g.title">
-      @if (workspace.teacher() && active().length > (g.archivedAt ? 0 : 1)) {
-        <button
-          #picker
-          class="picker"
-          aria-label="Сменить группу"
-          aria-haspopup="dialog"
-          (click)="show(picker, groups)"
-        >
-          <span>{{ g.title }}</span><i class="pi pi-chevron-down" aria-hidden="true"></i>
-        </button>
+    @let canSwitch = workspace.teacher() && active().length > (g.archivedAt ? 0 : 1);
+    <h1 [attr.aria-label]="g.title" [title]="g.title">
+      @if (canSwitch) {
+        <label for="group-picker">{{ g.title }}</label>
       } @else {
-        {{ g.title }}
+        <span>{{ g.title }}</span>
         @if (workspace.admin()) {
           <i class="pi pi-chevron-down" aria-hidden="true"></i><ng-content />
         }
@@ -38,6 +31,19 @@
         · <b>Группа завершена {{ g.archivedAt | date: 'dd.MM.yyyy' }}</b>
       }
     </small>
+    @if (canSwitch) {
+      <button
+        #picker
+        id="group-picker"
+        class="picker"
+        aria-label="Сменить группу"
+        title="Сменить группу"
+        aria-haspopup="dialog"
+        (click)="show(picker, groups)"
+      >
+        <span>Сменить группу</span><i class="pi pi-chevron-down" aria-hidden="true"></i>
+      </button>
+    }
   </div>
   @if (g.archivedAt) {
     <button
@@ -48,16 +54,14 @@
       <i class="pi pi-replay" aria-hidden="true"></i>Вернуть в активные
     </button>
   } @else if (!compact()) {
-    <div class="commands">
-      <button class="outline" (click)="openView.emit('invite')">
-        <i class="pi pi-user-plus" aria-hidden="true"></i>Пригласить
-      </button>
-      @if (workspace.teacher()) {
-        <button class="primary" (click)="openView.emit('new')">
-          <i class="pi pi-plus" aria-hidden="true"></i>Новое задание
-        </button>
-      }
-    </div>
+    <button
+      class="outline invite"
+      aria-label="Пригласить"
+      title="Пригласить"
+      (click)="openView.emit('invite')"
+    >
+      <i class="pi pi-user-plus" aria-hidden="true"></i><span>Пригласить</span>
+    </button>
   }
   <button
     #more

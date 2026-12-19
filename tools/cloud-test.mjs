@@ -226,7 +226,11 @@ try {
   );
   await checkGroupControls(s, 'student');
   await checkMaterials(t, s, url);
-  await t.getByText('Новое задание').click();
+  await t
+    .getByRole('navigation', { name: 'Разделы группы' })
+    .getByRole('button', { name: 'Задания', exact: true })
+    .click();
+  await t.getByRole('button', { name: 'Новое задание', exact: true }).click();
   await t.getByPlaceholder('Название задания').fill('К пятнице');
   await t.getByRole('button', { name: 'эн', exact: true }).click();
   await t.getByText('Добавить урок', { exact: false }).click();

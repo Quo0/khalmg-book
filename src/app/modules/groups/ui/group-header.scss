@@ -8,7 +8,6 @@
   justify-self: start;
 }
 header,
-.commands,
 .picker,
 .choice {
   display: flex;
@@ -27,11 +26,34 @@ h1 {
   position: relative;
   max-width: 100%;
 }
-:host(.work-view) header:not(.compact) h1 {
-  font-size: clamp(29px, 3vw, 36px);
-  @media (max-width: 414px) {
-    font-size: max(23px, 7vw);
-  }
+.teacher .name {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+}
+.teacher .name small {
+  grid-column: 1;
+}
+.teacher h1 label {
+  font-weight: inherit;
+  line-height: inherit;
+  cursor: pointer;
+}
+.teacher h1 label:hover {
+  color: var(--green);
+}
+.teacher h1 {
+  min-width: 0;
+  display: block;
+  font-size: clamp(28px, 3vw, 36px);
+}
+.teacher h1 :is(label, span) {
+  min-width: 0;
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 h1 i {
   font-size: 16px;
@@ -44,17 +66,25 @@ h1:focus-within {
   border-radius: 6px;
 }
 .picker {
-  text-align: left;
-  max-width: 100%;
-  outline: 0;
+  grid-area: 1/2/3/3;
+  min-height: 46px;
+  margin-left: 12px;
+  padding: 0 15px;
+  border-radius: 12px;
+  background: var(--mint);
+  color: var(--green);
+  font-weight: 600;
+  font-size: 14px;
+  white-space: nowrap;
 }
-.picker span {
-  min-width: 0;
+.picker i {
+  font-size: 12px;
 }
 .picker:hover {
-  color: var(--green);
+  background: var(--green);
+  color: var(--paper);
 }
-.commands,
+.invite,
 .restore {
   flex: none;
 }
@@ -142,33 +172,72 @@ dialog.menu {
   dialog::backdrop {
     background: #10161266;
   }
-  header {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
+}
+@media (max-width: 960px) {
+  .picker {
+    width: 42px;
+    min-height: 42px;
+    justify-content: center;
+    padding: 0;
   }
-  .commands,
-  .restore {
+  .picker span {
+    display: none;
+  }
+}
+@media (max-width: 760px) {
+  :host {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: 8px;
+  }
+  header {
+    display: contents;
+  }
+  .name {
+    grid-column: 1/-1;
     grid-row: 2;
+    width: 100%;
+  }
+  .more {
+    grid-column: 3;
+    grid-row: 1;
+    width: 42px;
+    min-height: 42px;
+  }
+  .invite {
+    min-height: 42px;
+    padding: 8px 12px;
+    font-size: 14px;
+  }
+  .restore {
+    grid-row: 3;
     grid-column: 1/-1;
   }
-  .commands button {
-    flex: auto;
-    font-size: 14px;
-    padding-inline: 8px;
-    gap: 6px;
+}
+@media (max-width: 540px) {
+  .teacher h1 {
+    font-size: clamp(23px, 6.6vw, 28px);
+    min-height: 2lh;
+    display: flex;
+    align-items: center;
   }
-  .commands .primary {
-    order: -1;
+  .teacher h1 :is(label, span) {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    white-space: normal;
+  }
+}
+@media (max-width: 540px), (min-width: 761px) and (max-width: 860px) {
+  .invite {
+    width: 42px;
+    padding: 0;
+  }
+  .invite span {
+    display: none;
   }
 }
 @media (max-width: 365px) {
-  .commands button {
-    font-size: 13px;
-    padding-inline: 5px;
-  }
-  .commands {
-    gap: 6px;
-  }
   .confirm .bar button {
     width: 100%;
   }

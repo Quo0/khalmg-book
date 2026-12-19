@@ -202,7 +202,6 @@
     <kb-group-header
       [group]="group"
       [compact]="compact()"
-      [class.work-view]="view() === 'assignments'"
       (openView)="open($event)"
       (switchGroup)="switchGroup($event)"
       (refresh)="reload()"
@@ -215,23 +214,35 @@
   @if (workspace.admin() && !g.archivedAt && !student() && g.teacher !== user.id) {
     <button class="outline" (click)="enrol(g.id)">Записаться учеником</button>
   }
-  <nav aria-label="Разделы группы">
-    @for (tab of tabs; track tab.key) {
-      @if (tab.key !== 'questions' || canReadQuestions()) {
-        <button
-          [attr.aria-current]="
-            (view() === 'new' ? 'assignments' : view()) === tab.key ? 'page' : null
-          "
-          (click)="open(tab.key)"
-        >
-          <i aria-hidden="true" [class]="'pi ' + tab.icon"></i>{{ tab.label }}
-          @if (tab.key === 'questions' && waiting().length) {
-            <b>{{ waiting().length }}</b>
-          }
-        </button>
+  <div class="sections">
+    <nav aria-label="Разделы группы">
+      @for (tab of tabs; track tab.key) {
+        @if (tab.key !== 'questions' || canReadQuestions()) {
+          <button
+            [attr.aria-current]="
+              (view() === 'new' ? 'assignments' : view()) === tab.key ? 'page' : null
+            "
+            (click)="open(tab.key)"
+          >
+            <i aria-hidden="true" [class]="'pi ' + tab.icon"></i>{{ tab.label }}
+            @if (tab.key === 'questions' && waiting().length) {
+              <b>{{ waiting().length }}</b>
+            }
+          </button>
+        }
       }
+    </nav>
+    @if (
+      workspace.teacher() &&
+      !g.archivedAt &&
+      !compact() &&
+      (view() === 'journal' || view() === 'assignments')
+    ) {
+      <button class="primary new-work" (click)="open('new')">
+        <i class="pi pi-plus" aria-hidden="true"></i>Новое задание
+      </button>
     }
-  </nav>
+  </div>
   @if ((view() === 'journal' || view() === 'assignments') && waiting()[0]; as q) {
     <a class="question" [routerLink]="['/questions', q.id]" [queryParams]="{ from: 'teach' }">
       <strong><i aria-hidden="true" class="pi pi-comment"></i> Ждёт ответа</strong>
