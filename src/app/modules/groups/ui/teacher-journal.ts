@@ -8,6 +8,7 @@ import { ClassroomService } from '../../../core/application/classroom.service';
 import { Group, Membership } from '../../../core/domain/cloud';
 import { groupJournal } from '../../../core/domain/journal';
 import { AssignmentTable } from './assignment-table';
+import { AssignmentRecall } from './assignment-recall';
 import { AssignmentLibrary } from '../../../core/application/assignment-library';
 import { lessonLabel } from '../../../core/domain/assignments';
 import { AssignmentInfo } from './assignment-info';
@@ -15,7 +16,14 @@ import { JournalCell } from './journal-cell';
 
 @Component({
   selector: 'kb-teacher-journal',
-  imports: [AssignmentTable, DatePipe, NgTemplateOutlet, AssignmentInfo, JournalCell],
+  imports: [
+    AssignmentTable,
+    AssignmentRecall,
+    DatePipe,
+    NgTemplateOutlet,
+    AssignmentInfo,
+    JournalCell,
+  ],
   templateUrl: './teacher-journal.html',
   styleUrl: './teacher-journal.scss',
   host: { class: 'stack' },

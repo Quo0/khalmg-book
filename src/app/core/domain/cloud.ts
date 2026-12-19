@@ -202,6 +202,7 @@ export abstract class GroupsRepository {
   abstract load(user: Profile): Promise<Classroom>;
   abstract create(title: string, requestId: string): Promise<string>;
   abstract publish(work: Assignment, message?: AssignmentMessage): Promise<void>;
+  abstract recall(work: Assignment, draftId?: string): Promise<void>;
   abstract changeAssignments(
     action: AssignmentAction,
     group: string,

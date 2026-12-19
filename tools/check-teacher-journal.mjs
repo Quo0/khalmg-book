@@ -199,5 +199,18 @@ export async function checkTeacherJournal(t, db, teacher, url) {
   await expect(drafts).toContainText('Для нескольких групп');
   await t.reload();
   await expect(drafts).toContainText('Для нескольких групп');
+  await button(/Назначенные ·/).click();
+  await button('Действия · Для нескольких групп').click();
+  await confirm('Вернуть в черновики');
+  await confirm('Вернуть в черновики');
+  await expect(drafts).toBeVisible();
+  await expect(drafts.getByRole('row').filter({ hasText: 'Для нескольких групп' })).toHaveCount(1);
+  await button(/Назначенные ·/).click();
+  await expect(work).not.toContainText('Для нескольких групп');
+  await button('Действия · Урок 2.1').click();
+  await confirm('Вернуть в черновики');
+  await expect(t.getByRole('dialog')).toContainText('Начали · 4');
+  await confirm('Отмена');
+  await expect(work).toContainText('Урок 2.1');
   console.log('Teacher journal, archive, tasks, mobile layout and group memory passed');
 }

@@ -199,6 +199,7 @@
         }
         @if (manageable()) {
           @if (!archive()) {
+            <button class="left" (click)="menu.close(); recall.emit(a)">Вернуть в черновики</button>
             <button class="left" (click)="menu.close(); prepare(confirmBox, 'archive', [a])">
               Переместить в архив
             </button>

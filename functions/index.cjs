@@ -499,7 +499,7 @@ const assignments = require('./assignments.cjs');
 exports.assignments = transaction(async (tx, p, d) => {
   const snap = await managed(tx, p, d.group);
   requireAccess(snap.data().teacher === p.id && !snap.data().archivedAt);
-  await assignments.change(tx, snap, d.items, d.action, key, p.name, d.message);
+  await assignments.change(tx, snap, d.items, d.action, key, p.name, d.message, d.draftId);
   return { ok: true };
 });
 exports.report = transaction(async (tx, p, d) => {

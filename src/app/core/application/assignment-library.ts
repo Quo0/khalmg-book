@@ -1,7 +1,7 @@
 import { computed, inject, Injectable } from '@angular/core';
 import { StudyService, parse } from './study.service';
 import { Assignment } from '../domain/cloud';
-import { issue } from '../domain/assignments';
+import { issue, lessonNumbers } from '../domain/assignments';
 
 function draftValue(a: Assignment) {
   return JSON.stringify({ ...a, deadline: '' });
@@ -40,6 +40,20 @@ export class AssignmentLibrary {
     const key = 'draft:' + a.id;
     // Пока шло назначение, в другой вкладке могли сохранить новую версию.
     if (this.study.fields()[key] === draftValue(a)) await this.study.put(key, '');
+  }
+  async recall(a: Assignment) {
+    const same = this.drafts().find(
+      (d) =>
+        d.title.trim() === a.title.trim() &&
+        d.direction === a.direction &&
+        (!a.materialIds?.length || d.group === a.group) &&
+        JSON.stringify(lessonNumbers(d)) === JSON.stringify(lessonNumbers(a)) &&
+        JSON.stringify(d.words) === JSON.stringify(a.words) &&
+        JSON.stringify(d.tasks) === JSON.stringify(a.tasks) &&
+        JSON.stringify(d.materialIds ?? []) === JSON.stringify(a.materialIds ?? []),
+    );
+    await this.study.groups.recall(a, same?.id);
+    await this.study.sync();
   }
   remove(a: Assignment) {
     return this.save({ ...a, deletedAt: Date.now() });

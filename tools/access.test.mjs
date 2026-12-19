@@ -255,6 +255,52 @@ try {
     await manage(a, 'restore', [(await trash.get()).data()]);
     assert.equal((await workRef.get()).data().id, id);
     assert.deepEqual((await scoreRef.get()).data().tasks, [1]);
+    const beforeRecall = (await workRef.get()).data();
+    const journal = db.collection('users').doc(a.id).collection('events');
+    const previous = (await journal.get()).size;
+    await denied(manage(s, 'recall', [beforeRecall]));
+    await denied(manage(b, 'recall', [beforeRecall]));
+    await assert.rejects(manage(a, 'recall', [assigned]), /ABORTED/);
+    assert.equal((await journal.get()).size, previous);
+    await manage(a, 'recall', [{ ...beforeRecall, title: 'Подмена' }]);
+    await assert.rejects(manage(a, 'recall', [beforeRecall]), /ABORTED/);
+    assert.equal((await workRef.get()).exists, false);
+    const after = await journal.get();
+    assert.equal(after.size, previous + 1);
+    const event = after.docs.map((d) => d.data()).find((e) => e.key.startsWith('draft:'));
+    const draft = JSON.parse(event.value);
+    assert.equal(event.type, 'put');
+    assert.ok(event.receivedAt);
+    assert.equal(event.key, 'draft:' + draft.id);
+    assert.notEqual(draft.id, id);
+    assert.equal(draft.title, issue.title);
+    assert.equal(draft.deadline, '');
+    assert.deepEqual(draft.tasks, beforeRecall.tasks);
+    assert.deepEqual(draft.words, beforeRecall.words);
+    for (const field of ['notice', 'revision', 'completedAt', 'archivedAt', 'deletedAt'])
+      assert.equal(draft[field], undefined);
+    await manage(a, 'restore', [(await trash.get()).data()]);
+    assert.deepEqual((await scoreRef.get()).data().tasks, [1]);
+    // A second device has edited the kept copy since the teacher opened the dialog.
+    const changed = journal.doc();
+    await changed.create({
+      ...event,
+      id: changed.id,
+      at: event.at + 1,
+      value: JSON.stringify({ ...draft, words: ['p1-1-2'] }),
+    });
+    await invoke(a, 'assignments', {
+      group,
+      action: 'recall',
+      items: await current(),
+      draftId: draft.id,
+    });
+    const drafts = (await journal.get()).docs
+      .map((d) => d.data())
+      .filter((e) => e.key.startsWith('draft:'));
+    assert.equal(new Set(drafts.map((e) => e.key)).size, 2);
+    assert.deepEqual(JSON.parse(drafts.find((e) => e.key !== event.key).value).words, issue.words);
+    await manage(a, 'restore', [(await trash.get()).data()]);
     await manage(a, 'delete', await current());
     await trash.update({ deletedAt: Date.now() - 31 * 86400000 });
     await assert.rejects(manage(a, 'restore', [(await trash.get()).data()]), /FAILED_PRECONDITION/);

@@ -416,6 +416,14 @@ export function firebaseProviders(config: {
         message: message ?? null,
       });
     }
+    async recall(work: Assignment, draftId?: string) {
+      await call('assignments', {
+        action: 'recall',
+        group: work.group,
+        items: [{ group: work.group, id: work.id, revision: work.revision ?? 0 }],
+        draftId: draftId ?? null,
+      });
+    }
     async changeAssignments(
       action: AssignmentAction,
       group: string,

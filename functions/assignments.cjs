@@ -1,3 +1,5 @@
+const { randomUUID } = require('node:crypto');
+const { isDeepStrictEqual } = require('node:util');
 const { HttpsError } = require('firebase-functions/v2/https');
 const { FieldValue } = require('firebase-admin/firestore');
 
@@ -65,18 +67,74 @@ function remap(old, a, s) {
     revision: a.revision,
   };
 }
-async function change(tx, snap, items, action, key, teacher, message) {
+function draftContent(a) {
+  return {
+    title: a.title.trim(),
+    lesson: a.lesson,
+    lessons: a.lessons ?? [a.lesson],
+    words: a.words,
+    tasks: a.tasks,
+    direction: a.direction,
+    materialIds: a.materialIds ?? [],
+  };
+}
+
+async function saveRecalledDraft(tx, group, owner, work, at, candidate) {
+  const events = group.firestore.collection('users').doc(owner).collection('events');
+  const data = draftContent(work);
+  // A kept draft can have changed on another device. Only reuse the latest identical version.
+  if (candidate) {
+    const history = await tx.get(events.where('key', '==', 'draft:' + candidate));
+    const last = history.docs
+      .map((d) => d.data())
+      .filter((e) => e.type === 'put')
+      .sort((a, b) => b.at - a.at || (a.id < b.id ? 1 : -1))[0];
+    if (last?.value) {
+      try {
+        const draft = JSON.parse(last.value);
+        if (
+          draft.id === candidate &&
+          !draft.deletedAt &&
+          (!data.materialIds.length || draft.group === group.id) &&
+          isDeepStrictEqual(data, draftContent(draft))
+        )
+          return;
+      } catch {
+        // A malformed personal entry must not prevent recovery of the group assignment.
+      }
+    }
+  }
+  const draft = {
+    ...data,
+    id: randomUUID(),
+    group: group.id,
+    deadline: '',
+    taskIds: data.tasks.map(() => randomUUID()),
+    createdAt: at,
+  };
+  const event = events.doc();
+  tx.create(event, {
+    id: event.id,
+    type: 'put',
+    key: 'draft:' + draft.id,
+    value: JSON.stringify(draft),
+    at,
+    receivedAt: FieldValue.serverTimestamp(),
+  });
+}
+
+async function change(tx, snap, items, action, key, teacher, message, draftId) {
   const g = snap.data(),
     group = snap.ref,
     at = Date.now();
-  valid(['publish', 'edit', 'reopen', 'archive', 'delete', 'restore'].includes(action));
+  valid(['publish', 'edit', 'reopen', 'archive', 'delete', 'restore', 'recall'].includes(action));
   valid(
     Array.isArray(items) &&
       items.length > 0 &&
       items.length <= 100 &&
       new Set(items.map((a) => a.id)).size === items.length,
   );
-  if (['edit', 'reopen', 'publish'].includes(action)) valid(items.length === 1);
+  if (['edit', 'reopen', 'publish', 'recall'].includes(action)) valid(items.length === 1);
   const ops = [];
   for (const a of items) {
     const id = key(a.id);
@@ -92,7 +150,9 @@ async function change(tx, snap, items, action, key, teacher, message) {
       throw new HttpsError('aborted', 'Задание изменилось. Обновите список и повторите попытку.');
     }
     const revision = (old?.revision ?? 0) + 1;
-    if (action === 'delete') {
+    if (action === 'delete' || action === 'recall') {
+      if (action === 'recall')
+        await saveRecalledDraft(tx, group, g.teacher, old, at, draftId && key(draftId));
       ops.push(() => {
         tx.create(trash, { ...old, revision, deletedAt: at });
         tx.delete(work);

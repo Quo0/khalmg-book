@@ -1,4 +1,5 @@
 @let data = journal();
+<kb-assignment-recall #recall [group]="group()" />
 <ng-template #name let-m let-i="index">
   <button class="person" (click)="details(m)">
     <span aria-hidden="true" [class]="'avatar tone' + (i % 4)">{{ initials(m.name) }}</span>
@@ -197,6 +198,7 @@
           [trash]="trash() ? deleted() : null"
           [archive]="archive()"
           (select)="select($event)"
+          (recall)="recall.open($event)"
         />
       }
     }
@@ -291,9 +293,14 @@
         <div class="bar wrap">
           <h2>{{ a.title }}</h2>
           @if (mode() === 'teach' && !group().archivedAt && !archive()) {
-            <button class="link" (click)="change({ view: 'new', assignment: null, edit: a.id })">
-              <i class="pi pi-pencil"></i> Редактировать
-            </button>
+            <div class="bar wrap">
+              <button class="link" (click)="change({ view: 'new', assignment: null, edit: a.id })">
+                <i class="pi pi-pencil" aria-hidden="true"></i> Редактировать
+              </button>
+              <button class="link" (click)="recall.open(a)">
+                <i class="pi pi-undo" aria-hidden="true"></i> Вернуть в черновики
+              </button>
+            </div>
           }
           @if (!c.empty) {
             <b class="good">Выполнили {{ c.done }} из {{ data.rows.length }}</b>

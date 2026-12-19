@@ -267,6 +267,36 @@ try {
   await expect(s.getByRole('link', { name: /К пятнице/ })).toBeVisible();
   const notices = s.getByRole('link', { name: /Уведомления · непрочитанных/ });
   await expect(notices).toHaveText('1');
+  const recall = t.getByRole('button', { name: 'Вернуть в черновики', exact: true });
+  await recall.click();
+  const recallBox = t.getByRole('dialog', { name: 'Вернуть в черновики?' });
+  await expect(recallBox).toContainText('К пятнице');
+  await expect(recallBox).toContainText('Группа A');
+  await t.route('**/assignments', (route) => route.abort(), { times: 1 });
+  await recallBox.getByRole('button', { name: 'Вернуть в черновики' }).click();
+  await expect(recallBox.getByRole('alert')).toContainText('Не удалось подтвердить возврат');
+  await recallBox.getByRole('button', { name: 'Отмена' }).click();
+  await expect(t.getByRole('button', { name: 'Черновики · 0' })).toBeVisible();
+  await recall.click();
+  await recallBox.getByRole('button', { name: 'Вернуть в черновики' }).click();
+  const returned = t.getByRole('table', { name: 'Черновики' });
+  await expect(returned).toContainText('К пятнице');
+  await expect(returned).toContainText('Уроки 1, 2');
+  await expect(t.getByRole('button', { name: 'Назначенные · 0' })).toBeVisible();
+  await s.getByText('Обновить', { exact: true }).click();
+  await expect(s.getByRole('link', { name: /К пятнице/ })).toHaveCount(0);
+  await expect(notices).toHaveText('');
+  await t.reload();
+  await expect(returned).toContainText('К пятнице');
+  await assignDraft.click();
+  await expect(t.getByLabel('Срок выполнения')).toHaveValue('');
+  await t.getByLabel('Комментарий для группы').fill('Послушайте произношение');
+  await t.getByLabel('Срок выполнения').fill(new Date().getFullYear() + 1 + '-01-15');
+  await publish.click();
+  await expect(t.getByRole('heading', { name: 'К пятнице' })).toBeVisible();
+  const newAssignment = new URL(t.url()).searchParams.get('assignment');
+  await s.getByText('Обновить', { exact: true }).click();
+  await expect(notices).toHaveText('1');
   await notices.click();
   const taskNotice = s.locator('a.notice');
   await expect(taskNotice).toContainText('Послушайте произношение');
@@ -313,9 +343,9 @@ try {
   await expect
     .poll(
       async () =>
-        (
-          await db.collectionGroup('scores').where('student', '==', student.id).get()
-        ).docs[0]?.data().count,
+        (await db.collectionGroup('scores').where('student', '==', student.id).get()).docs
+          .find((d) => d.get('assignment') === newAssignment)
+          ?.get('count'),
       { timeout: 15000 },
     )
     .toBe(1);

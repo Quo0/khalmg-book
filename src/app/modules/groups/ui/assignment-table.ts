@@ -23,6 +23,7 @@ export class AssignmentTable {
   readonly trash = input<Assignment[] | null>(null);
   readonly archive = input(false);
   readonly select = output<string>();
+  readonly recall = output<Assignment>();
   readonly study = inject(StudyService);
   readonly workspace = inject(Workspace);
   readonly library = inject(AssignmentLibrary);
