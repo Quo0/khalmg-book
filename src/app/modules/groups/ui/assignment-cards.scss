@@ -1,0 +1,105 @@
+@media (max-width: 850px) {
+  table,
+  tbody {
+    display: block;
+  }
+  table {
+    border: 0;
+    box-shadow: none;
+    background: none;
+    overflow: visible;
+  }
+  tbody {
+    display: grid;
+    gap: 12px;
+  }
+  thead {
+    display: none;
+  }
+  tbody tr {
+    min-width: 0;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    position: relative;
+    background: var(--paper);
+    border-radius: 16px;
+    border: 1px solid var(--line);
+    padding: 14px;
+    align-items: center;
+    gap: 10px;
+  }
+  tbody tr.selected {
+    border-color: var(--green);
+  }
+  tr td,
+  td:first-child:not(.check),
+  td.check,
+  td.more {
+    padding: 0;
+    border: 0;
+  }
+  .title {
+    grid-column: 1/-1;
+    min-width: 0;
+  }
+  .name b {
+    display: block;
+    padding-right: 90px;
+    min-height: 34px;
+    padding-top: 4px;
+  }
+  .name small {
+    margin-top: 5px;
+  }
+  .check + .title b {
+    padding-left: 30px;
+  }
+  td.check,
+  td.more {
+    position: absolute;
+    top: 10px;
+  }
+  td.check {
+    left: 10px;
+    width: 34px;
+  }
+  td.check label {
+    height: 40px;
+  }
+  td.more {
+    right: 12px;
+  }
+  td.done {
+    grid-row: 3;
+    grid-column: 1/-1;
+  }
+  .progress {
+    flex-direction: row-reverse;
+    gap: 10px;
+    font-size: 13px;
+  }
+  .meter {
+    max-width: none;
+  }
+  .deadline {
+    font-size: 14px;
+  }
+  .deadline button,
+  .issue {
+    min-height: 40px;
+  }
+  .badge {
+    padding: 5px 9px;
+  }
+  .square {
+    width: 40px;
+    height: 40px;
+  }
+  .arrange,
+  .publish {
+    grid-row: 2;
+  }
+  .publish {
+    text-align: right;
+  }
+}

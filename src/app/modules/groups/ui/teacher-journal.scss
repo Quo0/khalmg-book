@@ -183,3 +183,76 @@ summary {
     display: none;
   }
 }
+.folders {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  padding: 4px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--line) 54%, transparent);
+}
+.folders button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 6px 12px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--dim);
+}
+.folders button:hover {
+  background: var(--paper);
+}
+.folders .active,
+.folders .active:hover {
+  color: var(--paper);
+  background: var(--green);
+}
+.folders span {
+  font-size: 12px;
+  border-radius: 7px;
+  padding: 1px 6px;
+  background: color-mix(in srgb, currentColor 12%, transparent);
+}
+.folders i {
+  font-size: 14px;
+}
+@media (max-width: 680px) {
+  .folders {
+    width: 100%;
+    gap: 2px;
+    padding: 3px;
+  }
+  .folders button {
+    flex: 1 1 auto;
+    padding: 6px 4px;
+    gap: 4px;
+    font-size: 13px;
+    overflow-wrap: normal;
+  }
+  .folders i {
+    display: none;
+  }
+  .folders span {
+    padding: 1px 4px;
+  }
+  .folders:has(button:nth-child(4)) {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+}
+@media (max-width: 370px) {
+  .folders button {
+    font-size: 12px;
+    gap: 2px;
+    padding-inline: 2px;
+  }
+  .folders span {
+    font-size: 11px;
+    padding: 1px 3px;
+  }
+}

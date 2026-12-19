@@ -27,6 +27,12 @@ h1 {
   position: relative;
   max-width: 100%;
 }
+:host(.work-view) header:not(.compact) h1 {
+  font-size: clamp(29px, 3vw, 36px);
+  @media (max-width: 414px) {
+    font-size: max(23px, 7vw);
+  }
+}
 h1 i {
   font-size: 16px;
   margin-left: 6px;

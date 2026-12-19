@@ -1,131 +1,249 @@
-.check {
-  width: 36px;
-  padding: 8px 0 8px 16px;
-}
-.check input {
-  width: 18px;
-  height: 18px;
-  accent-color: var(--green);
-}
-.box small {
-  display: block;
-}
-@media (max-width: 820px) {
-  td.check {
-    position: absolute;
-    left: 12px;
-    top: 15px;
-    padding: 4px;
-  }
-  td.check + .title {
-    padding-left: 34px;
-  }
-}
 :host {
   min-width: 0;
   overflow-wrap: anywhere;
 }
 table {
-  width: 100%;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--paper);
   border-spacing: 0;
-  overflow: hidden;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  border-radius: 18px;
+  width: 100%;
   text-align: left;
+  table-layout: fixed;
+  overflow: hidden;
+  box-shadow: 0 2px 4px #202f2910;
 }
 th,
 td {
-  font-size: 15px;
   padding: 12px;
 }
 th {
+  background: color-mix(in srgb, var(--mint) 30%, var(--paper));
+  font-size: 14px;
+  font-weight: 600;
   color: var(--dim);
-  font-weight: 500;
-  background: color-mix(in srgb, var(--paper) 50%, var(--bg));
+  padding-block: 6px;
+  height: 50px;
 }
-td {
-  border-top: 1px solid var(--line);
+th button,
+.badge,
+.deadline button,
+.name span,
+.issue,
+.square,
+.buttons,
+.progress {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
 }
-.title {
-  width: 36%;
-  padding-left: 20px;
+th button {
+  min-height: 36px;
+  font-weight: 600;
 }
-.title button {
-  width: 100%;
-  overflow-wrap: anywhere;
-  font-size: 18px;
+th .pi {
+  font-size: 12px;
+  opacity: 0.72;
 }
-.title small {
-  display: block;
-  font-weight: 400;
-  margin-top: 5px;
-}
-.title button:hover {
+th button:hover,
+.sorted,
+.name:hover b,
+.deadline button:hover {
   color: var(--green);
 }
-.count {
-  width: 17%;
+.sorted .pi {
+  opacity: 1;
 }
-progress {
+td {
+  font-size: 15px;
+  border-top: 1px solid var(--line);
+  padding-block: 16px;
+}
+td:first-child:not(.check),
+th:first-child:not(.check) {
+  padding-left: 20px;
+}
+.check {
+  width: 46px;
+  padding: 0 0 0 12px;
+  text-align: center;
+}
+.check label {
+  display: grid;
+  place-items: center;
+  min-height: 36px;
+  cursor: pointer;
+}
+.check input {
+  cursor: pointer;
+  min-width: 18px;
+  margin: 0;
+  vertical-align: middle;
+}
+tr:has([aria-expanded='true']),
+tbody tr:hover {
+  background: color-mix(in srgb, var(--mint) 28%, transparent);
+}
+tr.selected {
+  background: color-mix(in srgb, var(--mint) 62%, transparent);
+}
+.name {
   display: block;
-  accent-color: var(--green);
+  text-align: left;
   width: 100%;
-  height: 8px;
-  margin-top: 5px;
+  overflow-wrap: anywhere;
 }
-.late {
+.name b {
+  font-size: 17px;
+  line-height: 1.35;
+}
+.name small {
+  display: flex;
+  gap: 4px 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-top: 5px;
+  font-size: 13px;
+}
+.name span {
+  gap: 6px;
+}
+.name i {
+  font-size: 13px;
+}
+.name span + span::before {
+  content: '·';
+  font-weight: 700;
+  margin-right: 2px;
+}
+th.deadline {
+  width: 15%;
+  @media (max-width: 1000px) {
+    width: 136px;
+  }
+}
+.deadline button {
+  min-height: 38px;
+  gap: 7px;
+  color: inherit;
+}
+.deadline i {
+  font-size: 14px;
+  color: var(--dim);
+}
+.deadline.late,
+.deadline.late i {
   color: var(--accent);
 }
-.order {
+.deadline button:hover time,
+.name:hover b {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+th.done {
+  width: 17%;
+}
+.progress {
+  gap: 12px;
+  white-space: nowrap;
   display: flex;
+  font-variant-numeric: tabular-nums;
+  font-weight: 550;
+}
+.meter {
+  height: 6px;
+  max-width: 92px;
+  flex: 1;
+  background: var(--line);
+  border-radius: 8px;
+}
+.meter span {
+  height: 100%;
+  border-radius: inherit;
+  display: block;
+  background: var(--green);
+}
+th.status {
+  width: 170px;
+}
+.badge {
+  border-radius: 20px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.35;
+  padding: 6px 11px;
+  gap: 7px;
+  white-space: nowrap;
+  background: var(--bg);
+  color: var(--dim);
+}
+.badge .pi {
+  font-size: 13px;
+}
+.badge.assigned {
+  background: color-mix(in srgb, #5393cb 13%, var(--paper));
+  color: color-mix(in srgb, #337dba 58%, var(--ink));
+}
+.badge.working {
+  background: var(--sand);
+  color: var(--gold);
+}
+.badge.done {
+  background: var(--mint);
+  color: var(--green);
+}
+.badge.late {
+  background: var(--soft);
+  color: var(--accent);
+}
+th.more {
+  width: 112px;
 }
 .more {
-  width: 56px;
+  text-align: right;
+  padding-right: 17px;
 }
-tbody tr:hover,
-.icon:hover {
-  background: color-mix(in srgb, var(--green) 6%, transparent);
+.buttons {
+  gap: 6px;
+  justify-content: flex-end;
+  vertical-align: middle;
 }
-@media (max-width: 820px) {
-  table,
-  tbody {
-    display: block;
-  }
-  thead {
-    display: none;
-  }
-  tr {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 10px;
-    position: relative;
-    padding: 16px;
-    align-items: center;
-  }
-  tr + tr {
-    border-top: 1px solid var(--line);
-  }
-  td,
-  .title,
-  .count {
-    border: 0;
-    padding: 0;
-    width: auto;
-  }
-  .title {
-    grid-column: 1/-1;
-    padding-right: 38px;
-  }
-  .more {
-    position: absolute;
-    right: 4px;
-    top: 6px;
-  }
-  .outline {
-    padding: 10px;
-  }
-  .order {
-    justify-content: flex-end;
-  }
+.square,
+.issue {
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border: 1px solid var(--line);
+  color: var(--green);
+  border-radius: 10px;
+  background: var(--paper);
+}
+.square:hover:not(:disabled):not([aria-expanded='true']) {
+  border-color: var(--green);
+  background: var(--mint);
+}
+.square[aria-expanded='true'] {
+  background: var(--green);
+  color: var(--paper);
+  border-color: var(--green);
+}
+.square .pi {
+  font-size: 15px;
+}
+.issue {
+  width: auto;
+  padding: 0 14px;
+  font-size: 14px;
+  background: var(--green);
+  color: var(--paper);
+  font-weight: 600;
+}
+.issue i {
+  font-size: 14px;
+}
+th.arrange {
+  width: 140px;
+}
+th.publish {
+  width: 174px;
 }

@@ -109,43 +109,67 @@
   </section>
 } @else {
   @let pages = view() === 'journal' && !mobile() && columns().length > pageSize();
-  @if (view() === 'assignments' || data.archive.length || archive() || pages) {
+  @let list = view() === 'assignments' && (!detail() || drafts());
+  <ng-template #sections>
+    @let currentLabel = view() === 'journal' ? 'Текущие' : 'Назначенные';
+    <div [class]="view() === 'assignments' ? 'folders' : 'tabs wrap'">
+      <button
+        [class.active]="!archive() && !drafts() && !trash()"
+        [attr.aria-pressed]="!archive() && !drafts() && !trash()"
+        [attr.aria-label]="currentLabel + ' · ' + data.current.length"
+        (click)="change({ archive: null, assignment: null, trash: null, drafts: null }, true)"
+      >
+        @if (view() === 'assignments') {
+          <i class="pi pi-send" aria-hidden="true"></i>
+        }
+        {{ currentLabel }}
+        @if (view() === 'journal') {
+          ·
+        }
+        <span>{{ data.current.length }}</span>
+      </button>
+      @if (view() === 'assignments' && mode() === 'teach') {
+        <button
+          [class.active]="drafts()"
+          [attr.aria-pressed]="drafts()"
+          [attr.aria-label]="'Черновики · ' + library.drafts().length"
+          (click)="change({ archive: null, assignment: null, trash: null, drafts: '1' }, true)"
+        >
+          <i class="pi pi-file-edit" aria-hidden="true"></i>Черновики
+          <span>{{ library.drafts().length }}</span>
+        </button>
+      }
+      <button
+        [class.active]="archive()"
+        [attr.aria-pressed]="archive()"
+        [attr.aria-label]="'Архив · ' + data.archive.length"
+        (click)="change({ archive: '1', assignment: null, trash: null, drafts: null }, true)"
+      >
+        @if (view() === 'assignments') {
+          <i class="pi pi-inbox" aria-hidden="true"></i>
+        }
+        Архив
+        @if (view() === 'journal') {
+          ·
+        }
+        <span>{{ data.archive.length }}</span>
+      </button>
+      @if (view() === 'assignments' && mode() === 'teach' && (deleted().length || trash())) {
+        <button
+          [class.active]="trash()"
+          [attr.aria-pressed]="trash()"
+          [attr.aria-label]="'Корзина · ' + deleted().length"
+          (click)="change({ archive: null, drafts: null, assignment: null, trash: '1' }, true)"
+        >
+          <i class="pi pi-trash" aria-hidden="true"></i>Корзина <span>{{ deleted().length }}</span>
+        </button>
+      }
+    </div>
+  </ng-template>
+  @if (!list && (view() === 'assignments' || data.archive.length || archive() || pages)) {
     <div class="bar wrap">
       @if (view() === 'assignments' || data.archive.length || archive()) {
-        <div class="tabs wrap">
-          <button
-            [class.active]="!archive() && !drafts() && !trash()"
-            [attr.aria-pressed]="!archive() && !drafts() && !trash()"
-            (click)="change({ archive: null, assignment: null, trash: null, drafts: null }, true)"
-          >
-            {{ view() === 'journal' ? 'Текущие' : 'Назначенные' }} · {{ data.current.length }}
-          </button>
-          @if (view() === 'assignments' && mode() === 'teach') {
-            <button
-              [class.active]="drafts()"
-              [attr.aria-pressed]="drafts()"
-              (click)="change({ archive: null, assignment: null, trash: null, drafts: '1' }, true)"
-            >
-              Черновики · {{ library.drafts().length }}
-            </button>
-          }
-          <button
-            [class.active]="archive()"
-            [attr.aria-pressed]="archive()"
-            (click)="change({ archive: '1', assignment: null, trash: null, drafts: null }, true)"
-          >
-            Архив · {{ data.archive.length }}
-          </button>
-          @if (view() === 'assignments' && mode() === 'teach' && (deleted().length || trash())) {
-            <button
-              [class.active]="trash()"
-              [attr.aria-pressed]="trash()"
-              (click)="change({ archive: null, drafts: null, assignment: null, trash: '1' }, true)"
-            >
-              <i class="pi pi-trash"></i> Корзина · {{ deleted().length }}
-            </button>
-          }
-        </div>
+        <ng-container *ngTemplateOutlet="sections" />
       }
       @if (pages) {
         <div class="pager">
@@ -199,7 +223,14 @@
           [archive]="archive()"
           (select)="select($event)"
           (recall)="recall.open($event)"
-        />
+          ><ng-container *ngTemplateOutlet="sections"
+        /></kb-assignment-table>
+        @if (archive()) {
+          <small
+            >Задания попадают в архив через семь полных дней после срока или на следующий день после
+            выполнения всей группой.</small
+          >
+        }
       }
     }
   } @else if (!columns().length) {

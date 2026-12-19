@@ -142,12 +142,55 @@ export async function checkTeacherJournal(t, db, teacher, url) {
   await button('Задания').first().click();
   const work = t.getByRole('table', { name: 'Задания группы' });
   await expect(work).toContainText('Первый день');
+  const search = t.getByRole('searchbox', { name: 'Найти задание' });
+  const menuItem = (name) => t.getByRole('menuitem', { name, exact: true });
+  const actions = button('Действия · Диалог');
   for (const width of [320, 390, 1280]) {
     await t.setViewportSize({ width, height: 900 });
     await fits();
+    await actions.scrollIntoViewIfNeeded();
+    await actions.focus();
+    await t.keyboard.press('Enter');
+    const menu = t.getByRole('menu', { name: 'Действия · Диалог' });
+    await expect(menu).toBeVisible();
+    await expect(t.getByRole('dialog')).toHaveCount(0);
+    await expect(menuItem('Редактировать')).toBeFocused();
+    await t.keyboard.press('ArrowDown');
+    await expect(menuItem('Изменить срок')).toBeFocused();
+    const rect = await menu.boundingBox();
+    expect(
+      rect.x >= 0 && rect.x + rect.width <= width && rect.y >= 0 && rect.y + rect.height <= 900,
+    ).toBe(true);
+    await t.keyboard.press('Escape');
+    await expect(actions).toBeFocused();
     if (process.env.KB_SHOTS)
       await t.screenshot({ path: '.local/p62-table-' + width + '.png', fullPage: true });
   }
+  await search.fill('диал');
+  await expect(work.locator('tbody tr')).toHaveCount(1);
+  await t.getByLabel('Выбрать все задания').check();
+  await search.fill('Первый день');
+  await expect(t.getByLabel('Выбрать все задания')).not.toBeChecked();
+  await expect(t.getByText('Скрыто фильтром · 1')).toBeVisible();
+  await t.getByLabel('Выбрать · Первый день').check();
+  await button('В архив').click();
+  await expect(t.getByRole('dialog')).toContainText('скрытые фильтром · 1');
+  await t.keyboard.press('Escape');
+  await expect(t.getByRole('dialog')).toHaveCount(0);
+  await t.getByLabel('Выбрать · Первый день').uncheck();
+  await search.fill('');
+  await expect(t.getByLabel('Выбрать · Диалог')).toBeChecked();
+  await expect(t.getByLabel('Выбрать · Первый день')).not.toBeChecked();
+  await work.getByRole('button', { name: 'Срок', exact: true }).click();
+  await expect(work.locator('tbody tr').first()).toContainText('Первый день');
+  await work.getByRole('button', { name: 'Срок', exact: true }).click();
+  await expect(work.locator('tbody tr').first()).toContainText('Диалог');
+  await expect(t.getByLabel('Выбрать · Диалог')).toBeChecked();
+  await button('Снять выбор').click();
+  await expect(t.getByLabel('Выбрать все задания')).not.toBeChecked();
+  await button('Все статусы').click();
+  await t.getByRole('menuitemradio', { name: 'Срок прошёл' }).click();
+  await expect(work.locator('tbody tr')).toHaveCount(1);
   await work.getByRole('button', { name: /^Первый день/ }).click();
   await expect(t.getByRole('heading', { name: 'Первый день' })).toBeVisible();
   await button('Редактировать').click();
@@ -173,12 +216,12 @@ export async function checkTeacherJournal(t, db, teacher, url) {
   await button(/Архив · 4/).click();
   await expect(work).toContainText('Первый день · правка');
   await button('Действия · Диалог').click();
-  await confirm('Вернуть в работу');
+  await menuItem('Вернуть в работу').click();
   await t.getByLabel('Новый срок').fill(day(4));
   await confirm('Вернуть в работу');
   await button(/Назначенные · 3/).click();
   await button('Действия · Диалог').click();
-  await confirm('Удалить');
+  await menuItem('Удалить').click();
   await expect(t.getByRole('dialog')).toContainText('30 дней');
   await confirm('Удалить');
   await button(/Корзина · 1/).click();
@@ -201,14 +244,14 @@ export async function checkTeacherJournal(t, db, teacher, url) {
   await expect(drafts).toContainText('Для нескольких групп');
   await button(/Назначенные ·/).click();
   await button('Действия · Для нескольких групп').click();
-  await confirm('Вернуть в черновики');
+  await menuItem('Вернуть в черновики').click();
   await confirm('Вернуть в черновики');
   await expect(drafts).toBeVisible();
   await expect(drafts.getByRole('row').filter({ hasText: 'Для нескольких групп' })).toHaveCount(1);
   await button(/Назначенные ·/).click();
   await expect(work).not.toContainText('Для нескольких групп');
   await button('Действия · Урок 2.1').click();
-  await confirm('Вернуть в черновики');
+  await menuItem('Вернуть в черновики').click();
   await expect(t.getByRole('dialog')).toContainText('Начали · 4');
   await confirm('Отмена');
   await expect(work).toContainText('Урок 2.1');

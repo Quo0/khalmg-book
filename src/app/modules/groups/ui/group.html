@@ -202,6 +202,7 @@
     <kb-group-header
       [group]="group"
       [compact]="compact()"
+      [class.work-view]="view() === 'assignments'"
       (openView)="open($event)"
       (switchGroup)="switchGroup($event)"
       (refresh)="reload()"

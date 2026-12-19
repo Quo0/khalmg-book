@@ -1,3 +1,97 @@
+<div class="tools">
+  <ng-content />
+  @if (!trash() && (rows().length || query() || status())) {
+    <div class="find">
+      <div class="search">
+        <i class="pi pi-search" aria-hidden="true"></i>
+        <input
+          type="search"
+          aria-label="Найти задание"
+          placeholder="Найти задание"
+          title="Поиск по названию или уроку"
+          [ngModel]="query()"
+          (ngModelChange)="search($event)"
+        />
+      </div>
+      @if (!drafts()) {
+        <button
+          class="tool"
+          [class.on]="status()"
+          [cdkMenuTriggerFor]="filterMenu"
+          [cdkMenuPosition]="menuPositions"
+          [attr.aria-label]="status() || 'Все статусы'"
+          [title]="status() || 'Все статусы'"
+        >
+          <i class="pi pi-filter" aria-hidden="true"></i>
+          <span>{{ status() || 'Все статусы' }}</span>
+          <i class="pi pi-chevron-down" aria-hidden="true"></i>
+        </button>
+        <ng-template #filterMenu>
+          <div cdkMenu class="popup options" aria-label="Статус">
+            <button
+              cdkMenuItemRadio
+              [cdkMenuItemChecked]="!status()"
+              (cdkMenuItemTriggered)="filter('')"
+            >
+              <i class="pi pi-list" aria-hidden="true"></i>Все статусы
+              @if (!status()) {
+                <i class="pi pi-check tick" aria-hidden="true"></i>
+              }
+            </button>
+            @for (item of filters(); track item.label) {
+              <button
+                cdkMenuItemRadio
+                [cdkMenuItemChecked]="status() === item.label"
+                (cdkMenuItemTriggered)="filter(item.label)"
+              >
+                <i [class]="'pi ' + item.icon" aria-hidden="true"></i>{{ item.label }}
+                @if (status() === item.label) {
+                  <i class="pi pi-check tick" aria-hidden="true"></i>
+                }
+              </button>
+            }
+          </div>
+        </ng-template>
+        <button
+          class="tool mobile"
+          aria-label="Сортировка"
+          [class.on]="table.atoms.sorting.get().length"
+          [cdkMenuTriggerFor]="sortMenu"
+          [cdkMenuPosition]="menuPositions"
+        >
+          <i class="pi pi-sort-alt" aria-hidden="true"></i>
+        </button>
+        <ng-template #sortMenu>
+          <div cdkMenu class="popup options" aria-label="Сортировка">
+            <button cdkMenuItem (cdkMenuItemTriggered)="table.resetSorting()">
+              <i class="pi pi-sort-alt" aria-hidden="true"></i>По умолчанию
+            </button>
+            @for (heading of headings; track heading.key) {
+              @let dir = direction(heading.key);
+              <button cdkMenuItem (cdkMenuItemTriggered)="sort(heading.key)">
+                <i
+                  class="pi"
+                  [class.pi-arrow-down]="dir === 'desc'"
+                  [class.pi-arrow-up]="dir !== 'desc'"
+                  aria-hidden="true"
+                ></i>
+                {{ heading.label }}
+                @if (dir) {
+                  <i class="pi pi-check tick" aria-hidden="true"></i>
+                }
+              </button>
+            }
+          </div>
+        </ng-template>
+      }
+    </div>
+  }
+</div>
+@if (status()) {
+  <button class="filtered" (click)="filter('')" [attr.aria-label]="'Сбросить фильтр · ' + status()">
+    {{ status() }} <i class="pi pi-times" aria-hidden="true"></i>
+  </button>
+}
 @if (drafts()) {
   <small
     >Личные черновики для всех групп. Задание появится у учеников только после назначения.</small
@@ -11,32 +105,37 @@
         <b>{{ a.title }}</b><small>Удалено {{ a.deletedAt | date: 'dd.MM.yyyy' }}</small>
       </div>
       @if (manageable()) {
-        <button class="outline" (click)="prepare(confirmBox, 'restore', [a])">Восстановить</button>
+        <button class="outline" (click)="prepare(confirmBox, 'restore', [a])">
+          <i class="pi pi-undo" aria-hidden="true"></i>Восстановить
+        </button>
       }
     </div>
   } @empty {
     <p class="box">Корзина пуста</p>
   }
 } @else {
-  @if (rows().length > 5 || query()) {
-    <input
-      type="search"
-      aria-label="Найти задание"
-      placeholder="Поиск по названию или уроку"
-      [(ngModel)]="query"
-    />
-  }
   @if (selected().length) {
-    <div class="bar wrap">
-      <b>Выбрано · {{ selected().length }}</b>
+    <div class="batch">
+      <b
+        >Выбрано · {{ selected().length }}
+        @if (selected().length > checked()) {
+          <small>Скрыто фильтром · {{ selected().length - checked() }}</small>
+        }
+      </b>
       @if (!archive()) {
-        <button class="link" (click)="prepare(confirmBox, 'archive', selected())">В архив</button>
+        <button (click)="prepare(confirmBox, 'archive', selected())">
+          <i class="pi pi-inbox" aria-hidden="true"></i>В архив
+        </button>
       }
-      <button class="link" (click)="prepare(confirmBox, 'delete', selected())">Удалить</button>
-      <button class="link" (click)="chosen.set([])">Снять выбор</button>
+      <button class="danger" (click)="prepare(confirmBox, 'delete', selected())">
+        <i class="pi pi-trash" aria-hidden="true"></i>Удалить
+      </button>
+      <button aria-label="Снять выбор" title="Снять выбор" (click)="table.resetRowSelection()">
+        <i class="pi pi-times" aria-hidden="true"></i>
+      </button>
     </div>
   }
-  @if (filtered().length) {
+  @if (visible().length) {
     <table [attr.aria-label]="drafts() ? 'Черновики' : 'Задания группы'">
       <thead>
         <tr>
@@ -45,98 +144,168 @@
               <input
                 aria-label="Выбрать все задания"
                 type="checkbox"
-                [checked]="selected().length === filtered().length"
-                (change)="all($event)"
+                [checked]="checked() === visible().length"
+                [indeterminate]="checked() > 0 && checked() < visible().length"
+                (change)="toggleVisible()"
               />
             </th>
           }
-          <th>Задание</th>
-          <th>Уроки</th>
           @if (drafts()) {
-            <th>Порядок</th>
-            <th>Назначение</th>
+            <th>Задание</th>
+            <th class="arrange">Порядок</th>
+            <th class="publish">Назначение</th>
           } @else {
-            <th>Срок</th>
-            <th>Выполнили</th>
-            <th>Статус</th>
+            @for (heading of headings; track heading.key) {
+              @let dir = direction(heading.key);
+              <th
+                [class]="heading.key"
+                [attr.aria-sort]="
+                  dir === 'asc' ? 'ascending' : dir === 'desc' ? 'descending' : null
+                "
+              >
+                <button (click)="sort(heading.key)" [class.sorted]="dir">
+                  {{ heading.label }}
+                  <i
+                    class="pi"
+                    [class.pi-sort-alt]="!dir"
+                    [class.pi-arrow-up]="dir === 'asc'"
+                    [class.pi-arrow-down]="dir === 'desc'"
+                    aria-hidden="true"
+                  ></i>
+                </button>
+              </th>
+            }
           }
           @if (workspace.teacher()) {
-            <th></th>
+            <th class="more" aria-label="Действия"></th>
           }
         </tr>
       </thead>
       <tbody>
-        @for (row of filtered(); track row.a.id; let i = $index) {
-          @let a = row.a;
-          <tr>
+        @for (row of visible(); track row.id; let i = $index) {
+          @let a = row.original.a;
+          @let state = row.original.state;
+          @let details = states[state];
+          <tr [class.selected]="row.getIsSelected()">
             @if (manageable()) {
               <td class="check">
-                <input
-                  type="checkbox"
-                  [attr.aria-label]="'Выбрать · ' + a.title"
-                  [checked]="chosen().includes(a.id)"
-                  (change)="toggle(a)"
-                />
+                <label
+                  ><input
+                    type="checkbox"
+                    [attr.aria-label]="'Выбрать · ' + a.title"
+                    [checked]="row.getIsSelected()"
+                    (change)="row.toggleSelected()"
+                /></label>
               </td>
             }
             <td class="title">
-              <button class="left" (click)="drafts() ? edit(a) : select.emit(a.id)">
-                <b>{{ a.title || 'Без названия' }}</b><small
-                  >Слов {{ a.words.length }} · Пунктов {{ a.tasks.length }}
+              <button class="name" (click)="drafts() ? edit(a) : select.emit(a.id)">
+                <b>{{ a.title || 'Без названия' }}</b>
+                <small>
+                  <span><i class="pi pi-book" aria-hidden="true"></i>{{ lessonLabel(a) }}</span>
+                  @if (a.words.length) {
+                    <span>{{ quantity(a.words.length, 'слово', 'слова', 'слов') }}</span>
+                  }
+                  @if (a.tasks.length) {
+                    <span>{{ quantity(a.tasks.length, 'пункт', 'пункта', 'пунктов') }}</span>
+                  }
                   @if (a.materialIds?.length) {
-                    · <i class="pi pi-paperclip"></i> {{ a.materialIds?.length }}
+                    <span
+                      ><i class="pi pi-paperclip" aria-hidden="true"></i
+                      >{{ a.materialIds?.length }}</span
+                    >
                   }
                 </small>
               </button>
             </td>
-            <td>{{ lessonLabel(a) }}</td>
             @if (drafts()) {
-              <td>
-                <div class="order">
+              <td class="arrange">
+                <div class="buttons">
                   <button
-                    class="icon"
+                    class="square"
                     aria-label="Выше"
+                    title="Выше"
                     [disabled]="$first || !!query()"
                     (click)="library.move(i, -1)"
                   >
-                    <i class="pi pi-arrow-up"></i>
+                    <i class="pi pi-arrow-up" aria-hidden="true"></i>
                   </button>
                   <button
-                    class="icon"
+                    class="square"
                     aria-label="Ниже"
+                    title="Ниже"
                     [disabled]="$last || !!query()"
                     (click)="library.move(i, 1)"
                   >
-                    <i class="pi pi-arrow-down"></i>
+                    <i class="pi pi-arrow-down" aria-hidden="true"></i>
                   </button>
                 </div>
               </td>
-              <td>
+              <td class="publish">
                 <button
-                  class="outline"
+                  class="issue"
                   [disabled]="!ready(a) || !workspace.activeGroups().length"
                   (click)="publisher.open(a, 'draft', group()?.id)"
                 >
-                  Назначить
+                  <i class="pi pi-send" aria-hidden="true"></i>Назначить
                 </button>
               </td>
             } @else {
-              <td>{{ a.deadline | date: 'dd.MM.yyyy' }}</td>
-              <td class="count">
-                {{ row.done }} из {{ group()?.members?.length
-                }}<progress [value]="row.done" [max]="group()?.members?.length || 1"></progress>
+              <td class="deadline" [class.late]="state === 'late'">
+                @if (manageable() && !archive()) {
+                  <button
+                    [attr.aria-label]="'Изменить срок · ' + a.title + ' · ' + date(a)"
+                    title="Изменить срок"
+                    (click)="revise(a, true)"
+                  >
+                    <i class="pi pi-calendar" aria-hidden="true"></i
+                    ><time [attr.datetime]="a.deadline">{{ date(a) }}</time>
+                  </button>
+                } @else {
+                  <time [attr.datetime]="a.deadline">{{ date(a) }}</time>
+                }
               </td>
-              <td [class.late]="row.late">{{ row.status }}</td>
+              <td class="done">
+                @let count = row.original.done;
+                @let total = group()?.members?.length || 0;
+                <div class="progress">
+                  <span>{{ count }} из {{ total }}</span>
+                  <span class="meter" aria-hidden="true"
+                    ><span [style.width.%]="total ? (100 * count) / total : 0"></span
+                  ></span>
+                </div>
+              </td>
+              <td class="status">
+                <span [class]="'badge ' + state"
+                  ><i [class]="'pi ' + details.icon" aria-hidden="true"></i
+                  >{{ details.label }}</span
+                >
+              </td>
             }
             @if (workspace.teacher()) {
               <td class="more">
-                <button
-                  class="icon"
-                  [attr.aria-label]="'Действия · ' + a.title"
-                  (click)="active = a; menu.showModal()"
-                >
-                  <i class="pi pi-ellipsis-h"></i>
-                </button>
+                <div class="buttons">
+                  @if (drafts() || (manageable() && !archive())) {
+                    <button
+                      class="square"
+                      title="Редактировать"
+                      [attr.aria-label]="'Редактировать · ' + a.title"
+                      (click)="drafts() ? edit(a) : revise(a)"
+                    >
+                      <i class="pi pi-pencil" aria-hidden="true"></i>
+                    </button>
+                  }
+                  <button
+                    class="square"
+                    [attr.aria-label]="'Действия · ' + a.title"
+                    title="Действия"
+                    [cdkMenuTriggerFor]="menu"
+                    [cdkMenuTriggerData]="{ item: a }"
+                    [cdkMenuPosition]="menuPositions"
+                  >
+                    <i class="pi pi-ellipsis-h" aria-hidden="true"></i>
+                  </button>
+                </div>
               </td>
             }
           </tr>
@@ -144,17 +313,21 @@
       </tbody>
     </table>
   } @else {
-    <p class="box">
-      {{
-        query()
-          ? 'Ничего не найдено'
-          : drafts()
+    <div class="box empty">
+      @if (query() || status()) {
+        <i class="pi pi-search" aria-hidden="true"></i>Ничего не найдено
+        <button class="link" (click)="search(''); filter('')">Сбросить фильтры</button>
+      } @else {
+        <i class="pi pi-inbox" aria-hidden="true"></i>
+        {{
+          drafts()
             ? 'Создайте задание и сохраните его как черновик.'
             : archive()
               ? 'Архив пуст'
               : 'Пока нет назначенных заданий.'
-      }}
-    </p>
+        }}
+      }
+    </div>
   }
   @if (drafts() && library.trash().length) {
     <details class="box">
@@ -169,62 +342,76 @@
       }
     </details>
   }
-  <dialog #menu aria-labelledby="action-title">
-    @if (active; as a) {
-      <div class="stack">
-        <div class="bar">
-          <h3 id="action-title">{{ a.title || 'Без названия' }}</h3>
-          <button class="icon" aria-label="Закрыть" (click)="menu.close()">
-            <i class="pi pi-times"></i>
+  <ng-template #menu let-a="item">
+    <div cdkMenu class="popup" [attr.aria-label]="'Действия · ' + a.title">
+      @if (drafts() || (manageable() && !archive())) {
+        <button cdkMenuItem (cdkMenuItemTriggered)="drafts() ? edit(a) : revise(a)">
+          <i class="pi pi-pencil" aria-hidden="true"></i>Редактировать
+        </button>
+      }
+      @if (manageable() && !archive()) {
+        <button cdkMenuItem (cdkMenuItemTriggered)="revise(a, true)">
+          <i class="pi pi-calendar-clock" aria-hidden="true"></i>Изменить срок
+        </button>
+      }
+      <button cdkMenuItem (cdkMenuItemTriggered)="copy(a)">
+        <i class="pi pi-copy" aria-hidden="true"></i>Создать копию
+      </button>
+      @if (!drafts() && ready(a) && workspace.activeGroups().some(otherGroup)) {
+        <button
+          cdkMenuItem
+          (cdkMenuItemTriggered)="
+            publisher.open(a, 'assigned', workspace.activeGroups().find(otherGroup)?.id)
+          "
+        >
+          <i class="pi pi-users" aria-hidden="true"></i>Назначить другой группе
+        </button>
+      }
+      @if (manageable()) {
+        <hr />
+        @if (!archive()) {
+          <button cdkMenuItem (cdkMenuItemTriggered)="recall.emit(a)">
+            <i class="pi pi-undo" aria-hidden="true"></i>Вернуть в черновики
           </button>
-        </div>
-        @if (drafts()) {
-          <button class="left" (click)="menu.close(); edit(a)">Редактировать</button>
-        }
-        @if (manageable() && !archive()) {
-          <button class="left" (click)="menu.close(); revise(a)">Редактировать</button>
-          <button class="left" (click)="menu.close(); revise(a, true)">Изменить срок</button>
-        }
-        <button class="left" (click)="menu.close(); copy(a)">Создать копию</button>
-        @if (!drafts() && ready(a) && workspace.activeGroups().some(otherGroup)) {
-          <button
-            class="left"
-            (click)="
-              menu.close();
-              publisher.open(a, 'assigned', workspace.activeGroups().find(otherGroup)?.id)
-            "
-          >
-            Назначить другой группе
+          <button cdkMenuItem (cdkMenuItemTriggered)="prepare(confirmBox, 'archive', [a])">
+            <i class="pi pi-inbox" aria-hidden="true"></i>Переместить в архив
           </button>
-        }
-        @if (manageable()) {
-          @if (!archive()) {
-            <button class="left" (click)="menu.close(); recall.emit(a)">Вернуть в черновики</button>
-            <button class="left" (click)="menu.close(); prepare(confirmBox, 'archive', [a])">
-              Переместить в архив
-            </button>
-          } @else if (ready(a)) {
-            <button class="left" (click)="menu.close(); prepare(confirmBox, 'reopen', [a])">
-              Вернуть в работу
-            </button>
-          }
-          <button class="left danger" (click)="menu.close(); prepare(confirmBox, 'delete', [a])">
-            Удалить
+        } @else if (ready(a)) {
+          <button cdkMenuItem (cdkMenuItemTriggered)="prepare(confirmBox, 'reopen', [a])">
+            <i class="pi pi-refresh" aria-hidden="true"></i>Вернуть в работу
           </button>
         }
-        @if (drafts()) {
-          <button class="left danger" (click)="menu.close(); remove(a)">Удалить черновик</button>
-        }
-      </div>
-    }
-  </dialog>
+        <hr />
+        <button
+          cdkMenuItem
+          class="danger"
+          (cdkMenuItemTriggered)="prepare(confirmBox, 'delete', [a])"
+        >
+          <i class="pi pi-trash" aria-hidden="true"></i>Удалить
+        </button>
+      }
+      @if (drafts()) {
+        <hr />
+        <button cdkMenuItem class="danger" (cdkMenuItemTriggered)="remove(a)">
+          <i class="pi pi-trash" aria-hidden="true"></i>Удалить черновик
+        </button>
+      }
+    </div>
+  </ng-template>
   <kb-assignment-publisher #publisher />
 }
-<dialog #confirmBox aria-labelledby="confirm-title" (cancel)="busy() && $event.preventDefault()">
+<dialog
+  #confirmBox
+  aria-labelledby="confirm-title"
+  (cancel)="busy() ? $event.preventDefault() : null"
+>
   <form class="stack" (submit)="$event.preventDefault(); apply(confirmBox)">
     <h3 id="confirm-title">{{ labels[action()] }} · {{ items.length }}</h3>
     @if (items.length === 1) {
       <b>{{ items[0].title }}</b>
+    }
+    @if (items.length > 1 && selected().length > checked()) {
+      <p>Среди выбранных есть задания, скрытые фильтром · {{ selected().length - checked() }}</p>
     }
     @switch (action()) {
       @case ('delete') {
