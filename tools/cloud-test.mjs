@@ -454,7 +454,7 @@ try {
     id: past.id,
     group: b.id,
     title: 'Первый день',
-    deadline: '2020-01-01',
+    deadline: new Date(Date.now() - 2 * 86400000).toISOString().slice(0, 10),
   });
   expect(b.get('members')[0].id).toBe(student.id);
   await b.ref

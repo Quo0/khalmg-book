@@ -5,7 +5,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { StudyService } from '../../../core/application/study.service';
 import { Workspace } from '../../../core/application/workspace';
 import { Assignment, taskKey } from '../../../core/domain/cloud';
-import { workStatus } from '../../../core/domain/journal';
+import { inArchive, workStatus } from '../../../core/domain/journal';
 import { deadlineDate, quantity } from '../../../core/ui/format';
 import { assignmentCredit } from '../../training/domain/study';
 import { AssignmentLinks, directionNames } from './assignment-info';
@@ -45,6 +45,7 @@ export class StudentAssignment {
   readonly directionNames = directionNames;
   readonly deadlineDate = deadlineDate;
   readonly quantity = quantity;
+  readonly inArchive = inArchive;
   readonly workStatus = workStatus;
 
   check(a: Assignment, i: number, checked: boolean) {

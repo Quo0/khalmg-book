@@ -5,6 +5,7 @@ import { AssignmentLibrary } from '../../../core/application/assignment-library'
 import { StudyService } from '../../../core/application/study.service';
 import { watchDraft, Workspace } from '../../../core/application/workspace';
 import { Assignment } from '../../../core/domain/cloud';
+import { groupJournal } from '../../../core/domain/journal';
 import { lessonNumbers, ready, toggleLesson } from '../../../core/domain/assignments';
 import { catalog, lessons } from '../../books/domain/book';
 import { AssignmentPublisher } from './assignment-publisher';
@@ -47,13 +48,83 @@ export class TeacherEditor implements OnInit {
   private dirty = false;
   private queue = Promise.resolve();
   missing = false;
+  readonly dueOnly = this.query.has('due');
+  original?: Assignment;
+  get results() {
+    const g = this.workspace.activeGroups().find((g) => g.id === this.group());
+    if (!g || !this.original) return undefined;
+    return groupJournal(g, this.study.classroom(), this.study.now()).current.find(
+      (c) => c.a.id === this.original!.id,
+    );
+  }
+  get changedWork() {
+    const prev = this.original;
+    return (
+      prev &&
+      (prev.direction !== this.a.direction ||
+        prev.words.join() !== this.a.words.join() ||
+        JSON.stringify(prev.tasks) !== JSON.stringify(this.a.tasks))
+    );
+  }
+  update() {
+    if (!this.original || !ready(this.a) || !this.a.deadline || this.saving()) return;
+    if (
+      this.changedWork &&
+      !confirm(
+        'Изменится состав задания. Выполнили · ' +
+          (this.results?.done ?? 0) +
+          '. Прежние ответы сохранятся, но может потребоваться дополнительная работа. Продолжить?',
+      )
+    )
+      return;
+    this.saving.set(true);
+    void this.study
+      .run(async () => {
+        await this.study.groups.changeAssignments('edit', this.group(), [this.a]);
+        this.dirty = false;
+        await this.study.sync();
+        this.study.flash('Изменения сохранены');
+        await this.back();
+      })
+      .finally(() => this.saving.set(false));
+  }
+  back() {
+    return this.router.navigate(['/group'], {
+      queryParams: {
+        mode: 'teach',
+        group: this.group(),
+        view: 'assignments',
+        assignment: this.original?.id,
+      },
+    });
+  }
+  copy() {
+    void this.study.run(async () => {
+      const draft = await this.library.copy(this.a);
+      this.dirty = false;
+      await this.router.navigate(['/group'], {
+        queryParams: { mode: 'teach', group: this.group(), view: 'new', draft: draft.id },
+      });
+    });
+  }
   constructor() {
     watchDraft(() => this.dirty);
     inject(DestroyRef).onDestroy(() => clearTimeout(this.timer));
   }
   ngOnInit() {
     const draft = this.query.get('draft');
-    if (draft) {
+    const edited = this.query.get('edit');
+    if (edited) {
+      this.original = this.study
+        .classroom()
+        .work.find((a) => a.id === edited && a.group === this.group());
+      if (!this.original || !this.results) {
+        this.missing = true;
+        return;
+      }
+      this.a = structuredClone(this.original);
+      this.a.taskIds = this.a.tasks.map((_, i) => this.a.taskIds?.[i] ?? String(i));
+    } else if (draft) {
       const found = this.library.drafts().find((d) => d.id === draft);
       if (!found) {
         this.missing = true;
@@ -135,6 +206,7 @@ export class TeacherEditor implements OnInit {
     this.a.tasks = tasks.map((t) => t.text.trim());
     this.a.taskIds = tasks.map((t) => t.id);
     this.dirty = true;
+    if (this.original) return;
     this.message.set('Сохраняем…');
     clearTimeout(this.timer);
     this.timer = setTimeout(() => void this.study.run(() => this.persist()), 1200);

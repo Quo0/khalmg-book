@@ -52,7 +52,15 @@ try {
     score = 'groups/one/scores/x_student';
   await assertFails(setDoc(doc(s, 'profiles/student'), { teacher: true }));
   await assertFails(setDoc(doc(s, work), { id: 'x', group: 'one' }));
-  await assertSucceeds(setDoc(doc(t, work), { words: ['a'], id: 'x', group: 'one' }));
+  await assertFails(setDoc(doc(t, work), { words: ['a'], id: 'x', group: 'one' }));
+  await env.withSecurityRulesDisabled((ctx) =>
+    setDoc(doc(ctx.firestore(), work), { words: ['a'], id: 'x', group: 'one' }),
+  );
+  await assertFails(setDoc(doc(t, work), { words: [], id: 'x', group: 'one' }));
+  const trash = 'groups/one/workTrash/x';
+  await assertFails(getDoc(doc(s, trash)));
+  await assertSucceeds(getDoc(doc(t, trash)));
+  await assertFails(setDoc(doc(t, trash), {}));
   await assertSucceeds(getDoc(doc(s, work)));
   await assertFails(getDoc(doc(o, work)));
   const event = { id: 'a', at: 10, type: 'put', key: 'note:1', value: 'test' };

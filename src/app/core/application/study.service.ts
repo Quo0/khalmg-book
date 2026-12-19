@@ -249,6 +249,7 @@ export class StudyService {
   progress(a: Assignment): Summary {
     return {
       assignment: a.id,
+      revision: a.revision ?? 0,
       student: this.user()!.id,
       count: a.words.filter((w) => assignmentCredit(this.state(), a, w)).length,
       tasks: a.tasks.map((_, i) => i).filter((i) => this.fields()[taskKey(a, i)] === '1'),
@@ -283,7 +284,13 @@ export class StudyService {
           prev = next.scores.find(
             (r) => r.group === a.group && r.assignment === a.id && r.student === u.id,
           );
-        if (!prev || prev.count !== p.count || prev.tasks.join() !== p.tasks.join())
+        if (
+          !prev ||
+          prev.pending ||
+          prev.revision !== p.revision ||
+          prev.count !== p.count ||
+          prev.tasks.join() !== p.tasks.join()
+        )
           await this.reports!.report(a.group, p);
       }
       this.online.set(true);

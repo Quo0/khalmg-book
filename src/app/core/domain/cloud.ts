@@ -48,6 +48,10 @@ export interface Assignment {
   lessons?: number[];
   materialIds?: string[];
   taskIds?: string[];
+  revision?: number;
+  archivedAt?: number;
+  completedAt?: number;
+  deletedAt?: number;
   createdAt?: number;
   words: string[];
   direction: Direction;
@@ -58,7 +62,10 @@ export function taskKey(assignment: Assignment, index: number) {
   const prefix = assignment.group === 'local' ? '' : assignment.group + ':';
   return 'task:' + prefix + assignment.id + ':' + (assignment.taskIds?.[index] ?? index);
 }
+export type AssignmentAction = 'edit' | 'delete' | 'restore' | 'archive' | 'reopen';
 export interface AssignmentProgress {
+  pending?: boolean;
+  revision?: number;
   updatedAt?: number;
   assignment: string;
   student: string;
@@ -149,6 +156,7 @@ export interface WordAudio {
 export interface Classroom {
   groups: Group[];
   work: Assignment[];
+  trash?: Assignment[];
   scores: (Summary & { group: string })[];
   materials: Material[];
   // Snapshots stored before pronunciation sharing have no recordings.
@@ -183,6 +191,11 @@ export abstract class GroupsRepository {
   abstract load(user: Profile): Promise<Classroom>;
   abstract create(title: string, requestId: string): Promise<string>;
   abstract publish(work: Assignment): Promise<void>;
+  abstract changeAssignments(
+    action: AssignmentAction,
+    group: string,
+    items: Assignment[],
+  ): Promise<void>;
   abstract attach(data: Material, file?: File): Promise<void>;
   abstract publishWordAudio(group: string, word: string, id: string, file: File): Promise<void>;
 }

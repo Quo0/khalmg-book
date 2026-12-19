@@ -45,7 +45,9 @@
           }}</b>
         </div>
         <small>{{ lessonLabel(r.a) }} · До {{ r.a.deadline | date: 'dd.MM.yyyy' }}</small>
-        @if (r.a.words.length) {
+        @if (r.score?.pending) {
+          <p>Зачёт слов обновится после синхронизации ученика.</p>
+        } @else if (r.a.words.length) {
           <p>Слова · {{ r.score?.count || 0 }} из {{ r.a.words.length }}</p>
         }
         @if (r.a.tasks.length) {
@@ -111,9 +113,9 @@
       @if (view() === 'assignments' || data.archive.length || archive()) {
         <div class="tabs wrap">
           <button
-            [class.active]="!archive() && !drafts()"
-            [attr.aria-pressed]="!archive() && !drafts()"
-            (click)="change({ archive: null, assignment: null, drafts: null }, true)"
+            [class.active]="!archive() && !drafts() && !trash()"
+            [attr.aria-pressed]="!archive() && !drafts() && !trash()"
+            (click)="change({ archive: null, assignment: null, trash: null, drafts: null }, true)"
           >
             {{ view() === 'journal' ? 'Текущие' : 'Назначенные' }} · {{ data.current.length }}
           </button>
@@ -121,7 +123,7 @@
             <button
               [class.active]="drafts()"
               [attr.aria-pressed]="drafts()"
-              (click)="change({ archive: null, assignment: null, drafts: '1' }, true)"
+              (click)="change({ archive: null, assignment: null, trash: null, drafts: '1' }, true)"
             >
               Черновики · {{ library.drafts().length }}
             </button>
@@ -129,10 +131,19 @@
           <button
             [class.active]="archive()"
             [attr.aria-pressed]="archive()"
-            (click)="change({ archive: '1', assignment: null, drafts: null }, true)"
+            (click)="change({ archive: '1', assignment: null, trash: null, drafts: null }, true)"
           >
             Архив · {{ data.archive.length }}
           </button>
+          @if (view() === 'assignments' && mode() === 'teach' && (deleted().length || trash())) {
+            <button
+              [class.active]="trash()"
+              [attr.aria-pressed]="trash()"
+              (click)="change({ archive: null, drafts: null, assignment: null, trash: '1' }, true)"
+            >
+              <i class="pi pi-trash"></i> Корзина · {{ deleted().length }}
+            </button>
+          }
         </div>
       }
       @if (pages) {
@@ -160,7 +171,10 @@
       }
     </div>
     @if (archive()) {
-      <small>Здесь задания, чей срок прошёл больше недели назад, и пустые задания.</small>
+      <small
+        >Здесь закрытые и пустые задания. Автоматически попадают сюда через семь полных дней после
+        срока или на следующий день после выполнения всей группой.</small
+      >
     }
   }
   @if (view() === 'assignments' && !member()) {
@@ -173,10 +187,14 @@
       </button>
       <ng-container *ngTemplateOutlet="assignment" />
     } @else {
-      @for (key of [drafts() ? 'drafts' : archive() ? 'archive' : 'current']; track key) {
+      @for (
+        key of [trash() ? 'trash' : drafts() ? 'drafts' : archive() ? 'archive' : 'current'];
+        track key
+      ) {
         <kb-assignment-table
           [group]="group()"
           [drafts]="drafts()"
+          [trash]="trash() ? deleted() : null"
           [archive]="archive()"
           (select)="select($event)"
         />
@@ -272,6 +290,11 @@
       <div class="section">
         <div class="bar wrap">
           <h2>{{ a.title }}</h2>
+          @if (mode() === 'teach' && !group().archivedAt && !archive()) {
+            <button class="link" (click)="change({ view: 'new', assignment: null, edit: a.id })">
+              <i class="pi pi-pencil"></i> Редактировать
+            </button>
+          }
           @if (!c.empty) {
             <b class="good">Выполнили {{ c.done }} из {{ data.rows.length }}</b>
           }

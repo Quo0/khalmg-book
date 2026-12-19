@@ -38,6 +38,9 @@ export class DisabledCloud implements RemoteReviewsRepository, GroupsRepository,
   async create(): Promise<never> {
     return this.unavailable();
   }
+  async changeAssignments(): Promise<never> {
+    return this.unavailable();
+  }
   async publish(): Promise<never> {
     return this.unavailable();
   }

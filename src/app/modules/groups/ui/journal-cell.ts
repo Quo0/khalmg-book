@@ -14,7 +14,9 @@ import { JournalResult } from '../../../core/domain/journal';
     @let tasks = r.a.tasks.length;
     @let count = r.score?.count || 0;
     @let checked = r.score?.tasks?.length || 0;
-    @if (!words && !tasks) {
+    @if (r.score?.pending) {
+      <small>Ожидаем синхронизацию</small>
+    } @else if (!words && !tasks) {
       <small>Без содержимого</small>
     } @else {
       <span class="values">

@@ -1,0 +1,172 @@
+const { HttpsError } = require('firebase-functions/v2/https');
+const { FieldValue } = require('firebase-admin/firestore');
+
+function valid(condition) {
+  if (!condition) throw new HttpsError('invalid-argument', 'Проверьте состав задания и срок.');
+}
+function checkDate(value) {
+  valid(
+    typeof value === 'string' &&
+      /^\d{4}-\d{2}-\d{2}$/.test(value) &&
+      Number.isFinite(Date.parse(value)) &&
+      new Date(value).toISOString().slice(0, 10) === value,
+  );
+  return value;
+}
+function content(a) {
+  const list = (values, test) =>
+    Array.isArray(values) && new Set(values).size === values.length && values.every(test);
+  const text = (s) => typeof s === 'string' && !!s.trim();
+  const key = (s) => text(s) && /^[a-zA-Z0-9_-]{1,100}$/.test(s);
+  const lessons = a.lessons ?? [a.lesson],
+    materialIds = a.materialIds ?? [];
+  valid(
+    text(a.title) &&
+      a.title.length <= 160 &&
+      list(lessons, (n) => Number.isInteger(n) && n >= 1 && n <= 25) &&
+      lessons[0] === a.lesson &&
+      list(a.words, key) &&
+      ['k', 'r', 'both'].includes(a.direction) &&
+      Array.isArray(a.tasks) &&
+      a.tasks.every(text) &&
+      list(a.taskIds, key) &&
+      a.taskIds.length === a.tasks.length &&
+      (a.words.length || a.tasks.length) &&
+      list(materialIds, key),
+  );
+  return {
+    title: a.title.trim(),
+    lesson: a.lesson,
+    lessons,
+    materialIds,
+    direction: a.direction,
+    words: a.words,
+    tasks: a.tasks,
+    taskIds: a.taskIds,
+    deadline: checkDate(a.deadline),
+  };
+}
+function done(a, s) {
+  return s && !s.pending && s.count === a.words.length && s.tasks.length === a.tasks.length;
+}
+function remap(old, a, s) {
+  const checked = new Set(s.tasks.map((i) => old.taskIds?.[i] ?? String(i)));
+  const tasks = a.taskIds.flatMap((id, i) => (checked.has(id) ? [i] : []));
+  // Reports deliberately contain only an aggregate. Never infer which subset a pupil knew.
+  const sameDirection = old.direction === a.direction;
+  const remaining = old.words.filter((w) => a.words.includes(w)).length;
+  const exact = sameDirection && (remaining === old.words.length || s.count === old.words.length);
+  const pending = !!(a.words.length && (s.pending || (!exact && s.count)));
+  return {
+    ...s,
+    tasks,
+    count: pending ? 0 : Math.min(s.count, remaining),
+    pending,
+    revision: a.revision,
+  };
+}
+async function change(tx, snap, items, action, key) {
+  const g = snap.data(),
+    group = snap.ref,
+    at = Date.now();
+  valid(['publish', 'edit', 'reopen', 'archive', 'delete', 'restore'].includes(action));
+  valid(
+    Array.isArray(items) &&
+      items.length > 0 &&
+      items.length <= 100 &&
+      new Set(items.map((a) => a.id)).size === items.length,
+  );
+  if (['edit', 'reopen', 'publish'].includes(action)) valid(items.length === 1);
+  const ops = [];
+  for (const a of items) {
+    const id = key(a.id);
+    valid(a.group === group.id);
+    const work = group.collection('work').doc(id);
+    const trash = group.collection('workTrash').doc(id);
+    const source = action === 'restore' ? trash : work;
+    const old = (await tx.get(source)).data();
+    if (action === 'publish') {
+      if (old || (await tx.get(trash)).exists)
+        throw new HttpsError('already-exists', 'Задание уже создано. Обновите список.');
+    } else if (!old || (old.revision ?? 0) !== (a.revision ?? 0)) {
+      throw new HttpsError('aborted', 'Задание изменилось. Обновите список и повторите попытку.');
+    }
+    const revision = (old?.revision ?? 0) + 1;
+    if (action === 'delete') {
+      ops.push(() => {
+        tx.create(trash, { ...old, revision, deletedAt: at });
+        tx.delete(work);
+      });
+    } else if (action === 'restore') {
+      if (!old.deletedAt || at - old.deletedAt >= 30 * 86400000)
+        throw new HttpsError('failed-precondition', 'Срок восстановления истёк.');
+      const restored = { ...old, revision };
+      delete restored.deletedAt;
+      ops.push(() => {
+        tx.create(work, restored);
+        tx.delete(trash);
+      });
+    } else if (action === 'archive') {
+      ops.push(() => tx.update(work, { archivedAt: at, revision }));
+    } else if (action === 'reopen') {
+      const deadline = checkDate(a.deadline);
+      ops.push(() =>
+        tx.update(work, {
+          deadline,
+          archivedAt: FieldValue.delete(),
+          completedAt: FieldValue.delete(),
+          revision,
+        }),
+      );
+    } else {
+      const data = content(a);
+      for (const file of data.materialIds) {
+        const material = (await tx.get(group.collection('materials').doc(file))).data();
+        valid(material?.group === group.id && data.lessons.includes(material.lesson));
+      }
+      const next = {
+        ...old,
+        ...data,
+        group: group.id,
+        id,
+        revision,
+        createdAt: old?.createdAt ?? at,
+      };
+      if (old) {
+        const scores = await tx.get(group.collection('scores').where('assignment', '==', id));
+        const complete = new Set();
+        for (const entry of scores.docs) {
+          const updated = remap(old, next, entry.data());
+          if (done(next, updated)) complete.add(updated.student);
+          ops.push(() => tx.set(entry.ref, updated));
+        }
+        if (g.members.length && g.members.every((m) => complete.has(m.id)))
+          next.completedAt = old.completedAt ?? at;
+        else delete next.completedAt;
+      }
+      ops.push(() => tx.set(work, next));
+    }
+  }
+  for (const op of ops) op();
+}
+
+async function completion(tx, group, g, a, score) {
+  const work = group.collection('work').doc(score.assignment);
+  if (!done(a, score)) {
+    if (a.completedAt) tx.update(work, { completedAt: FieldValue.delete() });
+    return;
+  }
+  if (a.completedAt) return;
+  const reports = await tx.get(
+    group.collection('scores').where('assignment', '==', score.assignment),
+  );
+  const complete = new Set(
+    reports.docs
+      .map((d) => d.data())
+      .filter((s) => done(a, s))
+      .map((s) => s.student),
+  );
+  complete.add(score.student);
+  if (g.members.every((m) => complete.has(m.id))) tx.update(work, { completedAt: Date.now() });
+}
+module.exports = { change, completion };

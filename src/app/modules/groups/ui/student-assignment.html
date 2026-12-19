@@ -5,6 +5,9 @@
   @let score = study.progress(a);
   @let status = workStatus(a, score, study.now());
   @let learned = score.count === a.words.length;
+  @if (inArchive(a, study.now())) {
+    <p class="box">Задание в архиве. Можно продолжать занятия в своём темпе.</p>
+  }
   <header>
     <p class="eyebrow">Задание · {{ lessonLabel(a) }}</p>
     <div class="bar wrap">

@@ -203,6 +203,54 @@ try {
   assert.deepEqual((await a.ref.get()).get('groups'), [other]);
   await adminAction(owner, { action: 'enrol', group });
   const doc = db.doc('groups/' + group);
+  {
+    const id = randomUUID();
+    const workRef = doc.collection('work').doc(id);
+    const issue = {
+      id,
+      group,
+      title: 'Урок',
+      lesson: 1,
+      lessons: [1],
+      words: ['p1-1-1'],
+      tasks: ['Страница 1'],
+      taskIds: ['x'],
+      materialIds: [],
+      direction: 'k',
+      deadline: '2099-12-10',
+    };
+    const manage = (user, action, items) => invoke(user, 'assignments', { group, action, items });
+    await denied(manage(s, 'publish', [issue]));
+    await denied(manage(b, 'publish', [issue]));
+    await manage(a, 'publish', [issue]);
+    const assigned = (await workRef.get()).data();
+    assert.equal(assigned.revision, 1);
+    await invoke(s, 'report', { group, assignment: id, count: 1, tasks: [0], revision: 1 });
+    await manage(a, 'edit', [
+      { ...assigned, tasks: ['Страница 2', 'Страница 1'], taskIds: ['y', 'x'] },
+    ]);
+    await assert.rejects(manage(a, 'edit', [assigned]), /ABORTED/);
+    const scoreRef = doc.collection('scores').doc(id + '_' + s.id);
+    assert.deepEqual((await scoreRef.get()).data().tasks, [1]);
+    await invoke(s, 'report', { group, assignment: id, count: 1, tasks: [0], revision: 1 });
+    assert.deepEqual((await scoreRef.get()).data().tasks, [1]);
+    const current = async () => [(await workRef.get()).data()];
+    await denied(manage(s, 'archive', await current()));
+    await manage(a, 'archive', await current());
+    assert.ok((await workRef.get()).data().archivedAt);
+    await manage(a, 'reopen', await current());
+    assert.equal((await workRef.get()).data().archivedAt, undefined);
+    await manage(a, 'delete', await current());
+    assert.equal((await workRef.get()).exists, false);
+    const trash = doc.collection('workTrash').doc(id);
+    await denied(manage(s, 'restore', [(await trash.get()).data()]));
+    await manage(a, 'restore', [(await trash.get()).data()]);
+    assert.equal((await workRef.get()).data().id, id);
+    assert.deepEqual((await scoreRef.get()).data().tasks, [1]);
+    await manage(a, 'delete', await current());
+    await trash.update({ deletedAt: Date.now() - 31 * 86400000 });
+    await assert.rejects(manage(a, 'restore', [(await trash.get()).data()]), /FAILED_PRECONDITION/);
+  }
   const members = (await doc.get()).get('members');
   assert.equal(members.find((m) => m.id === s.id).invitedBy.id, a.id);
   assert.ok(members.some((m) => m.id === owner.id));

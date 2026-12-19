@@ -100,7 +100,9 @@ export class GroupPage {
       this.params().get('scope') === 'archived' &&
       (this.workspace.teacher() || !!this.workspace.archivedGroups().length),
   );
-  readonly editorKey = computed(() => this.params().get('draft') ?? 'new');
+  readonly editorKey = computed(
+    () => this.params().get('edit') ?? this.params().get('draft') ?? 'new',
+  );
   readonly compact = computed(() => this.params().has('member'));
   readonly summary = computed(() =>
     teacherOverview(

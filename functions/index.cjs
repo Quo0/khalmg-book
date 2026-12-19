@@ -495,12 +495,21 @@ exports.addMember = onCall(async (req) => {
     log(tx, p, 'Назначен преподаватель', u.name, g.id);
   });
 });
+const assignments = require('./assignments.cjs');
+exports.assignments = transaction(async (tx, p, d) => {
+  const snap = await managed(tx, p, d.group);
+  requireAccess(snap.data().teacher === p.id && !snap.data().archivedAt);
+  await assignments.change(tx, snap, d.items, d.action, key);
+  return { ok: true };
+});
 exports.report = transaction(async (tx, p, d) => {
   const group = groups.doc(key(d.group)),
     g = (await tx.get(group)).data();
   requireAccess(g?.members.some((m) => m.id === p.id));
   const assignment = key(d.assignment),
     a = (await tx.get(group.collection('work').doc(assignment))).data();
+  // A stale device must reload the assignment before it can replace the aggregate.
+  if (!a || (a.revision ?? 0) !== (d.revision ?? 0)) return { stale: true };
   const { count, tasks } = d;
   requireAccess(
     a &&
@@ -515,8 +524,16 @@ exports.report = transaction(async (tx, p, d) => {
   );
   const ref = group.collection('scores').doc(assignment + '_' + p.id);
   const old = (await tx.get(ref)).data();
-  if (old?.count === count && old.tasks.join() === tasks.join()) return;
+  if (
+    old?.count === count &&
+    old.tasks.join() === tasks.join() &&
+    old.revision === (a.revision ?? 0) &&
+    !old.pending
+  )
+    return;
+  await assignments.completion(tx, group, g, a, { count, tasks, assignment, student: p.id });
   tx.set(ref, {
+    revision: a.revision ?? 0,
     assignment,
     student: p.id,
     count,

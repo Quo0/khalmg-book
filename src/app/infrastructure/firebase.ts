@@ -50,6 +50,7 @@ import {
   Material,
   Group,
   Assignment,
+  AssignmentAction,
   Summary,
   Profile,
   canTeach,
@@ -360,6 +361,12 @@ export function firebaseProviders(config: {
           return docs.docs.map((d) => d.data() as T);
         };
         result.work.push(...(await read<Assignment>('work')));
+        if (g.teacher === u.id && canTeach(u, g)) {
+          const trash = await read<Assignment>('workTrash');
+          (result.trash ??= []).push(
+            ...trash.filter((a) => a.deletedAt && a.deletedAt > Date.now() - 30 * 86400000),
+          );
+        }
         const materials = await read<Material>('materials');
         for (const m of materials) {
           if (m.group !== group.id || typeof m.title !== 'string' || typeof m.id !== 'string')
@@ -401,7 +408,10 @@ export function firebaseProviders(config: {
       );
     }
     async publish(work: Assignment) {
-      await setDoc(doc(db, 'groups', work.group, 'work', work.id), work);
+      await call('assignments', { action: 'publish', group: work.group, items: [work] });
+    }
+    async changeAssignments(action: AssignmentAction, group: string, items: Assignment[]) {
+      await call('assignments', { action, group, items });
     }
     async attach(m: Material, file?: File) {
       if (file) await files.put(m.path, file);

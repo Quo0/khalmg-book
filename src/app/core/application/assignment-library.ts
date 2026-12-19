@@ -6,7 +6,7 @@ import { issue } from '../domain/assignments';
 @Injectable({ providedIn: 'root' })
 export class AssignmentLibrary {
   private readonly study = inject(StudyService);
-  readonly drafts = computed(() => {
+  private readonly all = computed(() => {
     const fields = this.study.fields();
     const order = parse<string[]>(fields['draft-order'], []);
     const drafts = Object.entries(fields)
@@ -20,11 +20,20 @@ export class AssignmentLibrary {
         (a.createdAt ?? 0) - (b.createdAt ?? 0),
     );
   });
+  readonly drafts = computed(() => this.all().filter((a) => !a.deletedAt));
+  readonly trash = computed(() =>
+    this.all().filter((a) => a.deletedAt && a.deletedAt + 30 * 86400000 > this.study.now()),
+  );
+  restore(a: Assignment) {
+    const copy = { ...a };
+    delete copy.deletedAt;
+    return this.save(copy);
+  }
   save(a: Assignment) {
     return this.study.put('draft:' + a.id, JSON.stringify({ ...a, deadline: '' }));
   }
   remove(a: Assignment) {
-    return this.study.put('draft:' + a.id, '');
+    return this.save({ ...a, deletedAt: Date.now() });
   }
   async copy(a: Assignment) {
     const next = issue(a, a.group, '');

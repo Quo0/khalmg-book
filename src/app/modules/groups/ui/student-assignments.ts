@@ -84,5 +84,6 @@ export class StudentAssignments {
     { title: 'Текущие задания', rows: this.plan().current, open: true },
     { title: 'Срок прошёл', rows: this.plan().overdue, open: false },
     { title: 'Выполненные', rows: this.plan().completed, open: false },
+    { title: 'Архив', rows: this.plan().archive, open: false },
   ]);
 }

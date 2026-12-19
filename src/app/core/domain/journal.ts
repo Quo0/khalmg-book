@@ -10,23 +10,37 @@ import type { QuestionThread } from './questions';
 
 export function workStatus(a: Assignment, score: Summary | undefined, now: number) {
   if (!a.words.length && !a.tasks.length) return 'Без содержимого';
+  if (score?.pending) return 'Ждём синхронизацию';
   if (score && score.count === a.words.length && score.tasks.length === a.tasks.length)
     return 'Выполнено';
   if (now > new Date(a.deadline + 'T23:59:59.999').getTime()) return 'Просрочено';
   return score?.count || score?.tasks.length ? 'В процессе' : 'Не начато';
 }
 
+export function inArchive(a: Assignment, now: number) {
+  if (a.group === 'local') return false;
+  if (a.archivedAt || (!a.tasks.length && !a.words.length)) return true;
+  const cutoff = new Date(now);
+  const today = cutoff.setHours(0, 0, 0, 0);
+  cutoff.setDate(cutoff.getDate() - 7);
+  return localDay(a.deadline) < cutoff.getTime() || !!(a.completedAt && a.completedAt < today);
+}
 export function studentPlan(work: Assignment[], progress: (a: Assignment) => Summary, now: number) {
-  const rows = work.map((a) => {
+  const all = work.map((a) => {
     const score = progress(a);
     return { a, score, status: workStatus(a, score, now) };
   });
-  rows.sort((left, right) => left.a.deadline.localeCompare(right.a.deadline));
+  all.sort((left, right) => left.a.deadline.localeCompare(right.a.deadline));
+  const rows = all.filter((row) => !inArchive(row.a, now));
+  const archive = all
+    .filter((row) => inArchive(row.a, now) && row.status !== 'Без содержимого')
+    .reverse();
   const current = rows.filter((row) => row.status === 'Не начато' || row.status === 'В процессе');
   const overdue = rows.filter((row) => row.status === 'Просрочено').reverse();
   const completed = rows.filter((row) => row.status === 'Выполнено').reverse();
   return {
     current,
+    archive,
     overdue,
     completed,
     done: !current.length && !overdue.length && !!completed.length,
@@ -66,9 +80,7 @@ function localDay(iso: string) {
 }
 
 export function groupJournal(group: Group, data: Classroom, now: number) {
-  const cutoff = new Date(now);
-  const today = cutoff.setHours(0, 0, 0, 0);
-  cutoff.setDate(cutoff.getDate() - 7);
+  const today = new Date(now).setHours(0, 0, 0, 0);
   const scores = new Map<string, Map<string, Summary>>();
   for (const score of data.scores) {
     if (score.group !== group.id) continue;
@@ -104,7 +116,7 @@ export function groupJournal(group: Group, data: Classroom, now: number) {
         done,
         empty,
         today: deadline === today,
-        archived: empty || deadline < cutoff.getTime(),
+        archived: inArchive(a, now),
       };
     });
   const current = columns.filter((c) => !c.archived);

@@ -30,7 +30,10 @@ service cloud.firestore {
  allow read: if active() && (profile().admin || me() in resource.data.access);
  match /work/{id}{
  allow read: if member(g);
- allow create,update: if publisher(g) && request.resource.data.group==g && request.resource.data.id==id;
+ // Assignment writes and progress migration are atomic in the assignments callable.
+ }
+ match /workTrash/{id}{
+ allow read: if teacher(g);
  }
  match /materials/{id}{
  allow read: if member(g);

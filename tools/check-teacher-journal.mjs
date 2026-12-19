@@ -150,5 +150,41 @@ export async function checkTeacherJournal(t, db, teacher, url) {
   }
   await work.getByRole('button', { name: /^Первый день/ }).click();
   await expect(t.getByRole('heading', { name: 'Первый день' })).toBeVisible();
+  await button('Редактировать').click();
+  await t.getByPlaceholder('Название задания').fill('Первый день · правка');
+  await button('Добавить пункт').click();
+  await t.getByLabel('Пункт 2', { exact: true }).fill('Прочитать текст');
+  await button('Поднять пункт 2').click();
+  await t.setViewportSize({ width: 390, height: 900 });
+  await fits();
+  if (process.env.KB_SHOTS) await t.screenshot({ path: '.local/p63-editor.png', fullPage: true });
+  t.once('dialog', (d) => d.accept());
+  await button('Сохранить изменения').click();
+  await expect(t.getByRole('heading', { name: 'Первый день · правка' })).toBeVisible();
+  await button('К заданиям').click();
+  await t.setViewportSize({ width: 1280, height: 900 });
+  await t.getByLabel('Выбрать · Первый день · правка').check();
+  await t.getByLabel('Выбрать · Диалог').check();
+  await t.getByRole('button', { name: 'В архив', exact: true }).click();
+  const confirm = (name) =>
+    t.getByRole('dialog').getByRole('button', { name, exact: true }).click();
+  await confirm('В архив');
+  await expect(work).not.toContainText('Диалог');
+  await button(/Архив · 4/).click();
+  await expect(work).toContainText('Первый день · правка');
+  await button('Действия · Диалог').click();
+  await confirm('Вернуть в работу');
+  await t.getByLabel('Новый срок').fill(day(4));
+  await confirm('Вернуть в работу');
+  await button(/Назначенные · 3/).click();
+  await button('Действия · Диалог').click();
+  await confirm('Удалить');
+  await expect(t.getByRole('dialog')).toContainText('30 дней');
+  await confirm('Удалить');
+  await button(/Корзина · 1/).click();
+  await button('Восстановить').click();
+  await confirm('Восстановить');
+  await button(/Назначенные · 3/).click();
+  await expect(work).toContainText('Диалог');
   console.log('Teacher journal, archive, tasks, mobile layout and group memory passed');
 }

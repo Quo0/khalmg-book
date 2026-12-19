@@ -3,139 +3,260 @@
     >Личные черновики для всех групп. Задание появится у учеников только после назначения.</small
   >
 }
-@if (rows().length > 5 || query()) {
-  <input
-    type="search"
-    aria-label="Найти задание"
-    placeholder="Поиск по названию или уроку"
-    [(ngModel)]="query"
-  />
-}
-@if (filtered().length) {
-  <table [attr.aria-label]="drafts() ? 'Черновики' : 'Задания группы'">
-    <thead>
-      <tr>
-        <th>Задание</th>
-        <th>Уроки</th>
-        @if (drafts()) {
-          <th>Порядок</th>
-          <th>Назначение</th>
-        } @else {
-          <th>Срок</th>
-          <th>Выполнили</th>
-          <th>Статус</th>
-        }
-        @if (workspace.teacher()) {
-          <th></th>
-        }
-      </tr>
-    </thead>
-    <tbody>
-      @for (row of filtered(); track row.a.id; let i = $index) {
-        @let a = row.a;
-        <tr>
-          <td class="title">
-            <button class="left" (click)="drafts() ? edit(a) : select.emit(a.id)">
-              <b>{{ a.title || 'Без названия' }}</b><small
-                >Слов {{ a.words.length }} · Пунктов {{ a.tasks.length }}
-                @if (a.materialIds?.length) {
-                  · <i class="pi pi-paperclip"></i> {{ a.materialIds?.length }}
-                }
-              </small>
-            </button>
-          </td>
-          <td>{{ lessonLabel(a) }}</td>
-          @if (drafts()) {
-            <td>
-              <div class="order">
-                <button
-                  class="icon"
-                  aria-label="Выше"
-                  [disabled]="$first || !!query()"
-                  (click)="library.move(i, -1)"
-                >
-                  <i class="pi pi-arrow-up"></i>
-                </button>
-                <button
-                  class="icon"
-                  aria-label="Ниже"
-                  [disabled]="$last || !!query()"
-                  (click)="library.move(i, 1)"
-                >
-                  <i class="pi pi-arrow-down"></i>
-                </button>
-              </div>
-            </td>
-            <td>
-              <button
-                class="outline"
-                [disabled]="!ready(a) || !workspace.activeGroups().length"
-                (click)="publisher.open(a, group()?.id)"
-              >
-                Назначить
-              </button>
-            </td>
-          } @else {
-            <td>{{ a.deadline | date: 'dd.MM.yyyy' }}</td>
-            <td class="count">
-              {{ row.done }} из {{ group()?.members?.length
-              }}<progress [value]="row.done" [max]="group()?.members?.length || 1"></progress>
-            </td>
-            <td [class.late]="row.late">{{ row.status }}</td>
-          }
-          @if (workspace.teacher()) {
-            <td class="more">
-              <button
-                class="icon"
-                [attr.aria-label]="'Действия · ' + a.title"
-                (click)="active = a; menu.showModal()"
-              >
-                <i class="pi pi-ellipsis-h"></i>
-              </button>
-            </td>
-          }
-        </tr>
-      }
-    </tbody>
-  </table>
-} @else {
-  <p class="box">
-    {{
-      query()
-        ? 'Ничего не найдено'
-        : drafts()
-          ? 'Создайте задание и сохраните его как черновик.'
-          : archive()
-            ? 'Архив пуст'
-            : 'Пока нет назначенных заданий.'
-    }}
-  </p>
-}
-<dialog #menu aria-labelledby="action-title">
-  @if (active; as a) {
-    <div class="stack">
-      <div class="bar">
-        <h3 id="action-title">{{ a.title || 'Без названия' }}</h3>
-        <button class="icon" aria-label="Закрыть" (click)="menu.close()">
-          <i class="pi pi-times"></i>
-        </button>
+@if (trash(); as deleted) {
+  <small>Удалённые задания доступны для восстановления 30 дней. Результаты сохранятся.</small>
+  @for (a of deleted; track a.id) {
+    <div class="box bar wrap">
+      <div class="grow">
+        <b>{{ a.title }}</b><small>Удалено {{ a.deletedAt | date: 'dd.MM.yyyy' }}</small>
       </div>
-      @if (drafts()) {
-        <button class="left" (click)="menu.close(); edit(a)">Редактировать</button>
-      }
-      <button class="left" (click)="menu.close(); copy(a)">Создать копию</button>
-      @if (!drafts() && ready(a) && workspace.activeGroups().some(otherGroup)) {
-        <button
-          class="left"
-          (click)="menu.close(); publisher.open(a, workspace.activeGroups().find(otherGroup)?.id)"
-        >
-          Назначить другой группе
-        </button>
-      }
-      @if (drafts()) {
-        <button class="left danger" (click)="menu.close(); remove(a)">Удалить черновик</button>
+      @if (manageable()) {
+        <button class="outline" (click)="prepare(confirmBox, 'restore', [a])">Восстановить</button>
       }
     </div>
+  } @empty {
+    <p class="box">Корзина пуста</p>
   }
+} @else {
+  @if (rows().length > 5 || query()) {
+    <input
+      type="search"
+      aria-label="Найти задание"
+      placeholder="Поиск по названию или уроку"
+      [(ngModel)]="query"
+    />
+  }
+  @if (selected().length) {
+    <div class="bar wrap">
+      <b>Выбрано · {{ selected().length }}</b>
+      @if (!archive()) {
+        <button class="link" (click)="prepare(confirmBox, 'archive', selected())">В архив</button>
+      }
+      <button class="link" (click)="prepare(confirmBox, 'delete', selected())">Удалить</button>
+      <button class="link" (click)="chosen.set([])">Снять выбор</button>
+    </div>
+  }
+  @if (filtered().length) {
+    <table [attr.aria-label]="drafts() ? 'Черновики' : 'Задания группы'">
+      <thead>
+        <tr>
+          @if (manageable()) {
+            <th class="check">
+              <input
+                aria-label="Выбрать все задания"
+                type="checkbox"
+                [checked]="selected().length === filtered().length"
+                (change)="all($event)"
+              />
+            </th>
+          }
+          <th>Задание</th>
+          <th>Уроки</th>
+          @if (drafts()) {
+            <th>Порядок</th>
+            <th>Назначение</th>
+          } @else {
+            <th>Срок</th>
+            <th>Выполнили</th>
+            <th>Статус</th>
+          }
+          @if (workspace.teacher()) {
+            <th></th>
+          }
+        </tr>
+      </thead>
+      <tbody>
+        @for (row of filtered(); track row.a.id; let i = $index) {
+          @let a = row.a;
+          <tr>
+            @if (manageable()) {
+              <td class="check">
+                <input
+                  type="checkbox"
+                  [attr.aria-label]="'Выбрать · ' + a.title"
+                  [checked]="chosen().includes(a.id)"
+                  (change)="toggle(a)"
+                />
+              </td>
+            }
+            <td class="title">
+              <button class="left" (click)="drafts() ? edit(a) : select.emit(a.id)">
+                <b>{{ a.title || 'Без названия' }}</b><small
+                  >Слов {{ a.words.length }} · Пунктов {{ a.tasks.length }}
+                  @if (a.materialIds?.length) {
+                    · <i class="pi pi-paperclip"></i> {{ a.materialIds?.length }}
+                  }
+                </small>
+              </button>
+            </td>
+            <td>{{ lessonLabel(a) }}</td>
+            @if (drafts()) {
+              <td>
+                <div class="order">
+                  <button
+                    class="icon"
+                    aria-label="Выше"
+                    [disabled]="$first || !!query()"
+                    (click)="library.move(i, -1)"
+                  >
+                    <i class="pi pi-arrow-up"></i>
+                  </button>
+                  <button
+                    class="icon"
+                    aria-label="Ниже"
+                    [disabled]="$last || !!query()"
+                    (click)="library.move(i, 1)"
+                  >
+                    <i class="pi pi-arrow-down"></i>
+                  </button>
+                </div>
+              </td>
+              <td>
+                <button
+                  class="outline"
+                  [disabled]="!ready(a) || !workspace.activeGroups().length"
+                  (click)="publisher.open(a, group()?.id)"
+                >
+                  Назначить
+                </button>
+              </td>
+            } @else {
+              <td>{{ a.deadline | date: 'dd.MM.yyyy' }}</td>
+              <td class="count">
+                {{ row.done }} из {{ group()?.members?.length
+                }}<progress [value]="row.done" [max]="group()?.members?.length || 1"></progress>
+              </td>
+              <td [class.late]="row.late">{{ row.status }}</td>
+            }
+            @if (workspace.teacher()) {
+              <td class="more">
+                <button
+                  class="icon"
+                  [attr.aria-label]="'Действия · ' + a.title"
+                  (click)="active = a; menu.showModal()"
+                >
+                  <i class="pi pi-ellipsis-h"></i>
+                </button>
+              </td>
+            }
+          </tr>
+        }
+      </tbody>
+    </table>
+  } @else {
+    <p class="box">
+      {{
+        query()
+          ? 'Ничего не найдено'
+          : drafts()
+            ? 'Создайте задание и сохраните его как черновик.'
+            : archive()
+              ? 'Архив пуст'
+              : 'Пока нет назначенных заданий.'
+      }}
+    </p>
+  }
+  @if (drafts() && library.trash().length) {
+    <details class="box">
+      <summary class="link">Удалённые черновики · {{ library.trash().length }}</summary>
+      <small>Доступны для восстановления 30 дней.</small>
+      @for (d of library.trash(); track d.id) {
+        <div class="bar wrap">
+          <b>{{ d.title || 'Без названия' }}</b
+          ><button class="link" (click)="restoreDraft(d)">Восстановить</button>
+        </div>
+      }
+    </details>
+  }
+  <dialog #menu aria-labelledby="action-title">
+    @if (active; as a) {
+      <div class="stack">
+        <div class="bar">
+          <h3 id="action-title">{{ a.title || 'Без названия' }}</h3>
+          <button class="icon" aria-label="Закрыть" (click)="menu.close()">
+            <i class="pi pi-times"></i>
+          </button>
+        </div>
+        @if (drafts()) {
+          <button class="left" (click)="menu.close(); edit(a)">Редактировать</button>
+        }
+        @if (manageable() && !archive()) {
+          <button class="left" (click)="menu.close(); revise(a)">Редактировать</button>
+          <button class="left" (click)="menu.close(); revise(a, true)">Изменить срок</button>
+        }
+        <button class="left" (click)="menu.close(); copy(a)">Создать копию</button>
+        @if (!drafts() && ready(a) && workspace.activeGroups().some(otherGroup)) {
+          <button
+            class="left"
+            (click)="menu.close(); publisher.open(a, workspace.activeGroups().find(otherGroup)?.id)"
+          >
+            Назначить другой группе
+          </button>
+        }
+        @if (manageable()) {
+          @if (!archive()) {
+            <button class="left" (click)="menu.close(); prepare(confirmBox, 'archive', [a])">
+              Переместить в архив
+            </button>
+          } @else if (ready(a)) {
+            <button class="left" (click)="menu.close(); prepare(confirmBox, 'reopen', [a])">
+              Вернуть в работу
+            </button>
+          }
+          <button class="left danger" (click)="menu.close(); prepare(confirmBox, 'delete', [a])">
+            Удалить
+          </button>
+        }
+        @if (drafts()) {
+          <button class="left danger" (click)="menu.close(); remove(a)">Удалить черновик</button>
+        }
+      </div>
+    }
+  </dialog>
+  <kb-assignment-publisher #publisher />
+}
+<dialog #confirmBox aria-labelledby="confirm-title" (cancel)="busy() && $event.preventDefault()">
+  <form class="stack" (submit)="$event.preventDefault(); apply(confirmBox)">
+    <h3 id="confirm-title">{{ labels[action()] }} · {{ items.length }}</h3>
+    @if (items.length === 1) {
+      <b>{{ items[0].title }}</b>
+    }
+    @switch (action()) {
+      @case ('delete') {
+        <p>Начали · {{ counts.started }}. Выполнили · {{ counts.done }}.</p>
+        <p>
+          Задания исчезнут у учеников. Восстановить их вместе с результатами можно в течение 30
+          дней.
+        </p>
+      }
+      @case ('archive') {
+        <p>Напоминания исчезнут. Ученики смогут открыть задания и продолжить работу в архиве.</p>
+      }
+      @case ('reopen') {
+        <label
+          >Новый срок<input
+            type="date"
+            name="deadline"
+            required
+            [min]="today"
+            [(ngModel)]="deadline"
+        /></label>
+      }
+      @case ('restore') {
+        <p>Задание вернётся в группу с прежним сроком и результатами.</p>
+      }
+    }
+    <div class="bar wrap">
+      <button type="button" class="link" [disabled]="busy()" (click)="confirmBox.close()">
+        Отмена</button
+      ><button
+        class="primary"
+        [disabled]="
+          busy() || !study.online() || (action() === 'reopen' && (!deadline || deadline < today))
+        "
+      >
+        {{ labels[action()] }}
+      </button>
+    </div>
+  </form>
 </dialog>
-<kb-assignment-publisher #publisher />

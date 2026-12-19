@@ -26,6 +26,14 @@ export class TeacherJournal {
   readonly drafts = computed(
     () => this.mode() === 'teach' && this.view() === 'assignments' && this.params().has('drafts'),
   );
+  readonly trash = computed(
+    () => this.mode() === 'teach' && this.view() === 'assignments' && this.params().has('trash'),
+  );
+  readonly deleted = computed(() =>
+    (this.study.classroom().trash ?? []).filter(
+      (a) => a.group === this.group().id && (a.deletedAt ?? 0) + 30 * 86400000 > this.study.now(),
+    ),
+  );
   readonly detail = computed(() => this.params().get('assignment') === this.selected()?.a.id);
   readonly group = input.required<Group>();
   readonly view = input.required<string>();

@@ -1,150 +1,186 @@
 @if (missing) {
-  <p class="box">Черновик недоступен.</p>
+  <p class="box">Задание недоступно для редактирования.</p>
 } @else {
   <div class="bar wrap">
-    <h2>Подготовка задания</h2>
+    <h2>
+      {{ original ? (dueOnly ? 'Изменить срок' : 'Редактировать задание') : 'Подготовка задания' }}
+    </h2>
     <small role="status">{{ message() }}</small>
   </div>
   <fieldset class="stack" [disabled]="saving()">
-    <section class="box stack">
-      <label
-        >Название<input
-          placeholder="Название задания"
-          maxlength="160"
-          [(ngModel)]="a.title"
-          (ngModelChange)="change()"
-      /></label>
-      <div class="bar wrap">
-        <h3>Уроки и слова</h3>
-        <b>Всего слов · {{ a.words.length }}</b>
-      </div>
-      <div class="letters wrap">
-        @for (n of lessonNumbers(a); track n) {
-          <button
-            [class.active]="n === lesson"
-            [attr.aria-pressed]="n === lesson"
-            (click)="lesson = n"
-          >
-            Урок {{ n }} · {{ count(n) }}
-          </button>
-        }
-        @if (lessonNumbers(a).length < lessons.length) {
-          <button class="link" (click)="addLesson()">＋ Добавить урок</button>
-        }
-      </div>
-      <div class="bar wrap">
-        <select
-          class="grow"
-          [ngModel]="lesson"
-          (ngModelChange)="replaceLesson($event)"
-          aria-label="Урок"
-        >
-          @for (l of lessons; track l.id) {
-            <option [ngValue]="l.lesson">Урок {{ l.lesson }} · {{ l.title }}</option>
-          }
-        </select>
-        @if (lessonNumbers(a).length > 1) {
-          <button class="link" (click)="removeLesson(lesson)">Убрать урок</button>
-        }
-      </div>
-      <div class="bar wrap">
-        <a class="link" [routerLink]="['/read', lessons[lesson - 1].vocab]"
-          >Список слов в учебнике ↗</a
-        >
-        <button class="link" (click)="all()">
-          {{ count(lesson) === words().length ? 'Снять выбор' : 'Выбрать все' }} ·
-          {{ words().length }}
-        </button>
-      </div>
-      <div class="letters wrap">
-        @for (w of words(); track w.id) {
-          <button
-            [class.active]="a.words.includes(w.id)"
-            [attr.aria-pressed]="a.words.includes(w.id)"
-            (click)="toggle([w.id])"
-          >
-            {{ w.word || '№ ' + w.number }}
-          </button>
-        }
-      </div>
-      <label
-        >Направление<select [(ngModel)]="a.direction" (ngModelChange)="change()">
-          <option value="k">Калмыцкий → русский</option>
-          <option value="r">Русский → калмыцкий</option>
-          <option value="both">В обе стороны</option>
-        </select></label
-      >
-    </section>
-    <section class="box stack">
-      <div class="bar wrap">
-        <h3>Пункты задания</h3>
-        <button class="link" (click)="add()">＋ Добавить пункт</button>
-      </div>
-      @for (item of items; track item.id; let i = $index) {
-        <div class="bar item">
-          <span>{{ i + 1 }}.</span
-          ><textarea
-            rows="2"
-            class="grow"
-            placeholder="Например, прочитать диалог на странице 32"
-            [attr.aria-label]="'Пункт ' + (i + 1)"
-            [(ngModel)]="item.text"
-            (ngModelChange)="change()"
-          ></textarea>
-          <div>
-            <button
-              class="icon"
-              [disabled]="$first"
-              [attr.aria-label]="'Поднять пункт ' + (i + 1)"
-              (click)="move(i, -1)"
-            >
-              <i class="pi pi-arrow-up"></i>
-            </button>
-            <button
-              class="icon"
-              [disabled]="$last"
-              [attr.aria-label]="'Опустить пункт ' + (i + 1)"
-              (click)="move(i, 1)"
-            >
-              <i class="pi pi-arrow-down"></i>
-            </button>
-          </div>
-          <button
-            class="icon"
-            [attr.aria-label]="'Удалить пункт ' + (i + 1)"
-            (click)="items.splice(i, 1); change()"
-          >
-            <i class="pi pi-trash"></i>
-          </button>
-        </div>
-      } @empty {
-        <small>Ученики отмечают пункты вручную. Слова засчитываются автоматически.</small>
-      }
-    </section>
-    @if (a.group) {
+    @if (original) {
       <section class="box stack">
-        <h3>Материалы уроков</h3>
-        @for (m of files; track m.id) {
-          <label class="file"
-            ><input
-              type="checkbox"
-              [checked]="a.materialIds?.includes(m.id)"
-              (change)="file(m.id)"
-            />
-            {{ m.title }} · Урок {{ m.lesson }}</label
-          >
-        } @empty {
-          <small>Здесь появятся материалы выбранных уроков из раздела «Материалы» группы.</small>
-        }
+        <b
+          >{{ original.title }} · Выполнили {{ results?.done ?? 0 }} из
+          {{ results?.results?.length ?? 0 }}</b
+        >
+        <label
+          >Срок выполнения<input type="date" [(ngModel)]="a.deadline" (ngModelChange)="change()"
+        /></label>
       </section>
     }
+    @if (!original || !dueOnly) {
+      <section class="box stack">
+        <label
+          >Название<input
+            placeholder="Название задания"
+            maxlength="160"
+            [(ngModel)]="a.title"
+            (ngModelChange)="change()"
+        /></label>
+        <div class="bar wrap">
+          <h3>Уроки и слова</h3>
+          <b>Всего слов · {{ a.words.length }}</b>
+        </div>
+        <div class="letters wrap">
+          @for (n of lessonNumbers(a); track n) {
+            <button
+              [class.active]="n === lesson"
+              [attr.aria-pressed]="n === lesson"
+              (click)="lesson = n"
+            >
+              Урок {{ n }} · {{ count(n) }}
+            </button>
+          }
+          @if (lessonNumbers(a).length < lessons.length) {
+            <button class="link" (click)="addLesson()">＋ Добавить урок</button>
+          }
+        </div>
+        <div class="bar wrap">
+          <select
+            class="grow"
+            [ngModel]="lesson"
+            (ngModelChange)="replaceLesson($event)"
+            aria-label="Урок"
+          >
+            @for (l of lessons; track l.id) {
+              <option [ngValue]="l.lesson">Урок {{ l.lesson }} · {{ l.title }}</option>
+            }
+          </select>
+          @if (lessonNumbers(a).length > 1) {
+            <button class="link" (click)="removeLesson(lesson)">Убрать урок</button>
+          }
+        </div>
+        <div class="bar wrap">
+          <a class="link" [routerLink]="['/read', lessons[lesson - 1].vocab]"
+            >Список слов в учебнике ↗</a
+          >
+          <button class="link" (click)="all()">
+            {{ count(lesson) === words().length ? 'Снять выбор' : 'Выбрать все' }} ·
+            {{ words().length }}
+          </button>
+        </div>
+        <div class="letters wrap">
+          @for (w of words(); track w.id) {
+            <button
+              [class.active]="a.words.includes(w.id)"
+              [attr.aria-pressed]="a.words.includes(w.id)"
+              (click)="toggle([w.id])"
+            >
+              {{ w.word || '№ ' + w.number }}
+            </button>
+          }
+        </div>
+        <label
+          >Направление<select [(ngModel)]="a.direction" (ngModelChange)="change()">
+            <option value="k">Калмыцкий → русский</option>
+            <option value="r">Русский → калмыцкий</option>
+            <option value="both">В обе стороны</option>
+          </select></label
+        >
+      </section>
+      <section class="box stack">
+        <div class="bar wrap">
+          <h3>Пункты задания</h3>
+          <button class="link" (click)="add()">＋ Добавить пункт</button>
+        </div>
+        @for (item of items; track item.id; let i = $index) {
+          <div class="bar item">
+            <span>{{ i + 1 }}.</span
+            ><textarea
+              rows="2"
+              class="grow"
+              placeholder="Например, прочитать диалог на странице 32"
+              [attr.aria-label]="'Пункт ' + (i + 1)"
+              [(ngModel)]="item.text"
+              (ngModelChange)="change()"
+            ></textarea>
+            <div>
+              <button
+                class="icon"
+                [disabled]="$first"
+                [attr.aria-label]="'Поднять пункт ' + (i + 1)"
+                (click)="move(i, -1)"
+              >
+                <i class="pi pi-arrow-up"></i>
+              </button>
+              <button
+                class="icon"
+                [disabled]="$last"
+                [attr.aria-label]="'Опустить пункт ' + (i + 1)"
+                (click)="move(i, 1)"
+              >
+                <i class="pi pi-arrow-down"></i>
+              </button>
+            </div>
+            <button
+              class="icon"
+              [attr.aria-label]="'Удалить пункт ' + (i + 1)"
+              (click)="items.splice(i, 1); change()"
+            >
+              <i class="pi pi-trash"></i>
+            </button>
+          </div>
+        } @empty {
+          <small>Ученики отмечают пункты вручную. Слова засчитываются автоматически.</small>
+        }
+      </section>
+      @if (a.group) {
+        <section class="box stack">
+          <h3>Материалы уроков</h3>
+          @for (m of files; track m.id) {
+            <label class="file"
+              ><input
+                type="checkbox"
+                [checked]="a.materialIds?.includes(m.id)"
+                (change)="file(m.id)"
+              />
+              {{ m.title }} · Урок {{ m.lesson }}</label
+            >
+          } @empty {
+            <small>Здесь появятся материалы выбранных уроков из раздела «Материалы» группы.</small>
+          }
+        </section>
+      }
+    }
   </fieldset>
+  @if (original && changedWork) {
+    <div class="box stack" role="status">
+      <b>Меняется состав задания</b>
+      <p>
+        Уже выполненные упражнения и ответы по прежним словам сохранятся. После добавления работы
+        или смены направления ученикам может понадобиться продолжить занятие.
+      </p>
+      <button class="link left" (click)="copy()">Сохранить отдельным черновиком</button>
+    </div>
+  }
   <div class="actions bar wrap">
-    <button class="outline" (click)="save()" [disabled]="saving()">Сохранить черновик</button>
-    @if (workspace.activeGroups().length) {
-      <button class="primary" (click)="save(publisher)" [disabled]="saving() || !ready(a)">
-        Назначить →
+    @if (original) {
+      <button class="outline" (click)="back()" [disabled]="saving()">Отмена</button>
+      <button
+        class="primary"
+        [disabled]="saving() || !study.online() || !a.deadline || !ready(a)"
+        (click)="update()"
+      >
+        Сохранить изменения
       </button>
+    } @else {
+      <button class="outline" (click)="save()" [disabled]="saving()">Сохранить черновик</button>
+      @if (workspace.activeGroups().length) {
+        <button class="primary" (click)="save(publisher)" [disabled]="saving() || !ready(a)">
+          Назначить →
+        </button>
+      }
     }
   </div>
   <kb-assignment-publisher #publisher />
