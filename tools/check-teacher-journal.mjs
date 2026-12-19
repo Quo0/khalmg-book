@@ -96,6 +96,10 @@ export async function checkTeacherJournal(t, db, teacher, url) {
   await fits();
   if (process.env.KB_SHOTS) await t.screenshot({ path: '.local/p52-mobile.png' });
   await button(/Баир К. · Урок 2.1/).click();
+  await expect(button('Новое задание')).toHaveCount(0);
+  await button('Действия группы').click();
+  await expect(button('Новое задание')).toBeVisible();
+  await t.keyboard.press('Escape');
   await expect(t.getByText('✓ Упражнение II')).toBeVisible();
   await expect(t.getByText('○ Упражнение I')).toBeVisible();
   await expect(t.getByText(/Изменено /)).toBeVisible();
@@ -111,6 +115,28 @@ export async function checkTeacherJournal(t, db, teacher, url) {
   await chooseMode(t, 'Ученик');
   await expect(t.locator('kb-teacher-journal')).toHaveCount(0);
   await chooseMode(t, 'Преподаватель');
+  await expect(t.getByRole('heading', { name: 'Мои группы' })).toBeVisible();
+  await t.getByRole('link', { name: 'Урок 2.1 · Выполнили 0 из 5' }).click();
+  await expect(t.getByRole('heading', { name: 'Урок 2.1' })).toBeVisible();
+  await t.goBack();
+  await expect(t.getByRole('heading', { name: 'Мои группы' })).toBeVisible();
+  await t.mouse.move(0, 0);
+  for (const width of [320, 390, 1280]) {
+    await t.setViewportSize({ width, height: 900 });
+    for (const colorScheme of ['light', 'dark']) {
+      await t.emulateMedia({ colorScheme });
+      await fits();
+      if (process.env.KB_SHOTS)
+        await t.screenshot({
+          path: '.local/p61-' + width + '-' + colorScheme + '.png',
+          fullPage: true,
+        });
+    }
+  }
+  await t.getByRole('link', { name: 'С просрочками в группе «Вечерняя группа»' }).click();
+  await expect(t.locator('kb-teacher-journal .member')).toHaveCount(3);
+  await t.goBack();
+  await t.getByRole('link', { name: 'Вечерняя группа', exact: true }).click();
   await expect(t.getByRole('heading', { name: 'Вечерняя группа' })).toBeVisible();
   console.log('Teacher journal, archive, tasks, mobile layout and group memory passed');
 }

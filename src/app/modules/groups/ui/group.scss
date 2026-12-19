@@ -19,57 +19,24 @@
     display: none;
   }
 }
-.refresh {
-  margin-left: auto;
-  color: var(--dim);
-  font-size: 14px;
-  white-space: nowrap;
-}
-.refresh,
-.create {
-  min-height: 40px;
-}
-.create {
-  align-self: flex-start;
-  color: var(--dim);
-}
-.refresh .pi,
-.create .pi {
-  font-size: 13px;
-  margin-right: 4px;
-}
-.group-name {
-  min-width: 0;
-  max-width: calc(100% - 112px);
-}
-.picker {
-  display: inline-flex;
-  align-items: center;
-  gap: 14px;
-  max-width: 100%;
-  position: relative;
-}
-.picker h1 {
-  overflow-wrap: anywhere;
-}
-.picker select {
+kb-group-header select {
   position: absolute;
   inset: 0;
   opacity: 0;
   height: 100%;
   cursor: pointer;
 }
-.picker:focus-within {
-  outline: 3px solid var(--gold);
-  outline-offset: 3px;
-  border-radius: 4px;
+nav a {
+  padding-block: 10px;
+  font-weight: 600;
+  color: var(--dim);
 }
-.group-name small {
-  margin-top: 5px;
+nav a[aria-current] {
+  color: var(--green);
+  border-bottom: 3px solid currentColor;
 }
-.commands {
-  display: flex;
-  gap: 10px;
+form input {
+  flex: 1 1 200px;
 }
 nav {
   display: flex;
@@ -92,9 +59,7 @@ nav button[aria-current] {
   color: var(--green);
   border-color: currentColor;
 }
-nav button:not([aria-current]):hover,
-.refresh:hover,
-.create:hover {
+nav button:not([aria-current]):hover {
   color: var(--accent);
 }
 nav b {
@@ -133,10 +98,6 @@ nav b,
   nav .pi {
     display: none;
   }
-  .commands button {
-    font-size: 14px;
-    padding-inline: 12px;
-  }
 }
 @media (max-width: 600px) {
   nav {
@@ -149,18 +110,6 @@ nav b,
   nav b {
     padding: 1px 3px;
     font-size: 11px;
-  }
-  .commands {
-    width: 100%;
-    gap: 8px;
-  }
-  .commands .primary {
-    order: -1;
-  }
-  .commands button {
-    flex: auto;
-    padding-inline: 6px;
-    gap: 6px;
   }
   .question {
     display: grid;
@@ -178,8 +127,5 @@ nav b,
   nav {
     justify-content: flex-start;
     column-gap: 13px;
-  }
-  .commands button {
-    font-size: 13px;
   }
 }

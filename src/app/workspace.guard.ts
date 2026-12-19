@@ -44,6 +44,16 @@ export const workspaceGuard: CanActivateFn = async (route) => {
     );
   }
   if (!workspace.canSwitch(next)) return false;
+  if (next === 'teacher' && workspace.teacher() && router.url.split('?')[0] === '/group') {
+    const from = router.parseUrl(router.url).queryParamMap;
+    if (
+      (page !== 'group' ||
+        from.get('group') !== params.get('group') ||
+        from.get('view') !== params.get('view')) &&
+      !workspace.canLeaveGroup()
+    )
+      return false;
+  }
   // Restore the context of shared pages (e.g. the book) on Back and Forward.
   if (nav && modes.length > 1) nav.extras.state = { ...nav.extras.state, kbMode: next };
   return true;

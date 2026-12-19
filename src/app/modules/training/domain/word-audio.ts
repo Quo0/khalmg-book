@@ -1,7 +1,14 @@
-import { canTeach, Classroom, Group, Profile, WordAudio } from '../../../core/domain/cloud';
+import {
+  canPublish,
+  canTeach,
+  Classroom,
+  Group,
+  Profile,
+  WordAudio,
+} from '../../../core/domain/cloud';
 
 export function publicationGroups(user: Profile | null, groups: Group[]) {
-  return groups.filter((g) => g.teacher === user?.id && canTeach(user, g));
+  return groups.filter((g) => g.teacher === user?.id && canPublish(user, g));
 }
 
 export function wordAudioPath(take: Omit<WordAudio, 'name' | 'publishedAt'>) {

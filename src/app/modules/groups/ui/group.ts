@@ -4,6 +4,9 @@ import { NgTemplateOutlet } from '@angular/common';
 import { QuestionsService } from '../../../core/application/questions.service';
 import { Workspace, watchDraft } from '../../../core/application/workspace';
 import { TeacherJournal } from './teacher-journal';
+import { TeacherOverviewPage } from './teacher-overview';
+import { GroupHeader } from './group-header';
+import { teacherOverview, waitingForTeacher } from '../../../core/domain/journal';
 import { StudentAssignments } from './student-assignments';
 import { ClassroomService } from '../../../core/application/classroom.service';
 import { Invitations } from './invitations';
@@ -24,6 +27,8 @@ import { QuestionList } from '../../questions/ui/question-list';
     Invitations,
     NgTemplateOutlet,
     TeacherJournal,
+    TeacherOverviewPage,
+    GroupHeader,
     StudentAssignments,
     AssignmentComposer,
     MaterialComposer,
@@ -43,7 +48,7 @@ export class GroupPage {
   private readonly creationKey = 'kb-create-group:' + this.user.id;
   readonly creating = signal(false);
   private readonly lastKey = 'kb-teaching-group:' + this.user.id;
-  private readonly lastGroup = signal(localStorage.getItem(this.lastKey));
+  readonly lastGroup = signal(localStorage.getItem(this.lastKey));
   private readonly router = inject(Router);
   private readonly params = toSignal(inject(ActivatedRoute).queryParamMap, { requireSync: true });
   readonly mode = this.workspace.groupMode;
@@ -77,7 +82,7 @@ export class GroupPage {
     void this.study.run(async () => {
       await this.study.sync();
       await this.classroom.refresh();
-      if (this.canReadQuestions()) await this.questions.refresh();
+      if (this.workspace.teacher()) await this.questions.refresh();
     });
   }
   enrol(group: string) {
@@ -86,13 +91,38 @@ export class GroupPage {
       await this.navigate('learn', group);
     });
   }
-  readonly selected = computed(
-    () => this.params().get('group') ?? (this.mode() === 'teach' ? this.lastGroup() : null),
+  readonly archived = computed(
+    () =>
+      this.params().get('scope') === 'archived' &&
+      (this.workspace.teacher() || !!this.workspace.archivedGroups().length),
   );
-  readonly multiple = computed(() => this.workspace.student() && this.groups().length > 1);
+  readonly compact = computed(() => this.params().has('member'));
+  readonly summary = computed(() =>
+    teacherOverview(
+      this.groups(),
+      this.study.classroom(),
+      this.questions.threads(),
+      this.study.now(),
+    ),
+  );
+  readonly multiple = computed(
+    () =>
+      this.workspace.student() &&
+      (this.groups().length > 1 || !!this.workspace.archivedGroups().length),
+  );
   current = computed(() => {
-    const selected = this.groups().find((g) => g.id === this.selected());
+    const selected = this.groups().find((g) => g.id === this.params().get('group'));
+    if (this.workspace.teacher())
+      return this.params().get('view') === 'create' ? undefined : selected;
     return this.multiple() ? selected : (selected ?? this.groups()[0]);
+  });
+  readonly studentRows = computed(() => {
+    const rows = this.workspace.studentPlans();
+    return this.archived()
+      ? rows
+          .filter((r) => r.group.archivedAt)
+          .sort((a, b) => b.group.archivedAt! - a.group.archivedAt!)
+      : rows.filter((r) => !r.group.archivedAt);
   });
   readonly overview = computed(() => this.multiple() && !this.current());
   readonly managing = computed(() => !this.workspace.student() && !!this.current());
@@ -104,13 +134,7 @@ export class GroupPage {
     this.canReadQuestions()
       ? this.questions
           .threads()
-          .filter(
-            (q) =>
-              q.role === 'teacher' &&
-              q.group === this.current()?.id &&
-              q.target &&
-              q.last === 'student',
-          )
+          .filter((q) => q.group === this.current()?.id && waitingForTeacher(q))
       : [],
   );
   readonly tabs = [
@@ -124,6 +148,7 @@ export class GroupPage {
     const p = this.params();
     const view = p.get('view') ?? (p.has('questions') ? 'questions' : 'journal');
     if (this.workspace.admin() && view === 'new') return 'journal';
+    if (this.current()?.archivedAt && (view === 'new' || view === 'invite')) return 'journal';
     if (view === 'questions' && !this.canReadQuestions()) return 'journal';
     return [
       'assignments',
@@ -141,6 +166,14 @@ export class GroupPage {
     return this.router.navigate(['/group'], {
       queryParams: { mode: this.mode(), group: this.current()?.id, view, assignment },
     });
+  }
+  switchGroup(group: string) {
+    const view = this.tabs.some((t) => t.key === this.view()) ? this.view() : 'journal';
+    return this.router.navigate(['/group'], { queryParams: { mode: this.mode(), group, view } });
+  }
+  cancelCreation() {
+    this.title = '';
+    return this.navigate(this.mode());
   }
   readonly plan = computed(() =>
     this.user.local
@@ -172,7 +205,7 @@ export class GroupPage {
     this.expanded.update((values) => ({ ...values, [key]: !this.shown(number) }));
   }
   readonly showCreation = computed(
-    () => !this.workspace.student() && (!this.managing() || this.view() === 'create'),
+    () => !this.workspace.student() && (!this.groups().length || this.view() === 'create'),
   );
 
   private pendingCreation(): { title: string; requestId: string } | undefined {

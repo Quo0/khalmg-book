@@ -26,6 +26,7 @@ export interface Membership {
 }
 export interface Group {
   id: string;
+  archivedAt?: number;
   title: string;
   teacher: string;
   teacherEpoch?: number;
@@ -35,6 +36,9 @@ export interface Group {
 export function canTeach(user: Profile | null, group?: Group): boolean {
   if (!user || user.local || user.status !== 'active') return false;
   return user.admin === true || (user.teacher === true && (!group || group.teacher === user.id));
+}
+export function canPublish(user: Profile | null, group: Group): boolean {
+  return !group.archivedAt && canTeach(user, group);
 }
 export interface Assignment {
   id: string;
@@ -93,6 +97,7 @@ export interface Directory {
   events: AuditEntry[];
 }
 export type ManagementAction =
+  | { action: 'archive' | 'restore'; group: string }
   | { action: 'remove' | 'transfer'; id: string; group: string }
   | { action: 'enrol'; group: string }
   | { action: 'block'; id: string; blocked: boolean }

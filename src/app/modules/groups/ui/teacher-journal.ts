@@ -35,6 +35,11 @@ export class TeacherJournal {
   readonly journal = computed(() =>
     groupJournal(this.group(), this.study.classroom(), this.study.now()),
   );
+  readonly lateOnly = computed(() => this.params().get('late') === '1');
+  readonly students = computed(() => {
+    const data = this.journal();
+    return this.lateOnly() ? data.rows.filter((row) => data.late.has(row.member.id)) : data.rows;
+  });
   readonly member = computed(() =>
     this.journal().rows.find((row) => row.member.id === this.params().get('member')),
   );

@@ -1,3 +1,18 @@
+@for (group of completedGroups(); track group.id) {
+  <section class="box ended bar wrap">
+    <div class="grow">
+      <b
+        ><i class="pi pi-check-circle" aria-hidden="true"></i> {{ group.title }} · Группа
+        завершена</b
+      >
+      <small>Вы можете продолжать заниматься самостоятельно.</small>
+    </div>
+    <a class="link" routerLink="/group" [queryParams]="{ mode: 'learn', group: group.id }"
+      >Открыть задания</a
+    >
+    <button class="link" (click)="hide(group)">Скрыть</button>
+  </section>
+}
 @if (plans().length) {
   <div class="plans" [class.multiple]="plans().length > 1">
     @for (plan of plans(); track plan.group?.id; let first = $first) {

@@ -3,7 +3,7 @@ import { Component, computed, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { StudyService } from '../../../core/application/study.service';
-import { canTeach } from '../../../core/domain/cloud';
+import { canPublish } from '../../../core/domain/cloud';
 import { lessons } from '../../books/domain/book';
 import { materialKind, materialTypes } from '../domain/material';
 import { MaterialComposer } from './material-composer';
@@ -66,13 +66,14 @@ export class LessonMaterials {
       ? this.groups()[0]
       : this.groups().find((g) => g.id === this.selected()),
   );
-  readonly publisher = computed(() =>
-    this.workspace.teacher() && canTeach(this.study.user(), this.group())
-      ? this.group()
-      : undefined,
-  );
+  readonly publisher = computed(() => {
+    const group = this.group();
+    return this.workspace.teacher() && group && canPublish(this.study.user(), group)
+      ? group
+      : undefined;
+  });
   readonly canPublish = computed(
-    () => this.workspace.teacher() && this.groups().some((g) => canTeach(this.study.user(), g)),
+    () => this.workspace.teacher() && this.groups().some((g) => canPublish(this.study.user(), g)),
   );
   readonly items = computed(() =>
     this.workspace

@@ -105,6 +105,7 @@ exports.createGroup = transaction(async (tx, p, d) => {
 });
 function include(tx, snapshot, p, inviter) {
   const g = snapshot.data();
+  requireAccess(!g.archivedAt);
   requireAccess(g.teacher !== p.id && !g.members.some((m) => m.id === p.id));
   const membership = { id: p.id, name: p.name, invitedBy: person(inviter), joinedAt: Date.now() };
   tx.update(snapshot.ref, {
@@ -130,7 +131,9 @@ async function invitationScope(tx, p, d) {
     return null;
   }
   requireAccess(d.role === 'student');
-  return managed(tx, p, d.group);
+  const group = await managed(tx, p, d.group);
+  requireAccess(!group.get('archivedAt'));
+  return group;
 }
 async function findRecipient(email) {
   try {
@@ -437,9 +440,16 @@ exports.addMember = onCall(async (req) => {
         events: events.docs.map((doc) => doc.data()),
       };
     }
-    requireAccess(['enrol', 'remove', 'transfer'].includes(d.action));
+    requireAccess(['enrol', 'remove', 'transfer', 'archive', 'restore'].includes(d.action));
     const group = await managed(tx, p, d.group),
       g = group.data();
+    if (d.action === 'archive' || d.action === 'restore') {
+      const archive = d.action === 'archive';
+      if (!!g.archivedAt === archive) return;
+      tx.update(group.ref, { archivedAt: archive ? Date.now() : FieldValue.delete() });
+      log(tx, p, archive ? 'Группа завершена' : 'Группа восстановлена', g.title, g.id);
+      return;
+    }
     if (d.action === 'enrol') {
       requireAccess(p.admin);
       tx.update(signed(req), include(tx, group, p, p));

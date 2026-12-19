@@ -76,13 +76,17 @@ import { InviteRequest } from '../../../core/domain/cloud';
           >
         </div>
         @if (i.status === 'pending' && i.expires > study.now()) {
-          <p>Действует до {{ i.expires | date: 'dd.MM HH:mm' }}</p>
+          @if (archived().has(i.group)) {
+            <p>Группа завершена. Вступление приостановлено.</p>
+          } @else {
+            <p>Действует до {{ i.expires | date: 'dd.MM HH:mm' }}</p>
+          }
           <button class="link" (click)="revoke(i.id)">Отозвать приглашение</button>
         } @else {
           <small>{{
             i.status === 'accepted' ? 'Принято' : i.status === 'revoked' ? 'Отозвано' : 'Срок истёк'
           }}</small>
-          @if (i.status !== 'accepted') {
+          @if (i.status !== 'accepted' && !archived().has(i.group)) {
             <button class="link" [disabled]="service.issuing()" (click)="issue(i)">
               Выдать новую ссылку
             </button>
@@ -99,6 +103,15 @@ export class Invitations {
 
   group = input('');
   service = inject(ClassroomService);
+  readonly archived = computed(
+    () =>
+      new Set(
+        this.service
+          .groups()
+          .filter((g) => g.archivedAt)
+          .map((g) => g.id),
+      ),
+  );
   study = inject(StudyService);
   name = '';
   email = '';

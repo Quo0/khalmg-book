@@ -123,6 +123,9 @@
         @for (g of service.groups(); track g.id) {
           <section class="box stack">
             <h2>{{ g.title }}</h2>
+            @if (g.archivedAt) {
+              <small>Группа завершена {{ g.archivedAt | date: 'dd.MM.yyyy' }}</small>
+            }
             <p>{{ g.teacherName }} · Учеников {{ g.members.length }}</p>
             <a class="action" routerLink="/group" [queryParams]="{ mode: 'all', group: g.id }"
               >Ученики и задания →</a

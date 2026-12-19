@@ -36,6 +36,9 @@ const classroom = {
 };
 
 it('публикация доступна только в собственных группах преподавателя', () => {
+  const ended = { ...groups[0], archivedAt: 1 };
+  expect(publicationGroups(user, [ended])).toEqual([]);
+  expect(audioByWord(user, { ...classroom, groups: [ended] }).get(take.word)).toEqual([take]);
   expect(publicationGroups(user, groups).map((g) => g.id)).toEqual(['a', 'b']);
   for (const profile of [
     null,

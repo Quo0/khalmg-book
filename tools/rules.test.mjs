@@ -136,6 +136,30 @@ try {
   await assertSucceeds(getBytes(ref(student.storage(), sound)));
   await assertFails(getBytes(ref(other.storage(), sound)));
   await assertFails(getBytes(ref(blocked.storage(), sound)));
+  await env.withSecurityRulesDisabled((ctx) =>
+    setDoc(doc(ctx.firestore(), 'groups/one'), { archivedAt: Date.now() }, { merge: true }),
+  );
+  await assertSucceeds(getDoc(doc(s, work)));
+  await assertSucceeds(getDoc(doc(t, score)));
+  await assertSucceeds(getBytes(ref(student.storage(), sound)));
+  await assertFails(setDoc(doc(t, work), { id: 'x', group: 'one' }));
+  await assertFails(setDoc(doc(t, pronunciation), { ...take, id: crypto.randomUUID() }));
+  await assertFails(
+    setDoc(doc(t, 'groups/one/materials/x'), {
+      group: 'one',
+      id: 'x',
+      path: '',
+      url: 'https://example.test/',
+    }),
+  );
+  for (const key of [
+    path + '-archive',
+    'wordAudio/one/' + word + '/teacher/' + crypto.randomUUID(),
+  ]) {
+    await assertFails(
+      uploadBytes(ref(teacher.storage(), key), new Uint8Array([5]), { contentType: 'audio/mpeg' }),
+    );
+  }
   console.log('Firestore and Storage access checks passed');
 } finally {
   await env.clearFirestore();

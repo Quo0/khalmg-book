@@ -65,6 +65,7 @@ export class AssignmentComposer {
         this.study.flash('Сохранено');
         this.choices.clear();
         this.taskTitle = this.tasks = '';
+        if (!this.local) this.deadline = '';
         this.published.emit(a.id);
       })
       .finally(() => this.saving.set(false));

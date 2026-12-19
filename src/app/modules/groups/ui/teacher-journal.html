@@ -78,19 +78,30 @@
       <p class="empty">Заданий пока нет.</p>
     }
   </section>
-  @if (!result()) {
+  @if (!result() && (!group().archivedAt || mode() === 'all')) {
     <button class="link left" (click)="remove(row.member)">Исключить из группы</button>
   }
 } @else if (view() === 'students') {
   <section class="panel">
-    <h2 class="section">Ученики · {{ data.rows.length }}</h2>
-    @for (row of data.rows; track row.member.id; let i = $index) {
+    <div class="section bar wrap">
+      <h2>{{ lateOnly() ? 'С просрочками' : 'Ученики' }} · {{ students().length }}</h2>
+      @if (lateOnly() || data.late.size) {
+        <button class="link" (click)="change({ late: lateOnly() ? null : '1' })">
+          {{ lateOnly() ? 'Все ученики' : 'С просрочками · ' + data.late.size }}
+        </button>
+      }
+    </div>
+    @for (row of students(); track row.member.id; let i = $index) {
       <div class="member">
         <ng-container *ngTemplateOutlet="name; context: { $implicit: row.member, index: i }" />
         <span>Выполнено {{ row.done }} из {{ data.total }}</span>
       </div>
     } @empty {
-      <ng-container *ngTemplateOutlet="noMembers" />
+      @if (lateOnly()) {
+        <p class="empty">Сейчас нет просрочек.</p>
+      } @else {
+        <ng-container *ngTemplateOutlet="noMembers" />
+      }
     }
   </section>
 } @else {
@@ -154,7 +165,7 @@
               : 'Заданий пока нет'
         }}
       </h2>
-      @if (!archive() && mode() === 'teach') {
+      @if (!archive() && mode() === 'teach' && !group().archivedAt) {
         <p>Нажмите «Новое задание», чтобы выбрать слова и упражнения для группы.</p>
       }
       @if (!data.rows.length) {

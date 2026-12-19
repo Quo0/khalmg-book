@@ -1,0 +1,225 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+}
+.refresh {
+  margin-left: auto;
+  min-width: 42px;
+  min-height: 42px;
+  color: var(--dim);
+  font-size: 14px;
+}
+.refresh i {
+  font-size: 13px;
+  margin-right: 4px;
+}
+nav,
+.stats,
+.stats span {
+  display: flex;
+  align-items: center;
+}
+nav {
+  gap: 6px;
+  flex-wrap: wrap;
+}
+nav a {
+  color: var(--dim);
+  font-weight: 600;
+  border-radius: 12px;
+  padding: 10px 15px;
+}
+nav a:not([aria-current]):hover {
+  background: var(--mint);
+}
+nav [aria-current] {
+  background: var(--green);
+  color: var(--paper);
+}
+input {
+  width: min(100%, 290px);
+}
+.stats {
+  gap: 8px 26px;
+  flex-wrap: wrap;
+  color: var(--dim);
+  font-size: 15px;
+}
+.stats span {
+  gap: 8px;
+}
+.notice {
+  color: var(--accent);
+  font-weight: 600;
+}
+.sheet {
+  border-radius: var(--radius);
+  border: 1px solid var(--line);
+  background: var(--paper);
+  overflow: clip;
+}
+table {
+  border-collapse: collapse;
+  width: 100%;
+  table-layout: fixed;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+th,
+td {
+  padding: 17px 14px;
+}
+th:first-child {
+  width: 26%;
+  padding-left: 22px;
+}
+th:nth-child(2) {
+  width: 24%;
+}
+thead {
+  background: color-mix(in srgb, var(--paper) 50%, var(--bg));
+  font-size: 14px;
+  color: var(--dim);
+}
+thead th {
+  padding-block: 14px;
+  font-weight: 600;
+}
+tbody tr {
+  border-top: 1px solid var(--line);
+}
+tbody th {
+  font-weight: 400;
+}
+tbody a {
+  display: block;
+}
+tbody a:hover {
+  text-decoration: underline;
+}
+.name b {
+  font-size: 18px;
+  color: var(--green);
+}
+.name i {
+  font-size: 11px;
+}
+.recent {
+  color: var(--green);
+  font-size: 12px;
+  margin-top: 3px;
+}
+.recent i {
+  font-size: 11px;
+}
+.completion a {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--green);
+}
+.fraction {
+  white-space: nowrap;
+}
+progress {
+  display: block;
+  height: 6px;
+  margin-top: 6px;
+}
+.zero {
+  color: var(--dim);
+}
+.mobile {
+  display: none;
+}
+@media (max-width: 880px) {
+  .sheet,
+  tbody {
+    display: grid;
+    gap: 12px;
+    border: none;
+    background: none;
+    overflow: visible;
+  }
+  table {
+    display: block;
+  }
+  thead,
+  .zero {
+    display: none;
+  }
+  tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: center;
+    gap: 10px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 16px;
+    background: var(--paper);
+  }
+  td,
+  th:first-child {
+    width: auto;
+    padding: 0;
+  }
+  th:first-child {
+    grid-column: 1/-1;
+    border-bottom: 1px solid var(--line);
+    padding-bottom: 10px;
+  }
+  .name b,
+  .name small {
+    display: inline;
+  }
+  .name small {
+    margin-left: 10px;
+  }
+  .mobile {
+    display: inline;
+  }
+  td:has(.zero) {
+    display: none;
+  }
+  .assignment:not(:has(a)),
+  td:has(.notice) {
+    grid-column: 1/-1;
+  }
+  .notice,
+  .assignment,
+  .completion a,
+  .stats {
+    font-size: 14px;
+  }
+  .stats {
+    gap: 6px 16px;
+  }
+}
+@media (max-width: 620px) {
+  :host {
+    gap: 14px;
+  }
+  .refresh span {
+    display: none;
+  }
+  .refresh i {
+    font-size: 16px;
+  }
+  .heading .primary {
+    width: 100%;
+  }
+  nav a {
+    padding: 10px 12px;
+    font-size: 14px;
+  }
+  input {
+    width: 100%;
+  }
+  .heading {
+    margin: 0;
+  }
+  .stats {
+    display: grid;
+  }
+}

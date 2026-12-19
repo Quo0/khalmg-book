@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Assignment, Group, emptyClass } from './cloud';
-import { groupJournal, groupPlans, studentPlan, workStatus } from './journal';
+import { groupJournal, groupPlans, studentPlan, workStatus, teacherOverview } from './journal';
+import { QuestionThread } from './questions';
 
 const group: Group = { id: 'a', title: 'А', teacher: 't', members: [{ id: 's', name: 'Ученик' }] };
 const work: Assignment = {
@@ -15,6 +16,62 @@ const work: Assignment = {
 };
 const score = { group: 'a', assignment: 'w', student: 's', count: 1, tasks: [0] };
 const now = new Date(2026, 11, 17, 15).getTime();
+
+it('обзор разделяет одинаковые задания, сводит учеников и учитывает только актуальные просрочки', () => {
+  const b = { ...group, id: 'b', title: 'Б' };
+  const c = { ...group, id: 'c', title: 'В', members: [{ id: 'other', name: 'Другой' }] };
+  const ended = { ...c, id: 'end', archivedAt: 12, members: [{ id: 'old', name: 'Бывший' }] };
+  const next = { ...work, deadline: '2026-12-17' };
+  const question: QuestionThread = {
+    id: 'q',
+    group: 'a',
+    title: 'А',
+    teacherName: 'Имя',
+    page: 25,
+    role: 'teacher',
+    visibility: 'private',
+    target: { group: 'a', teacher: 't', teacherEpoch: 0, joinedAt: 1, visibility: 'private' },
+    last: 'student',
+    preview: '…',
+    updatedAt: 1,
+    unread: false,
+    seq: 1,
+  };
+  const data = teacherOverview(
+    [b, ended, c, group],
+    {
+      ...emptyClass(),
+      work: [
+        { ...work, id: 'late' },
+        { ...work, id: 'alsoLate' },
+        { ...work, group: 'b', id: 'late' },
+        { ...work, group: 'c', deadline: '2026-12-09' },
+        { ...next, group: 'c', words: [], tasks: [] },
+        { ...next, id: 'later', deadline: '2026-12-18' },
+        next,
+        { ...next, group: 'b' },
+      ],
+      scores: [score],
+    },
+    [
+      question,
+      { ...question, target: undefined },
+      { ...question, last: 'teacher' },
+      { ...question, role: 'student' },
+      { ...question, group: 'end' },
+    ],
+    now,
+  );
+  expect(data).toMatchObject({ students: 2, late: 1, waiting: 1 });
+  expect(
+    data.active.map((r) => [r.group.id, r.next?.a.id, r.next?.done, r.late, r.waiting]),
+  ).toEqual([
+    ['a', 'w', 1, 1, 1],
+    ['b', 'w', 0, 1, 0],
+    ['c', undefined, undefined, 0, 0],
+  ]);
+  expect(data.archived.map((r) => r.group.id)).toEqual(['end']);
+});
 
 describe('Задания ученика по группам', () => {
   const b = { ...group, id: 'b', title: 'Б' };

@@ -1,0 +1,150 @@
+@let g = group();
+@if (workspace.teacher()) {
+  <a
+    class="link back"
+    routerLink="/group"
+    [queryParams]="{ mode: 'teach', scope: g.archivedAt ? 'archived' : null }"
+    >← Мои группы</a
+  >
+} @else {
+  <a class="link back" routerLink="/admin" [queryParams]="{ tab: 2 }">← Все группы</a>
+}
+<header [class.compact]="compact()">
+  <div class="name">
+    <h1 [attr.aria-label]="g.title">
+      @if (workspace.teacher() && active().length > (g.archivedAt ? 0 : 1)) {
+        <button
+          #picker
+          class="picker"
+          aria-label="Сменить группу"
+          aria-haspopup="dialog"
+          (click)="show(picker, groups)"
+        >
+          <span>{{ g.title }}</span><i class="pi pi-chevron-down" aria-hidden="true"></i>
+        </button>
+      } @else {
+        {{ g.title }}
+        @if (workspace.admin()) {
+          <i class="pi pi-chevron-down" aria-hidden="true"></i><ng-content />
+        }
+      }
+    </h1>
+    <small>
+      {{ quantity(g.members.length, 'ученик', 'ученика', 'учеников') }}
+      @if (workspace.admin()) {
+        · Преподаватель {{ g.teacherName || '—' }}
+      }
+      @if (g.archivedAt) {
+        · <b>Группа завершена {{ g.archivedAt | date: 'dd.MM.yyyy' }}</b>
+      }
+    </small>
+  </div>
+  @if (g.archivedAt) {
+    <button
+      class="outline restore"
+      [disabled]="saving() || !study.online()"
+      (click)="changeArchive(false)"
+    >
+      <i class="pi pi-replay" aria-hidden="true"></i>Вернуть в активные
+    </button>
+  } @else if (!compact()) {
+    <div class="commands">
+      <button class="outline" (click)="openView.emit('invite')">
+        <i class="pi pi-user-plus" aria-hidden="true"></i>Пригласить
+      </button>
+      @if (workspace.teacher()) {
+        <button class="primary" (click)="openView.emit('new')">
+          <i class="pi pi-plus" aria-hidden="true"></i>Новое задание
+        </button>
+      }
+    </div>
+  }
+  <button
+    #more
+    class="icon more"
+    aria-label="Действия группы"
+    aria-haspopup="dialog"
+    (click)="show(more, menu, true)"
+  >
+    <i class="pi pi-ellipsis-h" aria-hidden="true"></i>
+  </button>
+</header>
+
+<dialog #groups aria-labelledby="groups-label" (click)="groups.close()">
+  <div (click)="$event.stopPropagation()">
+    <div class="bar">
+      <h2 id="groups-label">Активные группы</h2>
+      <button class="icon" aria-label="Закрыть" (click)="groups.close()">
+        <i class="pi pi-times" aria-hidden="true"></i>
+      </button>
+    </div>
+    @for (row of active(); track row.group.id) {
+      <button
+        class="choice"
+        [attr.aria-pressed]="row.group.id === g.id"
+        (click)="groups.close(); row.group.id !== g.id && switchGroup.emit(row.group.id)"
+      >
+        <span class="grow"
+          ><b>{{ row.group.title }}</b
+          ><small>{{
+            quantity(row.group.members.length, 'ученик', 'ученика', 'учеников')
+          }}</small></span
+        >
+        @if (row.waiting) {
+          <span class="unread-count" [attr.aria-label]="'Ждут ответа · ' + row.waiting">{{
+            row.waiting
+          }}</span>
+        }
+        @if (row.group.id === g.id) {
+          <i class="pi pi-check" aria-hidden="true"></i>
+        }
+      </button>
+    }
+  </div>
+</dialog>
+<dialog #menu class="menu" aria-label="Действия группы" (click)="menu.close()">
+  <div (click)="$event.stopPropagation()">
+    @if (compact() && !g.archivedAt) {
+      <button class="choice" (click)="menu.close(); openView.emit('invite')">
+        <i class="pi pi-user-plus" aria-hidden="true"></i>Пригласить
+      </button>
+      @if (workspace.teacher()) {
+        <button class="choice" (click)="menu.close(); openView.emit('new')">
+          <i class="pi pi-plus" aria-hidden="true"></i>Новое задание
+        </button>
+      }
+    }
+    <button class="choice" [disabled]="study.syncing()" (click)="menu.close(); refresh.emit()">
+      <i class="pi pi-refresh" aria-hidden="true"></i>Обновить
+    </button>
+    @if (!g.archivedAt) {
+      <button
+        class="choice finish"
+        [disabled]="saving() || !study.online()"
+        (click)="menu.close(); confirmEnd.showModal()"
+      >
+        <i class="pi pi-box" aria-hidden="true"></i>Завершить группу
+      </button>
+    }
+  </div>
+</dialog>
+<dialog #confirmEnd class="confirm" aria-labelledby="finish-label">
+  <h2 id="finish-label">Завершить группу «{{ g.title }}»?</h2>
+  <p>
+    Группа переместится в архив. Ученики смогут продолжать занятия, выполнять старые задания и
+    задавать вопросы.
+  </p>
+  <p>
+    Новые задания, публикации и приглашения станут доступны, когда вы вернёте группу в активные.
+  </p>
+  <div class="bar wrap">
+    <button class="outline" (click)="confirmEnd.close()">Отмена</button>
+    <button
+      class="primary"
+      [disabled]="saving() || !study.online()"
+      (click)="confirmEnd.close(); changeArchive(true)"
+    >
+      Завершить группу
+    </button>
+  </div>
+</dialog>

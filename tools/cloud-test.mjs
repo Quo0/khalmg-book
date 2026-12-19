@@ -1,4 +1,5 @@
 import { checkWorkspaces } from './check-workspaces.mjs';
+import { checkGroupArchive, checkGroupListEdges } from './check-group-archive.mjs';
 import { checkMaterials } from './check-materials.mjs';
 import { checkTeacherJournal } from './check-teacher-journal.mjs';
 import { checkWordAudio } from './check-word-audio.mjs';
@@ -252,10 +253,13 @@ try {
       { timeout: 15000 },
     )
     .toBe(1);
+  await t.getByRole('button', { name: 'Действия группы' }).click();
   await t.getByText('Обновить', { exact: true }).click();
   await expect(
     t.getByRole('button', { name: /Мария · К пятнице · Выполнено · Слова 1 из 1/ }),
   ).toBeVisible({ timeout: 15000 });
+  await expect(createGroup).toHaveCount(0);
+  await t.getByRole('link', { name: '← Мои группы' }).click();
   await t.getByRole('button', { name: 'Создать группу', exact: true }).click();
   const checks = {};
   // Switching groups must never present the previous group's invitation.
@@ -280,9 +284,7 @@ try {
   await t.reload();
   await expect(titleField).toHaveValue('Группа B');
   await createGroup.click();
-  const group = t.getByLabel('Группа', { exact: true });
-  await expect(group).toContainText('Группа B');
-  await expect(group.locator('option:checked')).toHaveText('Группа B');
+  await expect(t.getByRole('heading', { name: 'Группа B' })).toBeVisible();
   await t.unroute(endpoint);
   expect(calls).toHaveLength(4);
   expect(calls[1].requestId).not.toBe(calls[0].requestId);
@@ -317,9 +319,17 @@ try {
     invitedBy: student.invitedBy,
   });
   await checkGroupOverview(s);
-  await group.selectOption({ label: 'Группа A' });
+  await t.getByRole('button', { name: 'Ученики', exact: true }).click();
+  await t.getByRole('button', { name: 'Сменить группу' }).click();
+  await t
+    .getByRole('dialog', { name: 'Активные группы' })
+    .getByRole('button', { name: /Группа A/ })
+    .click();
+  await expect(t.getByRole('heading', { name: /Ученики · 1/ })).toBeVisible();
+  await expect(t.getByRole('heading', { name: 'Группа A' })).toBeVisible();
   await t.goto(url + '/group');
-  await expect(group.locator('option:checked')).toHaveText('Группа A');
+  await expect(t.getByRole('link', { name: 'Группа A', exact: true })).toBeVisible();
+  await t.getByRole('link', { name: 'Группа A', exact: true }).click();
   const journal = t.getByRole('table', { name: 'Журнал группы' });
   await journal.getByRole('button', { name: 'Мария', exact: true }).click();
   await expect(t.getByText('Выполнено 1 из 1')).toBeVisible();
@@ -527,6 +537,7 @@ try {
     .toBe(1);
   expect((await events.where('type', '==', 'review').get()).size).toBe(3);
   const tab = await pc.context().newPage();
+  await checkGroupArchive(t, devices, url, b.ref, w, student);
   await tab.goto(url + '/group');
   await tab.getByRole('heading', { name: /Мои группы/ }).waitFor();
   await pc.getByRole('button', { name: 'Настройки' }).click();
@@ -579,6 +590,7 @@ try {
   expect((await db.doc('profiles/' + existing.uid).get()).get('teacher')).toBe(true);
   await another.close();
   await checkTeacherJournal(t, db, teacher, url);
+  await checkGroupListEdges(t, db, teacher, url);
   console.log('Two offline devices converged on three reviews');
   console.log('Teacher → invitation → student → assignment → review → summary → second device OK');
 } finally {

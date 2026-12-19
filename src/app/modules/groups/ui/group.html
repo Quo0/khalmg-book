@@ -1,20 +1,70 @@
 <ng-template #selector>
   <select [ngModel]="current()?.id" (ngModelChange)="navigate(mode(), $event)" aria-label="Группа">
     @for (g of groups(); track g.id) {
-      <option [value]="g.id">{{ g.title }}</option>
+      <option [value]="g.id">{{ g.title }}{{ g.archivedAt ? ' · Завершена' : '' }}</option>
     }
   </select>
 </ng-template>
-@if (!managing()) {
+<ng-template #creation>
+  <form class="bar box wrap" (submit)="$event.preventDefault(); create()">
+    <input
+      class="grow"
+      placeholder="Название группы"
+      name="title"
+      aria-label="Название группы"
+      maxlength="100"
+      [disabled]="creating()"
+      [(ngModel)]="title"
+    /><button
+      class="primary"
+      [disabled]="creating() || !title.trim()"
+      [attr.aria-busy]="creating()"
+      type="submit"
+    >
+      @if (creating()) {
+        <i class="pi pi-spinner pi-spin" aria-hidden="true"></i> Создаём группу…
+      } @else {
+        Создать группу
+      }
+    </button>
+    @if (groups().length) {
+      <button type="button" class="link" [disabled]="creating()" (click)="cancelCreation()">
+        Отмена
+      </button>
+    }
+  </form>
+</ng-template>
+@if (workspace.teacher() && !current()) {
+  <kb-teacher-overview
+    [data]="summary()"
+    [archived]="archived()"
+    [last]="lastGroup()"
+    [creating]="showCreation()"
+    (refresh)="reload()"
+    (create)="open('create')"
+  >
+    @if (showCreation()) {
+      <ng-container *ngTemplateOutlet="creation" />
+    }
+  </kb-teacher-overview>
+} @else if (!managing()) {
   @if (overview()) {
     <a class="link" routerLink="/" [queryParams]="{ mode: 'learn' }">← Сегодня</a>
   } @else if (multiple()) {
-    <a class="link" routerLink="/group" [queryParams]="{ mode: 'learn' }">← Мои группы</a>
+    <a
+      class="link"
+      routerLink="/group"
+      [queryParams]="{ mode: 'learn', scope: current()?.archivedAt ? 'archived' : null }"
+      >← Мои группы</a
+    >
   }
   <div class="heading">
     <h1>
       @if (overview()) {
-        Мои группы · {{ groups().length }}
+        Мои группы
+        @if (!workspace.archivedGroups().length) {
+          · {{ workspace.activeGroups().length }}
+        }
       } @else if (workspace.student()) {
         {{ current() ? 'Моя группа' : workspace.studentGroupLabel() }}
       } @else {
@@ -36,7 +86,23 @@
     }
   </div>
   @if (overview()) {
-    @for (plan of workspace.studentPlans(); track plan.group.id) {
+    @if (workspace.archivedGroups().length) {
+      <nav aria-label="Список групп">
+        <a
+          routerLink="/group"
+          [queryParams]="{ mode: 'learn' }"
+          [attr.aria-current]="!archived() ? 'page' : null"
+          >Активные · {{ workspace.activeGroups().length }}</a
+        >
+        <a
+          routerLink="/group"
+          [queryParams]="{ mode: 'learn', scope: 'archived' }"
+          [attr.aria-current]="archived() ? 'page' : null"
+          >Архив · {{ workspace.archivedGroups().length }}</a
+        >
+      </nav>
+    }
+    @for (plan of studentRows(); track plan.group.id) {
       <a
         class="box bar group-link"
         routerLink="/group"
@@ -48,7 +114,9 @@
           @if (plan.group.teacherName) {
             <small>Преподаватель · {{ plan.group.teacherName }}</small>
           }
-          @if (plan.current[0]; as row) {
+          @if (plan.group.archivedAt) {
+            <p>Группа завершена</p>
+          } @else if (plan.current[0]; as row) {
             <p>
               {{ assignmentCount(plan.current.length) }} ·
               {{ plan.current.length === 1 ? 'до' : 'ближайшее до' }}
@@ -61,12 +129,20 @@
           } @else {
             <p>{{ plan.done ? 'Всё выполнено' : 'Пока нет заданий' }}</p>
           }
-          @if (plan.overdue.length) {
+          @if (!plan.group.archivedAt && plan.overdue.length) {
             <small>Срок прошёл · {{ plan.overdue.length }}</small>
           }
         </div>
         <i class="pi pi-chevron-right" aria-hidden="true"></i>
       </a>
+    } @empty {
+      <p class="box">
+        {{
+          archived()
+            ? 'В архиве пока нет групп.'
+            : 'Нет активных групп. Завершённые занятия доступны в архиве.'
+        }}
+      </p>
     }
   } @else if (user.local) {
     <section class="box stack">
@@ -81,6 +157,9 @@
         <ng-container *ngTemplateOutlet="selector" />
       }
       @if (current(); as g) {
+        @if (g.archivedAt) {
+          <p>Группа завершена. Можно продолжать занятия самостоятельно.</p>
+        }
         <div class="bar wrap">
           <small>Преподаватель · {{ g.teacherName || '—' }}</small>
           <a class="link" routerLink="/materials" [queryParams]="{ group: g.id }"
@@ -106,38 +185,20 @@
     <kb-assignment-composer group="local" />
   }
 } @else if (current(); as g) {
-  @if (workspace.admin()) {
-    <a class="link" routerLink="/admin" [queryParams]="{ tab: 2 }">← Все группы</a>
-  }
-  <div class="bar wrap title">
-    <div class="group-name">
-      <div class="picker">
-        <h1>{{ g.title }}</h1>
-        <i class="pi pi-chevron-down" aria-hidden="true"></i>
+  @for (group of [g]; track group.id) {
+    <kb-group-header
+      [group]="group"
+      [compact]="compact()"
+      (openView)="open($event)"
+      (switchGroup)="switchGroup($event)"
+      (refresh)="reload()"
+    >
+      @if (workspace.admin()) {
         <ng-container *ngTemplateOutlet="selector" />
-      </div>
-      <small
-        >Учеников · {{ g.members.length }}
-        @if (mode() === 'all') {
-          · Преподаватель {{ g.teacherName || '—' }}
-        }
-      </small>
-    </div>
-    <button class="refresh" (click)="reload()" [disabled]="study.syncing()">
-      <i class="pi pi-refresh" [class.pi-spin]="study.syncing()" aria-hidden="true"></i> Обновить
-    </button>
-    <div class="commands">
-      <button class="outline" (click)="open('invite')">
-        <i class="pi pi-user-plus" aria-hidden="true"></i>Пригласить
-      </button>
-      @if (workspace.teacher()) {
-        <button class="primary" (click)="open('new')">
-          <i class="pi pi-plus" aria-hidden="true"></i>Новое задание
-        </button>
       }
-    </div>
-  </div>
-  @if (workspace.admin() && !student() && g.teacher !== user.id) {
+    </kb-group-header>
+  }
+  @if (workspace.admin() && !g.archivedAt && !student() && g.teacher !== user.id) {
     <button class="outline" (click)="enrol(g.id)">Записаться учеником</button>
   }
   <nav aria-label="Разделы группы">
@@ -171,7 +232,7 @@
         <kb-invitations class="box" [group]="single.id" />
       }
       @case ('materials') {
-        @if (workspace.teacher()) {
+        @if (workspace.teacher() && !g.archivedAt) {
           <kb-material-composer class="box" [group]="single" />
         } @else if (!materials().length) {
           <p class="box">В группе пока нет материалов.</p>
@@ -220,31 +281,6 @@
   }
 }
 
-@if (!workspace.student()) {
-  @if (!showCreation()) {
-    <button class="link create" (click)="open('create')">
-      <i class="pi pi-plus" aria-hidden="true"></i> Создать группу
-    </button>
-  } @else {
-    <div class="bar box wrap">
-      <input
-        class="grow"
-        placeholder="Название группы"
-        maxlength="100"
-        [disabled]="creating()"
-        [(ngModel)]="title"
-      /><button
-        class="primary"
-        [disabled]="creating() || !title.trim()"
-        [attr.aria-busy]="creating()"
-        (click)="create()"
-      >
-        @if (creating()) {
-          <i class="pi pi-spinner pi-spin" aria-hidden="true"></i> Создаём группу…
-        } @else {
-          Создать группу
-        }
-      </button>
-    </div>
-  }
+@if (workspace.admin() && showCreation()) {
+  <ng-container *ngTemplateOutlet="creation" />
 }

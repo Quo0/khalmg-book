@@ -132,10 +132,18 @@ export async function checkWorkspaces(admin, t, teacher, url, send) {
   await t.getByText('Показать ответ').click();
   await expect(t.getByRole('button', { name: 'Добавить произношение' })).toHaveCount(0);
   await chooseMode(t, 'Преподаватель');
-  await expect(t.getByLabel('Группа', { exact: true })).not.toContainText('Группа коллеги');
+  await expect(t.locator('kb-teacher-overview')).not.toContainText('Группа коллеги');
+  await t.getByRole('link', { name: 'Группа A', exact: true }).click();
   await t.getByRole('button', { name: 'Новое задание' }).click();
   const title = t.getByPlaceholder('Название задания');
   await title.fill('Черновик');
+  await t.getByRole('button', { name: 'Сменить группу' }).click();
+  t.once('dialog', (d) => d.dismiss());
+  await t
+    .getByRole('dialog', { name: 'Активные группы' })
+    .getByRole('button', { name: /Группа B/ })
+    .click();
+  await expect(title).toHaveValue('Черновик');
   await picker(t).click();
   await expect(menu(t).locator('.option')).toHaveCount(2);
   t.once('dialog', (d) => d.dismiss());
@@ -150,7 +158,7 @@ export async function checkWorkspaces(admin, t, teacher, url, send) {
   await t.reload();
   await expect(t.getByRole('heading', { name: 'Сегодня' })).toBeVisible();
   await chooseMode(t, 'Преподаватель');
-  await expect(t.locator('kb-teacher-journal')).toBeVisible();
+  await expect(t.locator('kb-teacher-overview')).toBeVisible();
   await t.getByRole('button', { name: 'Настройки' }).click();
   const settings = t.getByRole('dialog', { name: 'Настройки' });
   await expect(settings).toContainText('Преподаватель');
@@ -161,6 +169,8 @@ export async function checkWorkspaces(admin, t, teacher, url, send) {
     await chooseMode(t, 'Ученик');
     await expect(t.getByRole('heading', { name: 'Сегодня' })).toBeVisible();
     await chooseMode(t, 'Преподаватель');
+    await expect(t.locator('kb-teacher-overview')).toBeVisible();
+    await t.getByRole('link', { name: 'Группа A', exact: true }).click();
     await expect(t.locator('kb-teacher-journal')).toBeVisible();
   } finally {
     await t.context().setOffline(false);

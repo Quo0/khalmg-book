@@ -1,0 +1,200 @@
+@let info = data();
+<div class="heading">
+  <h1>Мои группы</h1>
+  <button
+    class="refresh"
+    (click)="refresh.emit()"
+    [disabled]="study.syncing() || questions.busy()"
+    aria-label="Обновить"
+    title="Обновить"
+  >
+    <i
+      class="pi pi-refresh"
+      [class.pi-spin]="study.syncing() || questions.busy()"
+      aria-hidden="true"
+    ></i>
+    <span>Обновить</span>
+  </button>
+  @if (!creating()) {
+    <button class="primary" (click)="create.emit()">
+      <i class="pi pi-plus" aria-hidden="true"></i>Создать группу
+    </button>
+  }
+</div>
+<ng-content />
+@if (info.active.length || info.archived.length) {
+  <div class="bar wrap">
+    <nav aria-label="Список групп">
+      <a
+        routerLink="/group"
+        [queryParams]="{ mode: 'teach' }"
+        [attr.aria-current]="!archived() ? 'page' : null"
+        (click)="query.set('')"
+        >Активные · {{ info.active.length }}</a
+      >
+      <a
+        routerLink="/group"
+        [queryParams]="{ mode: 'teach', scope: 'archived' }"
+        [attr.aria-current]="archived() ? 'page' : null"
+        (click)="query.set('')"
+        >Архив · {{ info.archived.length }}</a
+      >
+    </nav>
+    @if (searchable() && rows().length) {
+      <input
+        type="search"
+        aria-label="Поиск групп"
+        placeholder="Поиск по названию"
+        [(ngModel)]="query"
+      />
+    }
+  </div>
+  @if (!archived() && rows().length) {
+    <div class="stats">
+      <span
+        ><i class="pi pi-users" aria-hidden="true"></i
+        >{{ quantity(info.students, 'ученик', 'ученика', 'учеников') }}</span
+      >
+      <span [class.notice]="info.waiting && questions.loaded()">
+        <i class="pi pi-comments" aria-hidden="true"></i>
+        @if (questions.loaded()) {
+          {{ quantity(info.waiting, 'вопрос', 'вопроса', 'вопросов') }} без ответа
+        } @else {
+          {{ questions.busy() ? 'Загрузка вопросов…' : 'Вопросы недоступны' }}
+        }
+      </span>
+      <span [class.notice]="info.late"
+        ><i class="pi pi-clock" aria-hidden="true"></i
+        >{{ quantity(info.late, 'ученик', 'ученика', 'учеников') }} с просрочками</span
+      >
+    </div>
+  }
+  @if (questions.issue()) {
+    <small>{{ questions.issue() }}</small>
+  }
+  @if (filtered().length) {
+    <div class="sheet">
+      <table [attr.aria-label]="archived() ? 'Архив групп' : 'Активные группы'">
+        <thead>
+          <tr>
+            <th>Группа</th>
+            @if (archived()) {
+              <th>Завершена</th>
+            } @else {
+              <th>Ближайшее задание</th>
+              <th>Выполнили</th>
+            }
+            <th>Ждут ответа</th>
+            @if (!archived()) {
+              <th>С просрочками</th>
+            }
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of filtered(); track row.group.id) {
+            @let g = row.group;
+            @let count = g.members.length;
+            <tr>
+              <th scope="row">
+                <a
+                  class="name"
+                  [attr.aria-label]="g.title"
+                  routerLink="/group"
+                  [queryParams]="{ mode: 'teach', group: g.id }"
+                >
+                  <b>{{ g.title }} <i class="pi pi-chevron-right" aria-hidden="true"></i></b>
+                  <small>{{ quantity(count, 'ученик', 'ученика', 'учеников') }}</small>
+                </a>
+                @if (g.id === last()) {
+                  <small class="recent"
+                    ><i aria-hidden="true" class="pi pi-history"></i> Недавно открыта</small
+                  >
+                }
+              </th>
+              @if (archived()) {
+                <td class="assignment">
+                  <span class="mobile">Завершена </span>{{ g.archivedAt | date: 'dd.MM.yyyy' }}
+                </td>
+              } @else if (row.next; as next) {
+                @let params =
+                  { mode: 'teach', group: g.id, view: 'assignments', assignment: next.a.id };
+                <td class="assignment">
+                  <a routerLink="/group" [queryParams]="params"
+                    ><b>{{ next.a.title }}</b
+                    ><small>{{ deadline(next.a.deadline) }}</small></a
+                  >
+                </td>
+                <td class="completion">
+                  @if (count) {
+                    <a
+                      routerLink="/group"
+                      [queryParams]="params"
+                      [attr.aria-label]="
+                        next.a.title + ' · Выполнили ' + next.done + ' из ' + count
+                      "
+                    >
+                      <span class="mobile">Готово </span
+                      ><span class="fraction">{{ next.done }} из {{ count }}</span>
+                      <progress aria-hidden="true" [max]="count" [value]="next.done"></progress>
+                    </a>
+                  } @else {
+                    <span class="zero">—</span>
+                  }
+                </td>
+              } @else {
+                <td class="assignment">
+                  <small>Нет ближайших сроков</small>
+                </td>
+                <td class="completion"><span class="zero">—</span></td>
+              }
+              <td>
+                @if (row.waiting) {
+                  <a
+                    class="notice"
+                    [attr.aria-label]="'Ждут ответа в группе «' + g.title + '»'"
+                    routerLink="/group"
+                    [queryParams]="{ mode: 'teach', group: g.id, view: 'questions', questions: 1 }"
+                  >
+                    {{ quantity(row.waiting, 'вопрос', 'вопроса', 'вопросов')
+                    }}<span class="mobile"> без ответа</span>
+                  </a>
+                } @else {
+                  <span class="zero">{{ questions.loaded() ? '—' : '…' }}</span>
+                }
+              </td>
+              @if (!archived()) {
+                <td>
+                  @if (row.late) {
+                    <a
+                      class="notice"
+                      [attr.aria-label]="'С просрочками в группе «' + g.title + '»'"
+                      routerLink="/group"
+                      [queryParams]="{ mode: 'teach', group: g.id, view: 'students', late: 1 }"
+                    >
+                      {{ quantity(row.late, 'ученик', 'ученика', 'учеников')
+                      }}<span class="mobile"> с просрочками</span>
+                    </a>
+                  } @else {
+                    <span class="zero">—</span>
+                  }
+                </td>
+              }
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  } @else {
+    <p class="box">
+      {{
+        rows().length
+          ? 'Группы с таким названием не найдены.'
+          : archived()
+            ? 'В архиве пока нет групп.'
+            : 'Нет активных групп. Создайте группу или верните её из архива.'
+      }}
+    </p>
+  }
+} @else {
+  <p class="muted">Создайте первую группу, чтобы пригласить учеников и выдать задание.</p>
+}

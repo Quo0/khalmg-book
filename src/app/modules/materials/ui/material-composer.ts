@@ -2,7 +2,7 @@ import { Workspace, watchDraft } from '../../../core/application/workspace';
 import { Component, computed, inject, input, OnDestroy, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { StudyService } from '../../../core/application/study.service';
-import { canTeach, Group } from '../../../core/domain/cloud';
+import { canPublish, Group } from '../../../core/domain/cloud';
 import { lessons } from '../../books/domain/book';
 import { Player } from '../application/player';
 import { VoiceRecorder } from '../application/voice-recorder';
@@ -280,7 +280,7 @@ export class MaterialComposer implements OnDestroy {
       this.saving() ||
       !this.workspace.teacher() ||
       !this.workspace.groups().some((g) => g.id === group.id) ||
-      !canTeach(this.study.user(), group) ||
+      !canPublish(this.study.user(), group) ||
       !(file || url) ||
       this.recorder.busy()
     )

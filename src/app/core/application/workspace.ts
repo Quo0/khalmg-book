@@ -24,8 +24,14 @@ export class Workspace {
   );
   readonly studentGroupLabel = computed(() => {
     if (this.study.user()?.local) return 'Личный план';
-    return this.groups().length === 1 ? 'Моя группа' : 'Мои группы';
+    return this.groups().length === 1 && !this.groups()[0].archivedAt ? 'Моя группа' : 'Мои группы';
   });
+  readonly activeGroups = computed(() => this.groups().filter((g) => !g.archivedAt));
+  readonly archivedGroups = computed(() =>
+    this.groups()
+      .filter((g) => g.archivedAt)
+      .sort((a, b) => b.archivedAt! - a.archivedAt!),
+  );
   readonly studentPlans = computed(() =>
     this.student()
       ? groupPlans(
@@ -59,6 +65,13 @@ export class Workspace {
   watchDraft(dirty: () => boolean, destroy: DestroyRef) {
     this.drafts.add(dirty);
     destroy.onDestroy(() => this.drafts.delete(dirty));
+  }
+
+  canLeaveGroup() {
+    return (
+      ![...this.drafts].some((dirty) => dirty()) ||
+      confirm('Есть несохранённые изменения. Продолжить и потерять черновик?')
+    );
   }
 
   canSwitch(mode: Mode) {

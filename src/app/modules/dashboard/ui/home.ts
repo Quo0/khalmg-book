@@ -20,8 +20,8 @@ import { catalog, sectionAt } from '../../books/domain/book';
           aria-hidden="true"
         ></i>
         {{ workspace.studentGroupLabel() }}
-        @if (workspace.groups().length > 1) {
-          · {{ workspace.groups().length }}
+        @if (workspace.activeGroups().length > 1) {
+          · {{ workspace.activeGroups().length }}
         }
       </a>
     </div>

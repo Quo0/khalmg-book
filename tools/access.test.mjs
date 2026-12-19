@@ -158,6 +158,22 @@ try {
   s.name = 'Имя автора';
   await s.ref.update({ name: s.name });
   const token = await invite(a, s, group);
+  const changeArchive = (user, action = 'archive') => adminAction(user, { action, group });
+  await denied(changeArchive(b));
+  await denied(changeArchive(s));
+  await changeArchive(a);
+  const closed = db.doc('groups/' + group);
+  const at = (await closed.get()).get('archivedAt');
+  assert.ok(at > 0);
+  await changeArchive(a);
+  assert.equal((await closed.get()).get('archivedAt'), at);
+  await denied(changeArchive(b, 'restore'));
+  await denied(adminAction(owner, { action: 'enrol', group }));
+  await denied(invite(a, b, group));
+  await denied(describe(token));
+  await denied(join(s, token));
+  await changeArchive(owner, 'restore');
+  assert.equal((await closed.get()).get('archivedAt'), undefined);
   assert.equal((await describe(token)).existing, true);
   await assert.rejects(
     invoke(null, 'join', { action: 'prepare', newOnly: true, token, email: s.email }),
@@ -195,6 +211,8 @@ try {
     .doc('work')
     .set({ words: ['one'], tasks: ['first'] });
   const report = { group, assignment: 'work', count: 1, tasks: [0] };
+  await changeArchive(owner);
+  await denied(changeArchive(s, 'restore'));
   await invoke(s, 'report', report);
   await denied(invoke(s, 'report', { ...report, tasks: [0, 0] }));
   await denied(invoke(s, 'report', { ...report, tasks: [1] }));
@@ -232,6 +250,8 @@ try {
   const reply = { ...message, owner: a.id, id: randomUUID(), thread: privateId, text: 'Ответ' };
   await Promise.all([ask(a, reply), ask(a, reply)]);
   assert.equal((await open(s, privateId)).messages.length, 2);
+  await changeArchive(a, 'restore');
+  assert.deepEqual((await closed.get()).get('members'), members);
   await ask(s, { action: 'read', id: privateId, seq: 1 });
   assert.equal((await list(s))[0].unread, true);
   await ask(s, { action: 'read', id: privateId, seq: 2 });

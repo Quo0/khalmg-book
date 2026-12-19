@@ -1,4 +1,12 @@
-import type { Assignment, Classroom, Group, Membership, Summary } from './cloud';
+import {
+  type Assignment,
+  type Classroom,
+  type Group,
+  type Membership,
+  type Summary,
+  emptyClass,
+} from './cloud';
+import type { QuestionThread } from './questions';
 
 export function workStatus(a: Assignment, score: Summary | undefined, now: number) {
   if (!a.words.length && !a.tasks.length) return 'Без содержимого';
@@ -99,10 +107,72 @@ export function groupJournal(group: Group, data: Classroom, now: number) {
         archived: empty || deadline < cutoff.getTime(),
       };
     });
+  const current = columns.filter((c) => !c.archived);
+  const late = new Set<string>();
+  for (const column of current) {
+    for (const result of column.results)
+      if (result.status === 'Просрочено') late.add(result.member.id);
+  }
   return {
     rows,
+    late,
     total: columns.filter((c) => !c.empty).length,
-    current: columns.filter((c) => !c.archived),
+    current,
     archive: columns.filter((c) => c.archived).reverse(),
   };
 }
+
+export function waitingForTeacher(q: QuestionThread) {
+  return q.role === 'teacher' && !!q.target && q.last === 'student';
+}
+
+// Переключателю групп не нужны результаты учеников.
+export function teacherGroups(groups: Group[], threads: QuestionThread[]) {
+  const questions = new Map<string, number>();
+  for (const thread of threads) {
+    if (waitingForTeacher(thread))
+      questions.set(thread.group, (questions.get(thread.group) ?? 0) + 1);
+  }
+  return groups
+    .map((group) => ({ group, waiting: questions.get(group.id) ?? 0 }))
+    .sort((a, b) => a.group.title.localeCompare(b.group.title, 'ru'));
+}
+
+export function teacherOverview(
+  groups: Group[],
+  data: Classroom,
+  threads: QuestionThread[],
+  now: number,
+) {
+  const students = new Set<string>();
+  const late = new Set<string>();
+  const today = new Date(now).setHours(0, 0, 0, 0);
+  const byGroup = new Map(groups.filter((g) => !g.archivedAt).map((g) => [g.id, emptyClass()]));
+  for (const a of data.work) byGroup.get(a.group)?.work.push(a);
+  for (const s of data.scores) byGroup.get(s.group)?.scores.push(s);
+  const rows = teacherGroups(groups, threads).map(({ group, waiting }) => {
+    if (group.archivedAt) return { group, waiting, late: 0, next: undefined };
+    for (const member of group.members) students.add(member.id);
+    const journal = groupJournal(group, byGroup.get(group.id)!, now);
+    for (const id of journal.late) late.add(id);
+    const next = journal.current.find((c) => localDay(c.a.deadline) >= today);
+    return {
+      group,
+      waiting,
+      late: journal.late.size,
+      next: next && { a: next.a, done: next.done },
+    };
+  });
+  const active = rows.filter((r) => !r.group.archivedAt);
+  const archived = rows
+    .filter((r) => r.group.archivedAt)
+    .sort((a, b) => b.group.archivedAt! - a.group.archivedAt!);
+  return {
+    active,
+    archived,
+    students: students.size,
+    late: late.size,
+    waiting: active.reduce((count, r) => count + r.waiting, 0),
+  };
+}
+export type TeacherOverview = ReturnType<typeof teacherOverview>;

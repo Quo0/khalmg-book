@@ -5,6 +5,22 @@
   display: grid;
   gap: 20px;
 }
+.ended.box {
+  padding: 14px 18px;
+  gap: 8px 18px;
+  color: var(--green);
+}
+.ended .link {
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+}
+.ended button {
+  color: var(--dim);
+}
+.ended .grow {
+  flex: 1 1 270px;
+}
 .plan {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

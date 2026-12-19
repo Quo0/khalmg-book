@@ -40,6 +40,7 @@ export async function checkQuestions(teacher, phone, desktop, url) {
   await phone.context().setOffline(false);
   await expect(phone.locator('a.topic')).toHaveCount(1, { timeout: 15000 });
   await button(teacher, 'Журнал').click();
+  await button(teacher, 'Действия группы').click();
   await button(teacher, 'Обновить').click();
   await expect(teacher.locator('a.question')).toContainText(question, { timeout: 10000 });
   await expect(bell(teacher)).toHaveText('1', { timeout: 10000 });
@@ -54,15 +55,12 @@ export async function checkQuestions(teacher, phone, desktop, url) {
   await teacher.keyboard.press('Escape');
   await chooseMode(teacher, 'Преподаватель');
   await expect(bell(teacher)).toHaveText('1');
-  await teacher.getByRole('button', { name: /^Вопросы/ }).click();
-  await button(teacher, 'Ждут ответа').click();
+  await teacher.getByRole('link', { name: 'Ждут ответа в группе «Группа A»' }).click();
   await expect(button(teacher, 'Ждут ответа')).toHaveAttribute('aria-pressed', 'true');
   await button(teacher, 'Все').click();
   await expect(button(teacher, 'Все')).toHaveAttribute('aria-pressed', 'true');
   await button(teacher, 'Ждут ответа').click();
-  await expect(teacher.getByLabel('Группа', { exact: true }).locator('option:checked')).toHaveText(
-    'Группа A',
-  );
+  await expect(teacher.getByRole('heading', { name: 'Группа A' })).toBeVisible();
   const topic = teacher.locator('a.topic').filter({ hasText: question });
   await expect(topic).toContainText('Мария');
   await expect(topic).toContainText('Стр. 25');
