@@ -20,16 +20,23 @@ export async function checkHeader(p) {
     [320, 680],
     [390, 844],
     [568, 320],
+    [741, 390],
+    [799, 390],
+    [800, 390],
     [844, 390],
     [881, 700],
     [1001, 700],
     [1024, 768],
+    [1056, 700],
+    [1121, 800],
     [1161, 800],
     [1196, 800],
     [1280, 900],
   ]) {
     await p.setViewportSize({ width, height });
-    await expect(picker(p)).toBeInViewport({ ratio: 1 });
+    await expect(picker(p), 'Переключатель кабинета при ширине ' + width).toBeInViewport({
+      ratio: 1,
+    });
     await expect(nav(p)).toBeInViewport({ ratio: 1 });
     await expect(p.getByRole('button', { name: 'Настройки' })).toBeInViewport({ ratio: 1 });
     expect(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);

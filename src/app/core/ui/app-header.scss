@@ -114,16 +114,7 @@ nav a.current {
   padding: 3px 9px;
   border-radius: 0 0 9px 9px;
 }
-nav .short {
-  display: none;
-}
 @media (max-width: 880px) {
-  nav .long {
-    display: none;
-  }
-  nav .short {
-    display: inline;
-  }
   .topinner {
     grid-template-columns: 1fr auto;
     gap: 4px;
@@ -231,13 +222,22 @@ nav .short {
   .brand em {
     margin: 0;
   }
+  nav a {
+    font-size: 0;
+    gap: 0;
+    flex: 1;
+    min-width: 0;
+  }
+  nav .pi {
+    display: block;
+  }
 }
 
 // Общие ссылки «Учебник» и «Словарь» остаются во второй и четвёртой колонках.
 .multiple nav {
   justify-content: start;
 }
-@media (min-width: 881px), (min-width: 741px) and (max-height: 500px) {
+@media (min-width: 881px), (min-width: 800px) and (max-height: 500px) {
   .multiple nav {
     padding-left: 12px;
   }
@@ -251,12 +251,19 @@ nav .short {
     gap: 6px;
   }
 }
+@media (min-width: 881px) {
+  .multiple nav a {
+    font-size: 14px;
+  }
+}
+@media (min-width: 1121px) {
+  .multiple {
+    padding-inline: 24px;
+  }
+}
 @media (min-width: 1196px) {
   .multiple nav:not(.admin) {
     grid-template-columns: 96px auto 122px;
-  }
-  .multiple nav.admin a {
-    font-size: 14px;
   }
 }
 @media (min-width: 881px) and (max-width: 1195px) {
@@ -286,16 +293,5 @@ nav .short {
   }
   .multiple .download {
     display: none;
-  }
-}
-@media (max-width: 740px) and (max-height: 500px) and (orientation: landscape) {
-  nav a {
-    font-size: 0;
-    gap: 0;
-    flex: 1;
-    min-width: 0;
-  }
-  nav .pi {
-    display: block;
   }
 }
