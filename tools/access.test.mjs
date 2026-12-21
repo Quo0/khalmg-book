@@ -59,6 +59,65 @@ async function invoke(user, name, data) {
   return json.result;
 }
 const denied = (promise) => assert.rejects(promise, /PERMISSION_DENIED/);
+async function checkPrivateReviews(a, b, student, admin) {
+  const call = (u, d) => invoke(u, 'cardReviews', d);
+  const card = {
+    edition: 'pkkya-1',
+    id: 'p1-1-1',
+    page: 24,
+    word: 'эн',
+    translation: 'это',
+    keys: ['c52'],
+    frame: 0,
+    version: 'v1',
+  };
+  const draft = {
+    requestId: randomUUID(),
+    action: 'create',
+    card,
+    text: 'Комментарий',
+    category: 'Картинка',
+  };
+  await assert.rejects(call(student, draft), /PERMISSION_DENIED/);
+  await assert.rejects(call(b, { action: 'list', admin: true }), /PERMISSION_DENIED/);
+  await assert.rejects(call(a, { ...draft, category: 'Озвучка' }), /INVALID_ARGUMENT/);
+  const id = await call(a, draft);
+  assert.equal(await call(a, draft), id);
+  assert.equal((await call(b, { action: 'list' })).length, 0);
+  const change = {
+    id,
+    action: 'change',
+    requestId: randomUUID(),
+    version: 1,
+    status: 'question',
+    text: 'Что заменить?',
+  };
+  await assert.rejects(call(a, change), /PERMISSION_DENIED/);
+  await assert.rejects(call(b, { action: 'read', id, version: 1 }), /PERMISSION_DENIED/);
+  await call(admin, change);
+  await assert.rejects(call(admin, { ...change, requestId: randomUUID() }), /FAILED_PRECONDITION/);
+  const reply = { ...change, requestId: randomUUID(), version: 2, status: 'new', text: 'Подпись' };
+  await assert.rejects(call(b, reply), /PERMISSION_DENIED/);
+  await call(a, reply);
+  const grant = {
+    action: 'grant',
+    items: [{ id, version: 3, text: 'Выбранное замечание', files: [] }],
+  };
+  await assert.rejects(call(a, grant), /PERMISSION_DENIED/);
+  const access = await call(admin, grant);
+  const token = access.token.split('.')[1];
+  const pull = (d) => invoke(null, 'cardReviewExport', { ...d, token });
+  assert.equal((await pull({ action: 'list' })).length, 1);
+  await assert.rejects(pull({ action: 'show', id: randomUUID() }), /PERMISSION_DENIED/);
+  await assert.rejects(pull({ action: 'change', id }), /PERMISSION_DENIED/);
+  await admin.ref.update({ admin: false });
+  await assert.rejects(pull({ action: 'show', id }), /PERMISSION_DENIED/);
+  await admin.ref.update({ admin: true });
+  await call(admin, { action: 'revoke', id: access.id });
+  await assert.rejects(pull({ action: 'list' }), /PERMISSION_DENIED/);
+  console.log('Замечания, ограничение прав, конфликт версий и отзыв доступа проверены');
+}
+
 async function checkGroupCreation(a, b, student, admin) {
   const title = 'Параллельное создание';
   const requestId = randomUUID();
@@ -120,6 +179,7 @@ try {
   await denied(adminAction(a, { action: 'list' }));
   await denied(invite(a, s));
   await checkGroupCreation(a, b, s, owner);
+  await checkPrivateReviews(a, b, s, owner);
   const group = await invoke(a, 'createGroup', { title: 'Проверка' });
   const other = await invoke(b, 'createGroup', { title: 'Другая группа' });
   await denied(invite(a, s, other));

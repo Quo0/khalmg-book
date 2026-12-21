@@ -37,30 +37,46 @@
     }
   </select>
 </div>
+@if (admin()) {
+  <kb-review-transfer [selected]="selectedItems()" (clear)="marked.set([])" />
+}
 <div class="queue" [class.open]="selected()">
   <section class="list">
     @for (t of visible(); track t.id) {
-      <button class="row" [class.chosen]="selection() === t.id" (click)="select(t)">
-        <span class="bar wrap"
-          ><b>{{ t.card.word }} · Урок {{ t.card.lesson }}</b
-          ><small class="badge">{{ labels[t.status] }}</small></span
-        >
-        <span class="category"
-          ><i
-            [class]="t.kind === 'audio' ? 'pi pi-microphone' : 'pi pi-flag'"
-            aria-hidden="true"
-          ></i>
-          {{ t.category }}</span
-        >
-        <span class="summary">{{ t.history[0].text }}</span>
-        <small>
-          @if (t.unread && !admin()) {
-            ●
-          }
-          № {{ t.id.slice(0, 8) }} · {{ t.name }} ·
-          {{ t.updated | date: 'dd.MM.yyyy HH:mm' }}</small
-        >
-      </button>
+      <div class="entry">
+        @if (admin() && t.kind === 'remark') {
+          <input
+            class="mark"
+            type="checkbox"
+            #check
+            [attr.aria-label]="'Выбрать замечание ' + t.id.slice(0, 8)"
+            [checked]="marked().includes(t.id)"
+            [disabled]="!marked().includes(t.id) && marked().length >= 20"
+            (change)="mark(t.id, check.checked)"
+          />
+        }
+        <button class="row" [class.chosen]="selection() === t.id" (click)="select(t)">
+          <span class="bar wrap"
+            ><b>{{ t.card.word }} · Урок {{ t.card.lesson }}</b
+            ><small class="badge">{{ labels[t.status] }}</small></span
+          >
+          <span class="category"
+            ><i
+              [class]="t.kind === 'audio' ? 'pi pi-microphone' : 'pi pi-flag'"
+              aria-hidden="true"
+            ></i>
+            {{ t.category }}</span
+          >
+          <span class="summary">{{ t.history[0].text }}</span>
+          <small>
+            @if (t.unread && !admin()) {
+              ●
+            }
+            № {{ t.id.slice(0, 8) }} · {{ t.name }} ·
+            {{ t.updated | date: 'dd.MM.yyyy HH:mm' }}</small
+          >
+        </button>
+      </div>
     } @empty {
       <div class="box">{{ reviews.loading() ? 'Загружаем обращения…' : 'Обращений пока нет' }}</div>
     }
@@ -144,7 +160,10 @@
           @if ($first && t.suggestion) {
             <p><b>Предложение</b> · {{ t.suggestion }}</p>
           }
-          @for (f of event.files; track f.id) {
+          @if (t.removedAt && event.files.length) {
+            <small>Срок хранения аудиофайла истёк.</small>
+          }
+          @for (f of t.removedAt ? [] : event.files; track f.id) {
             <kb-review-media
               [path]="
                 t.kind === 'audio'

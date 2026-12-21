@@ -18,12 +18,13 @@ import { StudyService } from '../../../core/application/study.service';
 import { CardPhotos } from '../../training/application/card-photos';
 import { CardPhoto } from '../../training/ui/card-photo';
 import { catalog } from '../../books/domain/book';
+import { ReviewTransfer } from './review-transfer';
 import { ReviewFiles } from './review-files';
 import { cardSnapshot } from './snapshot';
 
 @Component({
   selector: 'kb-review-queue',
-  imports: [FormsModule, DatePipe, RouterLink, CardPhoto, ReviewFiles, ReviewMedia],
+  imports: [FormsModule, DatePipe, RouterLink, CardPhoto, ReviewFiles, ReviewMedia, ReviewTransfer],
   templateUrl: './review-queue.html',
   styleUrl: './review-queue.scss',
 })
@@ -43,6 +44,13 @@ export class ReviewQueue {
   readonly lessons = computed(() =>
     [...new Set(this.reviews.items().map((t) => t.card.lesson))].sort((a, b) => a - b),
   );
+  readonly marked = signal<string[]>([]);
+  readonly selectedItems = computed(() =>
+    this.reviews.items().filter((t) => this.marked().includes(t.id)),
+  );
+  mark(id: string, checked: boolean) {
+    this.marked.update((ids) => (checked ? [...ids, id] : ids.filter((x) => x !== id)));
+  }
   readonly visible = computed(() => {
     const query = this.search().trim().toLowerCase().replace(/^№\s*/, '');
     return this.reviews

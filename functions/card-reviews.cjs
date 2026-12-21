@@ -53,18 +53,24 @@ function conflict(ok) {
   if (!ok)
     throw new HttpsError('failed-precondition', 'Обращение уже изменилось. Обновите список.');
 }
-module.exports = ({ db, actor, requireAccess: allow, key, field, log, hash }) => {
+module.exports = ({ transfers, db, actor, requireAccess: allow, key, field, log, hash }) => {
   const tickets = db.collection('cardReviews');
   const audio = require('./review-audio.cjs')({ db, allow, key, log, conflict });
   const requireRole = (p) => allow(p.teacher || p.admin);
   const authorize = (p, t) => allow(t && (p.admin || t.author === p.id));
   return onCall({ memory: '1GiB' }, async (req) => {
     const d = req.data || {};
+    if (['grant', 'grants', 'revoke'].includes(d.action)) return transfers.manage(req);
     const p = await db.runTransaction((tx) => actor(tx, req));
     requireRole(p);
     if (d.action === 'list') {
       const all = d.admin === true;
-      if (all) allow(p.admin);
+      if (all) {
+        allow(p.admin);
+        await require('./review-cleanup.cjs')
+          .sweep(db)
+          .catch((e) => console.warn('Очистка файлов отложена', e.code));
+      }
       const result = await (all ? tickets : tickets.where('author', '==', p.id)).get();
       return result.docs.map((s) => s.data()).sort((a, b) => b.updated - a.updated);
     }

@@ -38,6 +38,9 @@ try {
   const [t, s, o] = [teacher, student, other].map((ctx) => ctx.firestore());
   for (const client of [t, s, o, admin.firestore()]) {
     for (const path of [
+      'cardReviews/a',
+      'cardReviewOps/o',
+      'cardReviewGrants/g',
       'questions/q',
       'questions/q/messages/m',
       'questionDeliveries/d',
@@ -168,6 +171,34 @@ try {
       uploadBytes(ref(teacher.storage(), key), new Uint8Array([5]), { contentType: 'audio/mpeg' }),
     );
   }
+  const preview = 'bookAudio/p1-1-1/preview';
+  const attachment = 'reviewMedia/preview/content';
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await setDoc(doc(ctx.firestore(), 'cardReviews/preview'), {
+      author: 'teacher',
+      kind: 'audio',
+      card: { id: 'p1-1-1' },
+      mediaIds: ['content'],
+    });
+    for (const path of [preview, attachment])
+      await uploadBytes(ref(ctx.storage(), path), new Uint8Array([5]), {
+        contentType: 'audio/mpeg',
+      });
+  });
+  for (const path of [preview, attachment]) {
+    await assertFails(getBytes(ref(student.storage(), path)));
+    await assertFails(getBytes(ref(other.storage(), path)));
+    await assertSucceeds(getBytes(ref(teacher.storage(), path)));
+    await assertSucceeds(getBytes(ref(admin.storage(), path)));
+    await assertFails(uploadBytes(ref(admin.storage(), path), new Uint8Array([8])));
+  }
+  await assertFails(setDoc(doc(t, 'bookAudio/p1-1-1'), { id: 'preview' }));
+  await env.withSecurityRulesDisabled((ctx) =>
+    setDoc(doc(ctx.firestore(), 'bookAudio/p1-1-1'), { id: 'preview' }),
+  );
+  await assertSucceeds(getBytes(ref(student.storage(), preview)));
+  await assertFails(getBytes(ref(blocked.storage(), preview)));
+  await assertFails(getBytes(ref(student.storage(), attachment)));
   console.log('Firestore and Storage access checks passed');
 } finally {
   await env.clearFirestore();

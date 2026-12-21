@@ -115,3 +115,17 @@ fieldset {
     padding: 14px;
   }
 }
+.entry {
+  position: relative;
+  min-width: 0;
+}
+.mark {
+  position: absolute;
+  left: 14px;
+  top: 18px;
+  width: 18px;
+  height: 18px;
+}
+.mark + .row {
+  padding-left: 44px;
+}

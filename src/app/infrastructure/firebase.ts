@@ -1,4 +1,10 @@
-import { CardReview, CardReviewsRepository, ReviewDraft } from '../core/domain/card-reviews';
+import {
+  CardReview,
+  CardReviewsRepository,
+  ReviewDraft,
+  Transfer,
+  TransferItem,
+} from '../core/domain/card-reviews';
 import { inject, Provider } from '@angular/core';
 import { initializeApp, FirebaseOptions } from 'firebase/app';
 import {
@@ -317,6 +323,15 @@ export function firebaseProviders(config: {
   }
   const files = new FirebaseFiles();
   class FirebaseCardReviews implements CardReviewsRepository {
+    issue(items: TransferItem[]) {
+      return call<Transfer & { token: string }>('cardReviews', { action: 'grant', items });
+    }
+    transfers() {
+      return call<Transfer[]>('cardReviews', { action: 'grants' });
+    }
+    revoke(id: string) {
+      return call<void>('cardReviews', { action: 'revoke', id });
+    }
     private profile = inject(ActiveProfile);
     list(admin: boolean) {
       return call<CardReview[]>('cardReviews', { action: 'list', admin });

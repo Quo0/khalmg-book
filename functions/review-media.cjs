@@ -104,4 +104,4 @@ async function prepare(list, author, review, audioWord, groupSource) {
   }
   return files;
 }
-module.exports = { file, check, uuid, prepare, decode };
+module.exports = { bucket, file, check, uuid, prepare, decode };

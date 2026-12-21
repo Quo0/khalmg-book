@@ -1,3 +1,6 @@
+import { spawnSync } from 'node:child_process';
+import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import { expect } from '@playwright/test';
 
 export async function checkCardReviews(teacher, admin, student, url) {
@@ -24,6 +27,39 @@ export async function checkCardReviews(teacher, admin, student, url) {
   await expect(admin.locator('kb-review-queue img.attachment')).toBeVisible({ timeout: 12000 });
   await admin.getByText('Взять в работу').click();
   await expect(admin.getByText('Передать на проверку')).toBeVisible();
+  await admin.getByRole('button', { name: 'К списку', exact: true }).click();
+  await admin
+    .getByRole('checkbox', { name: /Выбрать замечание/ })
+    .first()
+    .check();
+  await admin.getByRole('button', { name: /Передать на исправление/ }).click();
+  const panel = admin.getByRole('dialog', { name: 'Передать на исправление' });
+  await panel.getByLabel('Передаваемый текст').fill('Только разрешённое описание');
+  await panel.getByRole('checkbox').check();
+  await panel.getByText('Разрешить чтение на час').click();
+  const token = await admin.getByLabel('Код для локального инструмента').inputValue();
+  const cli = (...args) =>
+    spawnSync(process.execPath, ['tools/card-review.mjs', ...args], {
+      input: token,
+      encoding: 'utf8',
+      windowsHide: true,
+      timeout: 13000,
+    });
+  const list = cli('list');
+  expect(list.status, list.stderr).toBe(0);
+  const items = JSON.parse(list.stdout);
+  expect(items).toHaveLength(1);
+  const pull = cli('pull', items[0].id.slice(0, 8));
+  expect(pull.status, pull.stderr).toBe(0);
+  const { root, matches } = JSON.parse(pull.stdout);
+  expect(matches).toBe(true);
+  const item = JSON.parse(await readFile(join(root, 'manifest.json'), 'utf8'));
+  expect(item.text).toBe('Только разрешённое описание');
+  expect(item.author).toBeUndefined();
+  expect(item.files).toHaveLength(1);
+  await admin.getByText('Отозвать', { exact: true }).click();
+  await expect(admin.getByText('Нет активных разрешений')).toBeVisible();
+  expect(cli('list').status).toBe(1);
   await teacher.goto(url + '/card-reviews');
   await expect(teacher.getByText('В работе', { exact: true }).last()).toBeVisible();
   await open(student);

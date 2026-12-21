@@ -9,7 +9,7 @@
     "docs:index": "node tools/docs-index.mjs",
     "verify": "npm run lint && npm test && npm run build && npm run e2e && npm run test:pwa && node tools/docs-index.mjs --check && npm --prefix docs run build",
     "test:pwa": "node --test tools/pwa.test.mjs",
-    "test:cloud": "node --test tools/function-options.test.mjs && firebase emulators:exec --project demo-khalmg --only auth,firestore,storage,functions \"node tools/access.test.mjs && node tools/rules.test.mjs && node tools/cloud-test.mjs\"",
+    "test:cloud": "node --test tools/function-options.test.mjs tools/review-export.test.mjs && firebase emulators:exec --project demo-khalmg --only auth,firestore,storage,functions \"node tools/access.test.mjs && node tools/rules.test.mjs && node tools/cloud-test.mjs\"",
     "demo:group": "firebase emulators:exec --project demo-khalmg --only auth,firestore,storage,functions \"node tools/classroom-demo.mjs\"",
     "start": "ng serve",
     "build": "node tools/build.mjs",

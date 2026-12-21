@@ -45,6 +45,7 @@ export interface CardReview {
   kind: 'remark' | 'audio';
   audioId?: string;
   sourceId?: string;
+  removedAt?: number;
   author: string;
   name: string;
   category: string;
@@ -69,7 +70,21 @@ export interface ReviewDraft {
   version?: number;
   status?: ReviewStatus;
 }
+export interface TransferItem {
+  id: string;
+  version: number;
+  text: string;
+  files: string[];
+}
+export interface Transfer {
+  id: string;
+  expires: number;
+  items: string[];
+}
 export abstract class CardReviewsRepository {
+  abstract issue(items: TransferItem[]): Promise<Transfer & { token: string }>;
+  abstract transfers(): Promise<Transfer[]>;
+  abstract revoke(id: string): Promise<void>;
   abstract list(admin: boolean): Promise<CardReview[]>;
   abstract send(data: ReviewDraft, files: File[]): Promise<string>;
   abstract read(item: CardReview): Promise<void>;
