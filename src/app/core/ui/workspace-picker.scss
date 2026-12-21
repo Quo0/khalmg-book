@@ -69,7 +69,7 @@ header {
 h2 {
   font-size: 21px;
 }
-.option {
+:is(.option, .review-link) {
   width: 100%;
   min-height: 70px;
   display: grid;
@@ -80,13 +80,13 @@ h2 {
   padding: 10px 12px;
   border-radius: 14px;
 }
-.option:hover {
+:is(.option, .review-link):hover {
   background: var(--bg);
 }
-.option[aria-pressed='true'] {
+:is(.option, .review-link)[aria-pressed='true'] {
   background: var(--tint);
 }
-.option small {
+:is(.option, .review-link) small {
   display: block;
   font-size: 13px;
 }

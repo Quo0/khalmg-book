@@ -1,0 +1,66 @@
+export const categories = [
+  'Картинка',
+  'Подпись к фото',
+  'Слово или перевод',
+  'Транскрипция',
+  'Произношение',
+  'Другое',
+];
+export const statuses = {
+  new: 'Новое',
+  working: 'В работе',
+  question: 'Нужно уточнение',
+  ready: 'Готово к проверке',
+  fixed: 'Исправлено',
+  declined: 'Отклонено',
+};
+export type ReviewStatus = keyof typeof statuses;
+export interface CardSnapshot {
+  edition: string;
+  id: string;
+  lesson: number;
+  page: number;
+  word: string;
+  translation: string;
+  ipa: string;
+  keys: string[];
+  caption: string;
+  frame: number;
+  version: string;
+}
+export interface ReviewFile {
+  id: string;
+  name: string;
+  size: number;
+  type: string;
+  sha256: string;
+}
+export interface CardReview {
+  id: string;
+  version: number;
+  kind: 'remark';
+  author: string;
+  name: string;
+  category: string;
+  card: CardSnapshot;
+  suggestion: string;
+  status: ReviewStatus;
+  updated: number;
+  unread: boolean;
+  history: { at: number; by: string; status: ReviewStatus; text: string; files: ReviewFile[] }[];
+}
+export interface ReviewDraft {
+  requestId: string;
+  text?: string;
+  suggestion?: string;
+  category?: string;
+  card?: CardSnapshot;
+  id?: string;
+  version?: number;
+  status?: ReviewStatus;
+}
+export abstract class CardReviewsRepository {
+  abstract list(admin: boolean): Promise<CardReview[]>;
+  abstract send(data: ReviewDraft, files: File[]): Promise<string>;
+  abstract read(item: CardReview): Promise<void>;
+}

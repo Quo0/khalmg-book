@@ -115,6 +115,15 @@ function include(tx, snapshot, p, inviter) {
   return { groups: FieldValue.arrayUnion(g.id), enrolled: true };
 }
 const hash = (token) => createHash('sha256').update(token).digest('hex');
+exports.cardReviews = require('./card-reviews.cjs')({
+  db,
+  actor,
+  requireAccess,
+  key,
+  field,
+  log,
+  hash,
+});
 exports.questions = require('./questions.cjs')({
   db,
   transaction,

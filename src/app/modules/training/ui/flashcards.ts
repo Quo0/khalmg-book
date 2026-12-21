@@ -14,6 +14,7 @@ import { StudyService } from '../../../core/application/study.service';
 import { Assignment, WordAudio } from '../../../core/domain/cloud';
 import { CardAudio } from '../application/card-audio';
 import { wordAudioPath } from '../domain/word-audio';
+import { Remark } from '../../review/ui/remark';
 import { WordAudioComposer } from './word-audio-composer';
 import { Player } from '../../materials/application/player';
 import { Scan } from '../../books/ui/scan';
@@ -38,7 +39,7 @@ function interval(ms: number) {
 
 @Component({
   selector: 'kb-flashcards',
-  imports: [RouterLink, Scan, CardPhoto, NgTemplateOutlet, WordAudioComposer],
+  imports: [RouterLink, Scan, CardPhoto, NgTemplateOutlet, WordAudioComposer, Remark],
   templateUrl: './flashcards.html',
   styleUrl: './flashcards.scss',
 })

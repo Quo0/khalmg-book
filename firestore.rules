@@ -11,6 +11,8 @@ service cloud.firestore {
  function publisher(g){return teacher(g) && !('archivedAt' in classroom(g));}
  match /profiles/{uid}{allow get: if request.auth!=null && uid==request.auth.uid;}
  // Only the questions callable returns role-specific views, including anonymous group posts.
+ // Private editorial records are served by cardReviews after a fresh role check.
+ match /cardReviews/{path=**}{allow read,write: if false;}
  match /questions/{path=**}{allow read,write: if false;}
  match /questionDeliveries/{id}{allow read,write: if false;}
  match /users/{owner}/events/{event}{

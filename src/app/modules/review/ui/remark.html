@@ -1,0 +1,104 @@
+<button
+  class="remark"
+  aria-label="Оставить замечание"
+  title="Оставить замечание"
+  aria-haspopup="dialog"
+  (click)="show()"
+>
+  <i class="pi pi-flag" aria-hidden="true"></i><span>Замечание</span>
+</button>
+<dialog
+  #panel
+  aria-labelledby="remark-title"
+  (cancel)="saving() ? $event.preventDefault() : null"
+  (close)="opened.set(false)"
+>
+  @if (opened()) {
+    <div class="stack">
+      <header class="bar">
+        <h2 id="remark-title">Замечание к карточке</h2>
+        <button
+          type="button"
+          class="icon"
+          [disabled]="saving()"
+          (click)="panel.close()"
+          aria-label="Закрыть"
+        >
+          <i class="pi pi-times"></i>
+        </button>
+      </header>
+      @if (sent(); as id) {
+        <p role="status">Замечание № {{ id.slice(0, 8) }} отправлено администратору.</p>
+        <a routerLink="/card-reviews" [queryParams]="{ id }" class="link">Открыть обращение</a>
+        <button class="primary" (click)="panel.close()">Готово</button>
+      } @else {
+        <div class="context">
+          <small>Урок {{ word().lesson }} · стр. {{ word().page }}</small>
+          <div>
+            <strong lang="xal">{{ word().word }}</strong> · {{ word().ru }}
+          </div>
+          @if (scene.hasValue()) {
+            @let art = scene.value();
+            @if (art.caption) {
+              <small>Подпись · {{ art.caption.replaceAll('[', '').replaceAll(']', '') }}</small>
+            }
+            <div class="frames">
+              @if (art.frames.length > 1) {
+                <button class="outline" [attr.aria-pressed]="frame === -1" (click)="frame = -1">
+                  Вся сцена
+                </button>
+              }
+              @for (f of art.frames; track $index) {
+                <button
+                  [disabled]="saving()"
+                  [attr.aria-label]="'Кадр ' + ($index + 1)"
+                  [attr.aria-pressed]="$index === frame"
+                  (click)="frame = $index"
+                >
+                  <img [src]="f.photo.src" alt="" />
+                </button>
+              }
+            </div>
+          }
+        </div>
+        <fieldset class="stack" [disabled]="saving()">
+          <label
+            >Что исправить?<select [(ngModel)]="category">
+              @for (cat of categories; track cat) {
+                <option>{{ cat }}</option>
+              }
+            </select></label
+          >
+          <label
+            >Комментарий<textarea
+              [(ngModel)]="text"
+              rows="3"
+              maxlength="3000"
+              placeholder="Что не так с карточкой?"
+              required
+            ></textarea>
+          </label>
+          <label
+            >Предложить свой вариант
+            <input [(ngModel)]="suggestion" maxlength="1200" placeholder="Необязательно"
+          /></label>
+          <kb-review-files />
+        </fieldset>
+        @if (error()) {
+          <p role="alert">{{ error() }}</p>
+        }
+        @if (!study.online()) {
+          <small>Для отправки подключитесь к сети.</small>
+        }
+        <button
+          class="primary"
+          (click)="submit()"
+          [disabled]="!text.trim() || saving() || !study.online()"
+        >
+          <i class="pi pi-send" aria-hidden="true"></i
+          >{{ saving() ? 'Отправляем…' : 'Отправить администратору' }}
+        </button>
+      }
+    </div>
+  }
+</dialog>

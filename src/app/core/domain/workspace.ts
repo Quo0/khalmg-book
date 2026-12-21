@@ -32,6 +32,7 @@ export function routeMode(
   current: Mode,
   allowed: Mode[],
 ): Mode {
+  if (page === 'card-reviews') return 'teacher';
   if (page === 'admin') return 'admin';
   if (page === 'mine' || page === 'exercise' || page === 'assignment') return 'student';
   if (page === 'words' && params.get('lesson') === '-1') return 'student';

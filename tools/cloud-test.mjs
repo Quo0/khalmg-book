@@ -2,6 +2,7 @@ import { checkWorkspaces } from './check-workspaces.mjs';
 import { checkGroupArchive, checkGroupListEdges } from './check-group-archive.mjs';
 import { checkMaterials } from './check-materials.mjs';
 import { checkTeacherJournal } from './check-teacher-journal.mjs';
+import { checkCardReviews } from './check-card-reviews.mjs';
 import { checkWordAudio } from './check-word-audio.mjs';
 import { checkQuestions } from './check-questions.mjs';
 import { checkGroupOverview, checkGroupTasks } from './check-student-groups.mjs';
@@ -531,6 +532,7 @@ try {
   const [a, b] = ['Группа A', 'Группа B'].map((name) =>
     groups.find((d) => d.data().title === name),
   );
+  await checkCardReviews(t, admin, s, url);
   await checkWordAudio(t, s, url, a.ref, b.ref);
   const w = (await a.ref.collection('work').get()).docs[0];
   await w.ref.update({ tasks: ['Пункт A'] });

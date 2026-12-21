@@ -6,9 +6,11 @@ import { RouterLink } from '@angular/router';
 import { StudyService } from '../../../core/application/study.service';
 import { ClassroomService } from '../../../core/application/classroom.service';
 import { FileStorage, Profile, Group } from '../../../core/domain/cloud';
+import { ReviewQueue } from '../../review/ui/review-queue';
+import { CardReviewsService } from '../../../core/application/card-reviews.service';
 import { Invitations } from './invitations';
 @Component({
-  imports: [FormsModule, RouterLink, DatePipe, Invitations],
+  imports: [FormsModule, RouterLink, DatePipe, Invitations, ReviewQueue],
   templateUrl: './admin.html',
   styles: [
     `
@@ -71,7 +73,8 @@ export class AdminPage implements OnInit {
   study = inject(StudyService);
   private store = inject(FileStorage);
   service = inject(ClassroomService);
-  tabs = ['Обзор', 'Пользователи', 'Группы', 'Приглашения', 'Журнал'];
+  readonly reviews = inject(CardReviewsService);
+  tabs = ['Обзор', 'Пользователи', 'Группы', 'Приглашения', 'Журнал', 'Учебник'];
   readonly sections = routeTabs(() => this.tabs);
   readonly tab = computed(() => this.tabs[this.sections.active()]);
   search = signal('');

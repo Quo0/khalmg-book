@@ -1,6 +1,15 @@
 @if (study.user()?.admin) {
   <div class="bar wrap">
-    <h1>{{ tab() === 'Обзор' ? 'Управление' : tab() }}</h1>
+    <!-- Действия раздела остаются справа от заголовка. -->
+    <h1 class="grow">{{ tab() === 'Обзор' ? 'Управление' : tab() }}</h1>
+    @if (tab() !== 'Учебник') {
+      <button class="outline" (click)="sections.select(5)">
+        <i class="pi pi-book"></i> Учебник
+        @if (reviews.count()) {
+          · {{ reviews.count() }}
+        }
+      </button>
+    }
     <button class="outline" [disabled]="loading() || !study.online()" (click)="refresh()">
       Обновить
     </button>
@@ -12,6 +21,9 @@
       <p role="status">Обновляем данные…</p>
     }
     @switch (tab()) {
+      @case ('Учебник') {
+        <kb-review-queue [admin]="true" />
+      }
       @case ('Обзор') {
         <div class="stats">
           @for (item of stats(); track item[0]) {

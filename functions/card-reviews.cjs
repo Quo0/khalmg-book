@@ -1,0 +1,154 @@
+const { onCall, HttpsError } = require('firebase-functions/v2/https');
+const { randomUUID } = require('node:crypto');
+const { check, uuid, prepare, file } = require('./review-media.cjs');
+const counts = [
+  38, 45, 46, 45, 53, 53, 50, 52, 53, 47, 53, 50, 54, 46, 51, 42, 53, 51, 51, 48, 46, 51, 42, 47,
+  45,
+];
+const categories = [
+  'Картинка',
+  'Подпись к фото',
+  'Слово или перевод',
+  'Транскрипция',
+  'Произношение',
+  'Другое',
+];
+function snapshot(c, field) {
+  const word = field(c?.id);
+  const match = /^p1-([1-9]|1\d|2[0-5])-(extra-)?([1-9]\d?)$/.exec(word);
+  check(
+    match &&
+      (!match[2] || match[1] === '21') &&
+      +match[3] <= (match[2] ? 7 : counts[+match[1] - 1]),
+  );
+  const lesson = +match[1];
+  check(Number.isInteger(c.page) && c.page > 0 && c.page <= 329);
+  check(
+    Array.isArray(c.keys) &&
+      c.keys.length <= 3 &&
+      c.keys.every((key) => typeof key === 'string' && /^[a-z]\d{1,4}$/.test(key)),
+  );
+  check(Number.isInteger(c.frame) && c.frame >= -1 && c.frame < c.keys.length);
+  return {
+    edition: 'pkkya-1',
+    id: word,
+    lesson,
+    page: c.page,
+    word: field(c.word, 200),
+    translation: field(c.translation, 1200),
+    ipa: c.ipa ? field(c.ipa, 200) : '',
+    keys: c.keys,
+    frame: c.frame,
+    caption: c.caption ? field(c.caption, 600) : '',
+    version: field(c.version, 100),
+  };
+}
+const transitions = {
+  new: ['working', 'question', 'declined'],
+  working: ['question', 'ready', 'declined'],
+  ready: ['working', 'fixed', 'declined'],
+  question: ['new', 'declined'],
+};
+function conflict(ok) {
+  if (!ok)
+    throw new HttpsError('failed-precondition', 'Обращение уже изменилось. Обновите список.');
+}
+module.exports = ({ db, actor, requireAccess: allow, key, field, log, hash }) => {
+  const tickets = db.collection('cardReviews');
+  const requireRole = (p) => allow(p.teacher || p.admin);
+  const authorize = (p, t) => allow(t && (p.admin || t.author === p.id));
+  return onCall({ memory: '1GiB' }, async (req) => {
+    const d = req.data || {};
+    const p = await db.runTransaction((tx) => actor(tx, req));
+    requireRole(p);
+    if (d.action === 'list') {
+      const all = d.admin === true;
+      if (all) allow(p.admin);
+      const result = await (all ? tickets : tickets.where('author', '==', p.id)).get();
+      return result.docs.map((s) => s.data()).sort((a, b) => b.updated - a.updated);
+    }
+    const creating = d.action === 'create';
+    const op =
+      d.action === 'read'
+        ? null
+        : db.collection('cardReviewOps').doc(hash(p.id + '|' + uuid(d.requestId)));
+    const previous = op && (await op.get()).data();
+    if (previous) return previous.id;
+    const ref = creating ? tickets.doc(randomUUID()) : tickets.doc(uuid(d.id));
+    const existing = creating ? null : (await ref.get()).data();
+    if (!creating) authorize(p, existing);
+    if (d.action === 'read') {
+      await db.runTransaction(async (tx) => {
+        const current = await actor(tx, req);
+        requireRole(current);
+        const t = (await tx.get(ref)).data();
+        allow(t && t.author === current.id);
+        if (t.version === d.version) tx.update(ref, { unread: false });
+      });
+      return ref.id;
+    }
+    check(creating || d.action === 'change');
+    const text = d.text ? field(d.text, 3000) : '';
+    const suggestion = d.suggestion ? field(d.suggestion, 1200) : '';
+    const inputs = d.files || [];
+    if (creating) {
+      check(categories.includes(d.category) && text);
+      snapshot(d.card, field);
+    } else {
+      allow(p.admin || d.status === 'new');
+      check(!inputs.length || d.status === 'new');
+    }
+    const files = await prepare(inputs, p.id, ref.id);
+    const result = await db.runTransaction(async (tx) => {
+      const current = await actor(tx, req);
+      requireRole(current);
+      allow(current.id === p.id);
+      const receipt = (await tx.get(op)).data();
+      if (receipt) return receipt.id;
+      const at = Date.now();
+      const event = { at, text, files, by: current.name, status: creating ? 'new' : d.status };
+      if (creating) {
+        const card = snapshot(d.card, field);
+        tx.create(ref, {
+          id: ref.id,
+          kind: 'remark',
+          author: p.id,
+          name: current.name,
+          category: d.category,
+          card,
+          suggestion,
+          status: event.status,
+          history: [event],
+          mediaIds: files.map((f) => f.id),
+          updated: at,
+          version: 1,
+          unread: false,
+        });
+      } else {
+        const t = (await tx.get(ref)).data();
+        authorize(current, t);
+        conflict(t.version === d.version);
+        const reply = d.status === 'new';
+        allow(reply ? t.author === current.id : current.admin);
+        check(transitions[t.status]?.includes(d.status), 'Недопустимое изменение статуса.');
+        if (['declined', 'question', 'new', 'fixed', 'ready'].includes(d.status))
+          check(text, 'Добавьте пояснение или версию выпуска.');
+        check(t.history.length < 100, 'Достигнут предел сообщений.');
+        tx.update(ref, {
+          status: d.status,
+          updated: at,
+          unread: !reply,
+          version: t.version + 1,
+          history: [...t.history, event],
+          mediaIds: [...t.mediaIds, ...files.map((f) => f.id)],
+        });
+        if (!reply)
+          log(tx, current, 'Обращение · ' + d.status, t.card.word + ' · ' + ref.id.slice(0, 8));
+      }
+      tx.create(op, { id: ref.id, at });
+      return ref.id;
+    });
+    await Promise.allSettled(inputs.map((f) => file('reviewInbox/' + p.id + '/' + f.id).delete()));
+    return result;
+  });
+};

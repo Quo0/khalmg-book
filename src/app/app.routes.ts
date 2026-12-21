@@ -29,6 +29,10 @@ const pages: Routes = [
     loadComponent: () => import('./modules/training/ui/training').then((m) => m.Training),
     loadChildren: () => import('./modules/training/ui/session').then((m) => m.sessions),
   },
+  {
+    path: 'card-reviews',
+    loadComponent: () => import('./modules/review/ui/review-queue').then((m) => m.ReviewQueue),
+  },
   { path: 'mine', loadComponent: () => import('./modules/materials/ui/mine').then((m) => m.Mine) },
   {
     path: 'questions',

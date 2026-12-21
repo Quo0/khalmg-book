@@ -1,3 +1,4 @@
+import { CardReview, CardReviewsRepository, ReviewDraft } from '../core/domain/card-reviews';
 import { inject, Provider } from '@angular/core';
 import { initializeApp, FirebaseOptions } from 'firebase/app';
 import {
@@ -315,6 +316,29 @@ export function firebaseProviders(config: {
     }
   }
   const files = new FirebaseFiles();
+  class FirebaseCardReviews implements CardReviewsRepository {
+    private profile = inject(ActiveProfile);
+    list(admin: boolean) {
+      return call<CardReview[]>('cardReviews', { action: 'list', admin });
+    }
+    async send(data: ReviewDraft, attachments: File[]) {
+      const author = this.profile.require().id;
+      const uploaded = [];
+      for (const file of attachments) {
+        const id = crypto.randomUUID();
+        await files.put('reviewInbox/' + author + '/' + id, file);
+        uploaded.push({ id, name: file.name });
+      }
+      return call<string>('cardReviews', {
+        ...data,
+        action: data.id ? 'change' : 'create',
+        files: uploaded,
+      });
+    }
+    read(item: CardReview) {
+      return call<void>('cardReviews', { action: 'read', id: item.id, version: item.version });
+    }
+  }
   class FirebaseGroups implements GroupsRepository {
     private profile = inject(ActiveProfile);
     // Each word has one current take. Fetch only replacements after the first sync.
@@ -449,6 +473,7 @@ export function firebaseProviders(config: {
     }
   }
   return [
+    { provide: CardReviewsRepository, useClass: FirebaseCardReviews },
     { provide: InvitationsRepository, useClass: FirebaseInvitations },
     { provide: AdministrationRepository, useClass: FirebaseAdmin },
     { provide: ProgressRepository, useClass: FirebaseProgress },

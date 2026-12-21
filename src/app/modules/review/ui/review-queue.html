@@ -1,0 +1,180 @@
+@if (!admin()) {
+  <header class="bar">
+    <h1>Мои обращения</h1>
+    <button class="outline" [disabled]="reviews.loading()" (click)="reviews.refresh()">
+      Обновить
+    </button>
+  </header>
+}
+@if (reviews.error()) {
+  <p role="alert">{{ reviews.error() }}</p>
+}
+@if (!study.online()) {
+  <p>Для работы с обращениями подключитесь к сети.</p>
+}
+<div class="filters">
+  <input
+    type="search"
+    aria-label="Поиск по обращениям"
+    placeholder="Слово или номер обращения"
+    [(ngModel)]="search"
+  />
+  <select aria-label="Урок" [(ngModel)]="lesson">
+    <option [ngValue]="0">Все уроки</option>
+    @for (n of lessons(); track n) {
+      <option [ngValue]="n">Урок {{ n }}</option>
+    }
+  </select>
+  <select aria-label="Статус обращения" [(ngModel)]="filter">
+    <option value="">Все статусы</option>
+    @for (code of codes; track code) {
+      <option [value]="code">{{ labels[code] }}</option>
+    }
+  </select>
+</div>
+<div class="queue" [class.open]="selected()">
+  <section class="list">
+    @for (t of visible(); track t.id) {
+      <button class="row" [class.chosen]="selection() === t.id" (click)="select(t)">
+        <span class="bar wrap"
+          ><b>{{ t.card.word }} · Урок {{ t.card.lesson }}</b
+          ><small class="badge">{{ labels[t.status] }}</small></span
+        >
+        <span class="category"><i class="pi pi-flag" aria-hidden="true"></i> {{ t.category }}</span>
+        <span class="summary">{{ t.history[0].text }}</span>
+        <small>
+          @if (t.unread && !admin()) {
+            ●
+          }
+          № {{ t.id.slice(0, 8) }} · {{ t.name }} ·
+          {{ t.updated | date: 'dd.MM.yyyy HH:mm' }}</small
+        >
+      </button>
+    } @empty {
+      <div class="box">{{ reviews.loading() ? 'Загружаем обращения…' : 'Обращений пока нет' }}</div>
+    }
+  </section>
+  @if (selected(); as t) {
+    <article class="box stack">
+      <header class="bar">
+        <h2>№ {{ t.id.slice(0, 8) }}</h2>
+        <button aria-label="К списку" class="icon" (click)="select()">
+          <i class="pi pi-times"></i>
+        </button>
+      </header>
+      <div class="bar wrap">
+        <b>{{ t.category }}</b
+        ><span class="badge">{{ labels[t.status] }}</span>
+      </div>
+      <div class="context">
+        <strong>{{ t.card.word }}</strong> [{{ t.card.ipa }}] · {{ t.card.translation }}
+        <div>
+          <a [routerLink]="['/read', t.card.page]" class="link"
+            >Урок {{ t.card.lesson }} · стр. {{ t.card.page }} ↗</a
+          >
+          ·
+          <a routerLink="/train" [queryParams]="{ lesson: t.card.lesson }" class="link"
+            >Карточки урока</a
+          >
+        </div>
+        @if (t.card.caption) {
+          <p>Подпись · {{ t.card.caption }}</p>
+        }
+        @if (t.card.frame >= 0) {
+          <small>Кадр {{ t.card.frame + 1 }} · {{ t.card.keys[t.card.frame] }}</small>
+        }
+        @if (current.hasValue()) {
+          @if (current.value(); as c) {
+            @if (c.version !== t.card.version) {
+              <p>
+                Содержимое изменилось. В обращении были кадры {{ t.card.keys.join(', ') }}. Сейчас в
+                учебнике
+              </p>
+              <b>{{ c.word }} · {{ c.translation }}</b>
+            }
+            <kb-card-photo [id]="t.card.id" />
+          } @else {
+            <small>Исходная карточка недоступна</small>
+          }
+        }
+      </div>
+      @for (event of t.history; track $index) {
+        <div class="event">
+          <small
+            >{{ event.by }} · {{ event.at | date: 'dd.MM.yyyy HH:mm' }} ·
+            {{ labels[event.status] }}</small
+          >
+          @if (event.text) {
+            <p>{{ event.text }}</p>
+          }
+          @if ($first && t.suggestion) {
+            <p><b>Предложение</b> · {{ t.suggestion }}</p>
+          }
+          @for (f of event.files; track f.id) {
+            <kb-review-media
+              [path]="'reviewMedia/' + t.id + '/' + f.id"
+              [name]="f.name"
+              [image]="f.type.startsWith('image/')"
+            />
+          }
+        </div>
+      }
+      @if (admin() && t.status !== 'fixed' && t.status !== 'declined') {
+        <fieldset class="stack" [disabled]="saving()">
+          <textarea
+            rows="2"
+            aria-label="Ответ администратора"
+            [(ngModel)]="response"
+            maxlength="3000"
+            [placeholder]="
+              t.status === 'ready'
+                ? 'Версия выпуска и ответ автору'
+                : t.status === 'working'
+                  ? 'Ссылка на правку и результаты проверки'
+                  : 'Ответ автору или причина отказа'
+            "
+          ></textarea>
+          <div class="actions">
+            @if (t.status === 'new' || t.status === 'ready') {
+              <button class="action" (click)="change(t, 'working')">
+                {{ t.status === 'new' ? 'Взять в работу' : 'Вернуть в работу' }}
+              </button>
+            }
+            @if (t.status === 'working') {
+              <button class="action" [disabled]="!response.trim()" (click)="change(t, 'ready')">
+                Передать на проверку
+              </button>
+            }
+            @if (t.status === 'ready') {
+              <button class="primary" [disabled]="!response.trim()" (click)="change(t, 'fixed')">
+                Исправлено
+              </button>
+            }
+            @if (t.status === 'new' || t.status === 'working') {
+              <button class="outline" [disabled]="!response.trim()" (click)="change(t, 'question')">
+                Уточнить
+              </button>
+            }
+            <button class="link" [disabled]="!response.trim()" (click)="change(t, 'declined')">
+              Отклонить
+            </button>
+          </div>
+        </fieldset>
+      } @else if (!admin() && t.status === 'question') {
+        <fieldset class="stack" [disabled]="saving()">
+          <textarea aria-label="Уточнение" [(ngModel)]="response" maxlength="3000"></textarea>
+          <kb-review-files /><button
+            class="primary"
+            [disabled]="!response.trim()"
+            (click)="change(t, 'new')"
+          >
+            Ответить
+          </button>
+        </fieldset>
+      }
+      @if (error()) {
+        <p role="alert">{{ error() }}</p>
+      }
+    </article>
+  }
+</div>

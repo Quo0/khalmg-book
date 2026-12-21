@@ -1,4 +1,5 @@
 import { Component, computed, inject, signal } from '@angular/core';
+import { CardReviewsService } from '../application/card-reviews.service';
 import { Router } from '@angular/router';
 import { QuestionsService } from '../application/questions.service';
 import { Workspace } from '../application/workspace';
@@ -62,11 +63,25 @@ const labels = {
             }
           </button>
         }
+        @if (workspace.teacher()) {
+          <button class="review-link teacher" (click)="openReviews(panel)">
+            <i class="symbol pi pi-flag" aria-hidden="true"></i>
+            <span><b>Мои обращения</b><small>Замечания к учебнику и ответы</small></span>
+            @if (reviews.count()) {
+              <b class="unread-count">{{ reviews.count() }}</b>
+            }
+          </button>
+        }
       </div>
     </dialog>
   `,
 })
 export class WorkspacePicker {
+  readonly reviews = inject(CardReviewsService);
+  openReviews(panel: HTMLDialogElement) {
+    panel.close();
+    void this.router.navigateByUrl('/card-reviews');
+  }
   readonly workspace = inject(Workspace);
   readonly expanded = signal(false);
   readonly questions = inject(QuestionsService);

@@ -68,8 +68,11 @@
               <i class="pi pi-paperclip"></i>
             </button>
             <input #upload type="file" accept="audio/*" hidden (change)="attach($event, w)" />
-          } @else if (canPublish()) {
-            <kb-word-audio-composer [word]="w" />
+          } @else if (w.lesson && !assignment() && audio.workspace.teacher()) {
+            <kb-remark [word]="w" />
+            @if (canPublish()) {
+              <kb-word-audio-composer [word]="w" />
+            }
           }
         }
         @if (audio.workspace.student()) {
