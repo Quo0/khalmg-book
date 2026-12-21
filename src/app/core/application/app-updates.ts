@@ -35,7 +35,16 @@ export class AppUpdates {
       },
       options,
     );
-    window.addEventListener('online', () => void this.check(), options);
+    window.addEventListener(
+      'online',
+      async () => {
+        await this.check();
+        // Вкладка может получить online раньше, чем сеть появится у воркера.
+        if (this.phase() === 'failed' && !listeners.signal.aborted)
+          this.timer = window.setTimeout(() => void this.check(), 1000);
+      },
+      options,
+    );
     const interval = window.setInterval(resume, 30 * 60 * 1000);
     inject(DestroyRef).onDestroy(() => {
       listeners.abort();
@@ -81,6 +90,7 @@ export class AppUpdates {
     this.dismissed.set(this.phase() + this.latest());
   }
   apply() {
-    if (this.available() && navigator.onLine) location.reload();
+    if (!this.available() || !navigator.onLine) return;
+    this.driver.reload(this.phase() === 'ready' ? this.latest() : undefined);
   }
 }

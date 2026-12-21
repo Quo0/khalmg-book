@@ -2,10 +2,36 @@ import { inject, Injectable } from '@angular/core';
 import { SwUpdate } from '@angular/service-worker';
 import { UpdateDriver, UpdateNotice } from '../core/domain/pwa';
 
+const currentBuild = () =>
+  document.querySelector<HTMLMetaElement>('meta[name="kb-build"]')?.content ?? '';
+
+function fromServer(url: URL) {
+  url.searchParams.set('ngsw-bypass', 'kb-' + Date.now());
+  location.replace(url);
+}
+
+// До запуска роутера проверяем, какой документ действительно отдал воркер.
+export function prepareStartup() {
+  const url = new URL(location.href);
+  const target = url.searchParams.get('kb-update');
+  if (target) {
+    url.searchParams.delete('kb-update');
+    if (target !== currentBuild() && navigator.onLine) {
+      // Повторный запрос не содержит цели, поэтому зациклиться не может.
+      fromServer(url);
+      return false;
+    }
+  } else if (url.searchParams.get('ngsw-bypass')?.startsWith('kb-')) {
+    url.searchParams.delete('ngsw-bypass');
+  } else return true;
+  history.replaceState(history.state, '', url);
+  return true;
+}
+
 @Injectable()
 export class AngularUpdates implements UpdateDriver {
   private readonly sw = inject(SwUpdate);
-  readonly build = document.querySelector<HTMLMetaElement>('meta[name="kb-build"]')?.content ?? '';
+  readonly build = currentBuild();
   private notify?: (notice: UpdateNotice) => void;
 
   listen(notify: (notice: UpdateNotice) => void) {
@@ -39,6 +65,15 @@ export class AngularUpdates implements UpdateDriver {
     if (typeof build === 'string' && /^\d{13}-(?:[a-f0-9]{7,40}|local)$/.test(build))
       this.notify?.({ type: 'installed', build });
     else this.notify?.({ type: 'failed' });
+  }
+
+  reload(target?: string) {
+    const url = new URL(location.href);
+    if (!target || !this.sw.isEnabled || !navigator.serviceWorker.controller)
+      return fromServer(url);
+    // Скачанная сборка доступна, даже если сервер уже не отвечает.
+    url.searchParams.set('kb-update', target);
+    location.replace(url);
   }
 
   async check() {

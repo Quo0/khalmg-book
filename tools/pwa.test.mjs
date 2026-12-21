@@ -10,19 +10,93 @@ import { previewHandler } from './preview.mjs';
 const before = 'dist/khalmg-book/browser';
 const after = '.local/pwa-release/browser';
 const stamp = (root) => JSON.parse(readFileSync(root + '/ngsw.json')).appData.build;
+const mainScript = (root) =>
+  Object.keys(JSON.parse(readFileSync(root + '/ngsw.json')).hashTable).find((file) =>
+    file.startsWith('/main-'),
+  );
 const button = (p, name) => p.getByRole('button', { name, exact: true });
+
+test.before(() => {
+  // Изменяем имена ленивых модулей, чтобы сборки различались и исполняемым кодом.
+  execFileSync(
+    process.execPath,
+    ['tools/build.mjs', '--output-path=.local/pwa-release', '--named-chunks'],
+    { stdio: 'pipe' },
+  );
+  assert.notEqual(stamp(before), stamp(after));
+  assert.notEqual(mainScript(before), mainScript(after));
+});
+
+for (const legacy of [false, true]) {
+  test(
+    legacy
+      ? 'Если старый воркер вернул прежний экран, приложение само получает сборку с сервера'
+      : 'Баннер обновляет сборку за один клик и сохраняет её для запуска без сети',
+    { timeout: 60000 },
+    async (t) => {
+      let serve = previewHandler(before);
+      const server = createServer((req, res) => {
+        if (legacy && req.url === '/ngsw-worker.js')
+          return res
+            .writeHead(200, { 'Content-Type': 'text/javascript' })
+            .end(readFileSync('node_modules/@angular/service-worker/ngsw-worker.js'));
+        return serve(req, res);
+      }).listen(0, '127.0.0.1');
+      t.after(() => server.close());
+      await once(server, 'listening');
+      const url = 'http://127.0.0.1:' + server.address().port + '/downloads?tab=book#test';
+      const browser = await chromium.launch();
+      t.after(() => browser.close());
+      const context = await browser.newContext();
+      const page = await context.newPage();
+      await page.goto(url);
+      const ready = page.getByText('Приложение готово к работе без сети');
+      await expect(ready).toBeVisible({ timeout: 25000 });
+      // Другая вкладка удерживает исходную версию в кэше при смене публикации.
+      const other = await context.newPage();
+      await other.goto(url);
+      await expect(other.getByText('Приложение готово к работе без сети')).toBeVisible();
+      await page.bringToFront();
+      for (const root of [after, before]) {
+        serve = previewHandler(root);
+        await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+        const update = button(page, 'Обновить приложение');
+        await expect(update).toBeVisible({ timeout: 15000 });
+        // Обновление скачано, но к моменту нажатия сервер может быть недоступен.
+        if (root === after) serve = (_, res) => res.writeHead(503).end('offline');
+        await Promise.all([page.waitForEvent('load'), update.click()]);
+        await expect(page.locator('meta[name=kb-build]')).toHaveAttribute('content', stamp(root));
+        await expect(page.locator('script[type=module][src^=main-]')).toHaveAttribute(
+          'src',
+          mainScript(root).slice(1),
+        );
+        await expect(ready).toBeVisible({ timeout: 15000 });
+        await expect(page).toHaveURL(url);
+        await expect(update).toHaveCount(0);
+      }
+      // Старый воркер сохраняет прежний выбор до обновления самого воркера.
+      if (legacy) return;
+      await context.setOffline(true);
+      assert((await page.reload()).fromServiceWorker());
+      await expect(page.locator('meta[name=kb-build]')).toHaveAttribute('content', stamp(before));
+      await expect(ready).toBeVisible();
+      await expect(page).toHaveURL(url);
+    },
+  );
+}
 
 test(
   'A suspended mobile PWA updates across two builds, survives repair and restarts offline',
   { timeout: 120000 },
   async (t) => {
-    execFileSync(process.execPath, ['tools/build.mjs', '--output-path=.local/pwa-release'], {
-      stdio: 'pipe',
-    });
-    assert.notEqual(stamp(before), stamp(after));
     let serve = previewHandler(before);
     let corrupt = false;
+    let failCheck = false;
     const server = createServer((req, res) => {
+      if (failCheck && req.url.startsWith('/ngsw.json?')) {
+        failCheck = false;
+        return res.writeHead(504).end();
+      }
       if (corrupt && req.url === '/icon.svg' && req.headers['ngsw-bypass'])
         return res.end('incomplete deploy');
       return serve(req, res);
@@ -68,9 +142,10 @@ test(
     await current();
     await button(p, 'Закрыть').click();
 
-    // Deploy on the same origin. The old document remains open during download.
+    // При возврате сети первый запрос воркера ещё может завершиться ошибкой.
     serve = previewHandler(after);
-    await p.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+    failCheck = true;
+    await p.evaluate(() => window.dispatchEvent(new Event('online')));
     await expect(p.getByText('Доступна новая версия')).toBeVisible({ timeout: 15000 });
     await expect(marker).toHaveAttribute('content', stamp(before));
     await button(p, 'Напомнить позже').click();
@@ -79,6 +154,11 @@ test(
     await expect(marker).toHaveAttribute('content', stamp(after), { timeout: 15000 });
     await offlineReady();
     assert.equal(p.url(), url + '/downloads');
+    await context.setOffline(true);
+    assert((await p.reload()).fromServiceWorker());
+    await expect(marker).toHaveAttribute('content', stamp(after));
+    await offlineReady();
+    await context.setOffline(false);
     await settings();
     await current();
     await expect(p.getByLabel('Новых слов в день')).toHaveValue('13');
