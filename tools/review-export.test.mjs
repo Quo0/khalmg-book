@@ -55,3 +55,7 @@ test('очистка сохраняет опубликованный звук, �
     false,
   );
 });
+test('отсутствующий локальный источник требует сверки до применения', async () => {
+  const version = await localVersion(card, '.local/missing-review-fixture/');
+  assert.equal(version, null);
+});

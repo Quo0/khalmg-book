@@ -83,6 +83,7 @@ async function checkPrivateReviews(a, b, student, admin) {
   await assert.rejects(call(a, { ...draft, category: 'Озвучка' }), /INVALID_ARGUMENT/);
   const id = await call(a, draft);
   assert.equal(await call(a, draft), id);
+  await assert.rejects(call(a, { ...draft, text: 'Изменённый текст' }), /FAILED_PRECONDITION/);
   assert.equal((await call(b, { action: 'list' })).length, 0);
   const change = {
     id,

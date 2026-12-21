@@ -85,7 +85,12 @@ export class ReviewFiles implements OnDestroy {
     this.items.update((a) => a.filter((i) => i.url !== url));
     this.error.set('');
   }
-  ngOnDestroy() {
+  reset() {
     for (const item of this.items()) URL.revokeObjectURL(item.url);
+    this.items.set([]);
+    this.error.set('');
+  }
+  ngOnDestroy() {
+    this.reset();
   }
 }

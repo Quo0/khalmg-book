@@ -116,16 +116,22 @@ fieldset {
   }
 }
 .entry {
-  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
   min-width: 0;
 }
 .mark {
-  position: absolute;
-  left: 14px;
-  top: 18px;
-  width: 18px;
-  height: 18px;
+  flex: 0 0 20px;
+  margin: 17px 1px 0 0;
+  width: 20px;
+  height: 20px;
 }
-.mark + .row {
-  padding-left: 44px;
+.row {
+  flex: 1 1 auto;
+}
+@media (max-width: 740px) {
+  .open article {
+    scroll-margin-top: 90px;
+  }
 }

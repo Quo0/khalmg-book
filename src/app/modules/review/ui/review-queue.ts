@@ -12,7 +12,12 @@ import { FormsModule } from '@angular/forms';
 import { DatePipe } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { CardReviewsService, reviewError } from '../../../core/application/card-reviews.service';
-import { CardReview, ReviewStatus, statuses } from '../../../core/domain/card-reviews';
+import {
+  CardReview,
+  ReviewStatus,
+  statuses,
+  ReviewComparison,
+} from '../../../core/domain/card-reviews';
 import { ReviewMedia } from './review-media';
 import { StudyService } from '../../../core/application/study.service';
 import { CardPhotos } from '../../training/application/card-photos';
@@ -87,12 +92,36 @@ export class ReviewQueue {
   readonly error = signal('');
   readonly files = viewChild(ReviewFiles);
   response = '';
-  private version = 0;
+  private comparison?: ReviewComparison;
+  private compare(t: CardReview) {
+    return new ReviewComparison(t.version, t.kind === 'audio' ? (this.live()?.id ?? '') : '');
+  }
+  readonly missingAudio = computed(() =>
+    this.reviews.items().some((t) => t.id === this.selected()?.audioId && t.removedAt),
+  );
+  async purge(t: CardReview) {
+    if (
+      this.saving() ||
+      !confirm(
+        'Удалить файл без возможности восстановления? В истории останется номер версии. Записи групп сохранятся.',
+      )
+    )
+      return;
+    this.saving.set(true);
+    try {
+      await this.reviews.purge(t);
+      this.study.flash('Аудиофайл удалён');
+    } catch (e) {
+      this.error.set(reviewError(e));
+    } finally {
+      this.saving.set(false);
+    }
+  }
   private op = '';
   constructor() {
     effect(() => {
       const t = this.selected();
-      if (t && !this.version) this.version = t.version;
+      if (t && !this.comparison) this.comparison = this.compare(t);
       if (!t || this.admin()) return;
       if (t.unread)
         void this.reviews
@@ -104,15 +133,17 @@ export class ReviewQueue {
     if (this.saving()) return;
     if ((this.response || this.files()?.files().length) && !confirm('Отменить ввод ответа?'))
       return;
+    this.files()?.reset();
     this.selection.set(t?.id ?? '');
     this.response = '';
     this.error.set('');
-    this.version = t?.version ?? 0;
+    this.comparison = t ? this.compare(t) : undefined;
     this.op = crypto.randomUUID();
   }
   async change(t: CardReview, status: ReviewStatus) {
     if (this.saving()) return;
-    if (this.version && this.version !== t.version) {
+    const before = this.comparison;
+    if (!before || !before.matches(t.version, this.compare(t).audio)) {
       this.error.set('Обращение изменилось. Выберите его снова.');
       return;
     }
@@ -125,14 +156,14 @@ export class ReviewQueue {
           status,
           text: this.response,
           version: t.version,
-          expectedAudio: this.live()?.id ?? '',
+          expectedAudio: before.audio,
           requestId: (this.op ||= crypto.randomUUID()),
         },
         this.files()?.files(),
       );
       this.op = crypto.randomUUID();
       if (t.kind === 'audio') await this.study.sync();
-      this.version = t.version + 1;
+      this.comparison = this.selected() ? this.compare(this.selected()!) : undefined;
       this.response = '';
       this.study.flash('Статус обновлён');
     } catch (e) {

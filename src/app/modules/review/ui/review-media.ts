@@ -14,7 +14,7 @@ import { FileStorage } from '../../../core/domain/cloud';
         ></audio>
       }
       <a [href]="blob.value()" [download]="name()" class="link"
-        ><i class="pi pi-download"></i> {{ name() }}</a
+        ><i class="pi pi-download" aria-hidden="true"></i> {{ name() }}</a
       >
     } @else if (blob.error()) {
       <button class="link" (click)="blob.reload()">Загрузить файл снова</button>

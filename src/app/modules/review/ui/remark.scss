@@ -82,3 +82,57 @@ input {
     justify-content: center;
   }
 }
+.remark span::first-letter {
+  text-transform: uppercase;
+}
+@media (max-width: 1120px) {
+  .wide {
+    display: none;
+  }
+}
+@media (max-width: 600px), (max-height: 850px) {
+  dialog .stack {
+    gap: 12px;
+  }
+}
+dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+dialog > .stack {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+dialog > .stack > :not(.fields) {
+  flex: none;
+}
+.fields {
+  min-height: 0;
+  overflow: auto;
+  padding: 4px;
+  margin: -4px;
+  scroll-padding-block: 8px;
+}
+@media (max-width: 600px) {
+  .context {
+    padding: 10px;
+    gap: 5px;
+  }
+  .context:has(.frames img:only-child) .frames:has(button:only-child) {
+    grid-column: 2;
+    grid-row: 1/4;
+    align-content: center;
+  }
+  .frames img {
+    max-width: 52px;
+    max-height: 48px;
+  }
+  .context {
+    font-size: 14px;
+  }
+  textarea {
+    min-height: 80px;
+    max-height: 96px;
+  }
+}

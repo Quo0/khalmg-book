@@ -323,6 +323,9 @@ export function firebaseProviders(config: {
   }
   const files = new FirebaseFiles();
   class FirebaseCardReviews implements CardReviewsRepository {
+    purgeAudio(id: string, version: number) {
+      return call<void>('cardReviews', { action: 'purgeAudio', id, version });
+    }
     issue(items: TransferItem[]) {
       return call<Transfer & { token: string }>('cardReviews', { action: 'grant', items });
     }
@@ -342,7 +345,11 @@ export function firebaseProviders(config: {
       for (const file of attachments) {
         const id = crypto.randomUUID();
         await files.put('reviewInbox/' + author + '/' + id, file);
-        uploaded.push({ id, name: file.name });
+        const bytes = await crypto.subtle.digest('SHA-256', await file.arrayBuffer());
+        const sha256 = Array.from(new Uint8Array(bytes), (x) =>
+          x.toString(16).padStart(2, '0'),
+        ).join('');
+        uploaded.push({ id, name: file.name, sha256 });
       }
       return call<string>('cardReviews', {
         ...data,

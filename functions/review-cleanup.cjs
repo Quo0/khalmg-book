@@ -28,6 +28,22 @@ async function sweep(db, now = Date.now()) {
     .get();
   await Promise.all(expired.docs.map((doc) => doc.ref.delete()));
   const store = bucket();
+  const retry = await db
+    .collection('cardReviews')
+    .where('deletePending', '==', true)
+    .limit(10)
+    .get();
+  for (const doc of retry.docs) {
+    const data = doc.data();
+    if (
+      data.removedAt &&
+      data.kind === 'audio' &&
+      ['declined', 'replaced', 'withdrawn'].includes(data.status)
+    ) {
+      await store.file('bookAudio/' + data.card.id + '/' + doc.id).delete({ ignoreNotFound: true });
+      await doc.ref.update({ deletePending: false });
+    }
+  }
   const tickets = db.collection('cardReviews');
   for (const kind of ['reviewInbox', 'reviewMedia', 'bookAudio']) {
     const [objects, next] = await store.getFiles({

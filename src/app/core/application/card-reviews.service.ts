@@ -59,6 +59,11 @@ export class CardReviewsService {
     await this.refresh();
     return id;
   }
+  async purge(t: CardReview) {
+    if (!this.repository || !this.workspace.admin()) throw Error('Нет доступа');
+    await this.repository.purgeAudio(t.id, t.version);
+    await this.refresh();
+  }
   async read(item: CardReview) {
     if (!item.unread || this.workspace.admin() || !this.repository) return;
     await this.repository.read(item);

@@ -174,7 +174,14 @@ try {
   const preview = 'bookAudio/p1-1-1/preview';
   const attachment = 'reviewMedia/preview/content';
   await env.withSecurityRulesDisabled(async (ctx) => {
+    await setDoc(doc(ctx.firestore(), 'profiles/other'), {
+      id: 'other',
+      status: 'active',
+      admin: false,
+      teacher: true,
+    });
     await setDoc(doc(ctx.firestore(), 'cardReviews/preview'), {
+      status: 'pending',
       author: 'teacher',
       kind: 'audio',
       card: { id: 'p1-1-1' },
@@ -196,6 +203,11 @@ try {
   await env.withSecurityRulesDisabled((ctx) =>
     setDoc(doc(ctx.firestore(), 'bookAudio/p1-1-1'), { id: 'preview' }),
   );
+  await assertFails(getBytes(ref(other.storage(), preview)));
+  await env.withSecurityRulesDisabled((ctx) =>
+    setDoc(doc(ctx.firestore(), 'cardReviews/preview'), { status: 'published' }, { merge: true }),
+  );
+  await assertSucceeds(getBytes(ref(other.storage(), preview)));
   await assertSucceeds(getBytes(ref(student.storage(), preview)));
   await assertFails(getBytes(ref(blocked.storage(), preview)));
   await assertFails(getBytes(ref(student.storage(), attachment)));

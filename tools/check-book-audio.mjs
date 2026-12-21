@@ -38,6 +38,9 @@ export async function checkBookAudio(t, admin, s, url, existing = true) {
   await admin.getByLabel('Причина решения').fill('Завершение проверки');
   await button(admin, 'Снять с публикации').click();
   await expect(button(admin, 'Снять с публикации')).toHaveCount(0);
+  admin.once('dialog', (d) => d.accept());
+  await button(admin, 'Удалить аудиофайл по требованию правообладателя').click();
+  await expect(admin.getByText('Аудиофайл удалён.', { exact: true })).toBeVisible();
   await open(s);
   await expect(button(s, 'Запись учебника')).toHaveCount(0);
   if (existing) await expect(button(s, 'Запись от учителя (Анна)')).toBeVisible();

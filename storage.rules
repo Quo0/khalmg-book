@@ -16,8 +16,9 @@ service firebase.storage {
  }
  match /bookAudio/{word}/{ticket}{
    function proposal(){return firestore.get(/databases/(default)/documents/cardReviews/$(ticket)).data;}
-   function live(){return firestore.get(/databases/(default)/documents/bookAudio/$(word)).data;}
-   allow get: if active() && (profile().admin || (profile().teacher && proposal().author==profile().id && proposal().card.id==word && proposal().kind=='audio') || live().id==ticket);
+   allow get: if active() && proposal().kind=='audio' && proposal().card.id==word &&
+     !('removedAt' in proposal()) && (proposal().status=='published'||profile().admin||
+     (profile().teacher && proposal().author==profile().id));
  }
  match /reviewInbox/{author}/{id}{
    allow create: if resource==null && active() && profile().id==author && (profile().teacher||profile().admin) &&

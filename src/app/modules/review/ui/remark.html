@@ -5,7 +5,8 @@
   aria-haspopup="dialog"
   (click)="show()"
 >
-  <i class="pi pi-flag" aria-hidden="true"></i><span>Замечание</span>
+  <i class="pi pi-flag" aria-hidden="true"></i
+  ><span><span class="wide">Оставить </span>замечание</span>
 </button>
 <dialog
   #panel
@@ -32,68 +33,70 @@
         <a routerLink="/card-reviews" [queryParams]="{ id }" class="link">Открыть обращение</a>
         <button class="primary" (click)="panel.close()">Готово</button>
       } @else {
-        <div class="context">
-          <small>Урок {{ word().lesson }} · стр. {{ word().page }}</small>
-          <div>
-            <strong lang="xal">{{ word().word }}</strong> · {{ word().ru }}
-          </div>
-          @if (scene.hasValue()) {
-            @let art = scene.value();
-            @if (art.caption) {
-              <small>Подпись · {{ art.caption.replaceAll('[', '').replaceAll(']', '') }}</small>
-            }
-            <div class="frames">
-              @if (art.frames.length > 1) {
-                <button class="outline" [attr.aria-pressed]="frame === -1" (click)="frame = -1">
-                  Вся сцена
-                </button>
-              }
-              @for (f of art.frames; track $index) {
-                <button
-                  [disabled]="saving()"
-                  [attr.aria-label]="'Кадр ' + ($index + 1)"
-                  [attr.aria-pressed]="$index === frame"
-                  (click)="frame = $index"
-                >
-                  <img [src]="f.photo.src" alt="" />
-                </button>
-              }
+        <div class="fields stack">
+          <div class="context">
+            <small>Урок {{ word().lesson }} · стр. {{ word().page }}</small>
+            <div>
+              <strong lang="xal">{{ word().word }}</strong> · {{ word().ru }}
             </div>
-          }
-        </div>
-        <fieldset class="stack" [disabled]="saving()">
-          <label
-            >Что исправить?<select [(ngModel)]="category">
-              @for (cat of categories; track cat) {
-                <option>{{ cat }}</option>
+            @if (scene.hasValue()) {
+              @let art = scene.value();
+              @if (art.caption) {
+                <small>Подпись · {{ art.caption.replaceAll('[', '').replaceAll(']', '') }}</small>
               }
-            </select></label
-          >
-          @if (category === 'Произношение') {
-            @if (audioId) {
-              <kb-review-media
-                [path]="'bookAudio/' + word().id + '/' + audioId"
-                name="Запись учебника"
-              />
-            } @else {
-              <small>У слова ещё нет записи учебника.</small>
+              <div class="frames">
+                @if (art.frames.length > 1) {
+                  <button class="outline" [attr.aria-pressed]="frame === -1" (click)="frame = -1">
+                    Вся сцена
+                  </button>
+                }
+                @for (f of art.frames; track $index) {
+                  <button
+                    [disabled]="saving()"
+                    [attr.aria-label]="'Кадр ' + ($index + 1)"
+                    [attr.aria-pressed]="$index === frame"
+                    (click)="frame = $index"
+                  >
+                    <img [src]="f.photo.src" alt="" />
+                  </button>
+                }
+              </div>
             }
-          }
-          <label
-            >Комментарий<textarea
-              [(ngModel)]="text"
-              rows="3"
-              maxlength="3000"
-              placeholder="Что не так с карточкой?"
-              required
-            ></textarea>
-          </label>
-          <label
-            >Предложить свой вариант
-            <input [(ngModel)]="suggestion" maxlength="1200" placeholder="Необязательно"
-          /></label>
-          <kb-review-files />
-        </fieldset>
+          </div>
+          <fieldset class="stack" [disabled]="saving()">
+            <label
+              >Что исправить?<select [(ngModel)]="category">
+                @for (cat of categories; track cat) {
+                  <option>{{ cat }}</option>
+                }
+              </select></label
+            >
+            @if (category === 'Произношение') {
+              @if (audioId) {
+                <kb-review-media
+                  [path]="'bookAudio/' + word().id + '/' + audioId"
+                  name="Запись учебника"
+                />
+              } @else {
+                <small>У слова ещё нет записи учебника.</small>
+              }
+            }
+            <label
+              >Комментарий<textarea
+                [(ngModel)]="text"
+                rows="3"
+                maxlength="3000"
+                placeholder="Что не так с карточкой?"
+                required
+              ></textarea>
+            </label>
+            <label
+              >Предложить свой вариант
+              <input [(ngModel)]="suggestion" maxlength="1200" placeholder="Необязательно"
+            /></label>
+            <kb-review-files />
+          </fieldset>
+        </div>
         @if (error()) {
           <p role="alert">{{ error() }}</p>
         }

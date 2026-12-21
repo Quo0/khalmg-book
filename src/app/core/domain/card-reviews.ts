@@ -70,6 +70,15 @@ export interface ReviewDraft {
   version?: number;
   status?: ReviewStatus;
 }
+export class ReviewComparison {
+  constructor(
+    readonly version: number,
+    readonly audio: string,
+  ) {}
+  matches(version: number, audio: string) {
+    return this.version === version && this.audio === audio;
+  }
+}
 export interface TransferItem {
   id: string;
   version: number;
@@ -85,6 +94,7 @@ export abstract class CardReviewsRepository {
   abstract issue(items: TransferItem[]): Promise<Transfer & { token: string }>;
   abstract transfers(): Promise<Transfer[]>;
   abstract revoke(id: string): Promise<void>;
+  abstract purgeAudio(id: string, version: number): Promise<void>;
   abstract list(admin: boolean): Promise<CardReview[]>;
   abstract send(data: ReviewDraft, files: File[]): Promise<string>;
   abstract read(item: CardReview): Promise<void>;

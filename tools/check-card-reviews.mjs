@@ -16,6 +16,13 @@ export async function checkCardReviews(teacher, admin, student, url) {
   await comment(teacher).click();
   const form = teacher.getByRole('dialog', { name: 'Замечание к карточке' });
   await expect(form).toContainText('эн');
+  const attach = form.getByRole('button', { name: 'Прикрепить файл' });
+  await attach.scrollIntoViewIfNeeded();
+  const attachBox = await attach.boundingBox();
+  const sendBox = await form
+    .getByRole('button', { name: 'Отправить администратору' })
+    .boundingBox();
+  expect(attachBox.y + attachBox.height).toBeLessThanOrEqual(sendBox.y);
   await form.getByLabel('Комментарий').fill('Проверить подпись на карточке');
   await form.locator('input[type=file]').setInputFiles('public/192.png');
   await form.getByText('Отправить администратору').click();

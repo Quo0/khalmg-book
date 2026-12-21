@@ -74,13 +74,51 @@ module.exports = ({ transfers, db, actor, requireAccess: allow, key, field, log,
       const result = await (all ? tickets : tickets.where('author', '==', p.id)).get();
       return result.docs.map((s) => s.data()).sort((a, b) => b.updated - a.updated);
     }
+    if (d.action === 'purgeAudio') {
+      const ref = tickets.doc(uuid(d.id));
+      const path = await db.runTransaction(async (tx) => {
+        const current = await actor(tx, req);
+        allow(current.admin);
+        const t = (await tx.get(ref)).data();
+        allow(t?.kind === 'audio' && ['declined', 'replaced', 'withdrawn'].includes(t.status));
+        conflict(t.version === d.version);
+        const active = (await tx.get(db.collection('bookAudio').doc(t.card.id))).data();
+        conflict(active?.id !== t.id);
+        if (!t.removedAt) {
+          tx.update(ref, { removedAt: Date.now(), deletePending: true });
+          log(
+            tx,
+            current,
+            'Удаление аудио по требованию правообладателя',
+            t.card.word + ' · ' + t.id.slice(0, 8),
+          );
+        }
+        return 'bookAudio/' + t.card.id + '/' + t.id;
+      });
+      await file(path).delete({ ignoreNotFound: true });
+      await ref.update({ deletePending: false });
+      return true;
+    }
     const creating = d.action === 'create';
     const op =
       d.action === 'read'
         ? null
         : db.collection('cardReviewOps').doc(hash(p.id + '|' + uuid(d.requestId)));
+    const inputs = d.files ?? [];
+    check(Array.isArray(inputs) && inputs.length <= 5);
+    const fingerprint = hash(
+      JSON.stringify({ ...d, files: inputs.map((f) => [f.name, f.sha256 || f.id]) }),
+    );
+    const replay = (receipt) => {
+      if (receipt.fingerprint !== fingerprint)
+        throw new HttpsError(
+          'failed-precondition',
+          'Предыдущее изменение уже сохранено. Откройте обращение заново, чтобы внести правки.',
+        );
+      return receipt.id;
+    };
     const previous = op && (await op.get()).data();
-    if (previous) return previous.id;
+    if (previous) return replay(previous);
     const ref = creating ? tickets.doc(randomUUID()) : tickets.doc(uuid(d.id));
     const existing = creating ? null : (await ref.get()).data();
     if (!creating) authorize(p, existing);
@@ -97,7 +135,6 @@ module.exports = ({ transfers, db, actor, requireAccess: allow, key, field, log,
     check(creating || d.action === 'change');
     const text = d.text ? field(d.text, 3000) : '';
     const suggestion = d.suggestion ? field(d.suggestion, 1200) : '';
-    const inputs = d.files || [];
     const proposal = creating && d.category === 'Озвучка';
     let source;
     let card;
@@ -127,7 +164,7 @@ module.exports = ({ transfers, db, actor, requireAccess: allow, key, field, log,
       requireRole(current);
       allow(current.id === p.id);
       const receipt = (await tx.get(op)).data();
-      if (receipt) return receipt.id;
+      if (receipt) return replay(receipt);
       const at = Date.now();
       const event = {
         at,
@@ -150,7 +187,7 @@ module.exports = ({ transfers, db, actor, requireAccess: allow, key, field, log,
           if (prior) {
             const item = (await tx.get(tickets.doc(prior.id))).data();
             if (item?.status === 'pending' || item?.status === 'published') {
-              tx.create(op, { id: item.id, at });
+              tx.create(op, { id: item.id, at, fingerprint });
               return item.id;
             }
           }
@@ -183,7 +220,7 @@ module.exports = ({ transfers, db, actor, requireAccess: allow, key, field, log,
         conflict(t.version === d.version);
         if (t.kind === 'audio') {
           await audio.moderate(tx, current, t, d, event);
-          tx.create(op, { id: ref.id, at });
+          tx.create(op, { id: ref.id, at, fingerprint });
           return ref.id;
         }
         const reply = d.status === 'new';
@@ -203,7 +240,7 @@ module.exports = ({ transfers, db, actor, requireAccess: allow, key, field, log,
         if (!reply)
           log(tx, current, 'Обращение · ' + d.status, t.card.word + ' · ' + ref.id.slice(0, 8));
       }
-      tx.create(op, { id: ref.id, at });
+      tx.create(op, { id: ref.id, at, fingerprint });
       return ref.id;
     });
     if (proposal && result !== ref.id)

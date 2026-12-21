@@ -4,7 +4,7 @@
     <h1 class="grow">{{ tab() === 'Обзор' ? 'Управление' : tab() }}</h1>
     @if (tab() !== 'Учебник') {
       <button class="outline" (click)="sections.select(5)">
-        <i class="pi pi-book"></i> Учебник
+        <i class="pi pi-book" aria-hidden="true"></i> Учебник
         @if (reviews.count()) {
           · {{ reviews.count() }}
         }

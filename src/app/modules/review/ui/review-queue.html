@@ -138,7 +138,9 @@
       } @else if (t.category === 'Произношение') {
         @if (t.audioId) {
           <small>Версия учебника · {{ t.audioId.slice(0, 8) }}</small>
-          @if (admin() || live()?.id === t.audioId) {
+          @if (missingAudio()) {
+            <small>Аудиофайл удалён.</small>
+          } @else if (admin() || live()?.id === t.audioId) {
             <kb-review-media
               [path]="'bookAudio/' + t.card.id + '/' + t.audioId"
               name="Запись на момент обращения"
@@ -161,7 +163,7 @@
             <p><b>Предложение</b> · {{ t.suggestion }}</p>
           }
           @if (t.removedAt && event.files.length) {
-            <small>Срок хранения аудиофайла истёк.</small>
+            <small>Аудиофайл удалён.</small>
           }
           @for (f of t.removedAt ? [] : event.files; track f.id) {
             <kb-review-media
@@ -175,6 +177,16 @@
             />
           }
         </div>
+      }
+      @if (
+        admin() &&
+        t.kind === 'audio' &&
+        !t.removedAt &&
+        ['declined', 'withdrawn', 'replaced'].includes(t.status)
+      ) {
+        <button class="link" [disabled]="saving()" (click)="purge(t)">
+          Удалить аудиофайл по требованию правообладателя
+        </button>
       }
       @if (admin() && t.kind === 'audio' && (t.status === 'pending' || t.status === 'published')) {
         <fieldset class="stack" [disabled]="saving()">

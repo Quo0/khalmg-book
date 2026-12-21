@@ -11,10 +11,17 @@ export function selectOne(items, number) {
   if (matches.length !== 1) throw Error('Номер не найден или неоднозначен.');
   return matches[0];
 }
-export async function localVersion(card) {
+export async function localVersion(card, directory = 'content/pkkya-1/') {
+  try {
+    return await fingerprint(card, directory);
+  } catch (error) {
+    if (error.code === 'ENOENT') return null;
+    throw error;
+  }
+}
+async function fingerprint(card, directory) {
   const m = /^p1-([1-9]|1\d|2[0-5])-(extra-)?([1-9]\d?)$/.exec(card.id);
   if (!m || card.edition !== 'pkkya-1') return null;
-  const directory = 'content/pkkya-1/';
   const scene = (await readJson(directory + 'scenes.json'))[card.id];
   if (!scene) return null;
   const deck = await readJson(directory + m[1].padStart(2, '0') + (m[2] ? '-extra' : '') + '.json');
@@ -96,10 +103,21 @@ async function main() {
   await writeFile(join(root, 'manifest.json'), JSON.stringify({ ...item, matches }, null, 2), {
     mode: 0o600,
   });
+  await writeFile(
+    join(root, 'version.txt'),
+    'Версия обращения ' +
+      item.version +
+      ' · ' +
+      (matches
+        ? 'Версия проверена'
+        : 'Версия отличается или недоступна. Уточните исходник до изменения.') +
+      '\n',
+    { mode: 0o600 },
+  );
   const report = [
     '# Замечание № ' + id,
     '',
-    matches ? 'Версия проверена' : 'Версия отличается. Уточните исходник до изменения.',
+    'Состояние последней проверки см. в version.txt.',
     '',
     '- Изменения',
     '- Коммит',

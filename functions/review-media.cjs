@@ -86,6 +86,8 @@ async function prepare(list, author, review, audioWord, groupSource) {
     const [bytes] = await source.download();
     if (audioWord) check(type.startsWith('audio/'), 'Ожидался аудиофайл.');
     await decode(bytes, type);
+    const sha256 = createHash('sha256').update(bytes).digest('hex');
+    if (item.sha256) check(sha256 === item.sha256, 'Файл изменился при отправке.');
     const id = randomUUID();
     const path = audioWord
       ? 'bookAudio/' + audioWord + '/' + review
@@ -98,7 +100,7 @@ async function prepare(list, author, review, audioWord, groupSource) {
       id,
       type,
       size: bytes.length,
-      sha256: createHash('sha256').update(bytes).digest('hex'),
+      sha256,
       name: String(item.name || 'Вложение').slice(0, 140),
     });
   }
