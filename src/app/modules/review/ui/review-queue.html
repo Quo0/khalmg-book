@@ -90,7 +90,9 @@
           >
           <span class="summary">{{ t.history[0].text || 'Запись произношения' }}</span>
           <small class="meta">
-            @if (t.unread && !admin()) {
+            @if (t.status === 'ready' && !admin()) {
+              <b class="fresh">Нужно ваше подтверждение · </b>
+            } @else if (t.unread && !admin()) {
               <b class="fresh">Новый ответ · </b>
             }
             № {{ t.id.slice(0, 8) }} · {{ t.name }} ·
@@ -123,8 +125,21 @@
           label(t.status, t.kind)
         }}</span>
       </div>
-      @if (admin() && t.kind === 'remark' && group(t.status) === 'open') {
-        <button class="link left" (click)="focusResponse()">Ответить или изменить статус ↓</button>
+      @if (t.kind === 'remark' && group(t.status) === 'open') {
+        <kb-remark-decision
+          [ticket]="t"
+          [admin]="admin()"
+          [saving]="saving() || !study.online()"
+          [(response)]="response"
+          (decide)="change(t, $event.action, $event.resolution)"
+        >
+          @if (!admin() && t.status === 'question') {
+            <kb-review-files />
+          }
+        </kb-remark-decision>
+        @if (error()) {
+          <p role="alert">{{ error() }}</p>
+        }
       }
       @if (t.deleteAfter) {
         <div class="expiry">
@@ -206,8 +221,14 @@
         <div class="event">
           <small
             >{{ event.by }} · {{ event.at | date: 'dd.MM.yyyy HH:mm' }} ·
-            {{ label(event.status, t.kind) }}</small
-          >
+            {{ label(event.status, t.kind) }}
+            @if (event.resolution) {
+              · {{ label(event.resolution, t.kind) }}
+            }
+            @if (event.confirmed) {
+              · Подтверждено автором
+            }
+          </small>
           @if (event.text) {
             <p>{{ event.text }}</p>
           }
@@ -261,71 +282,8 @@
             </button>
           }
         </fieldset>
-      } @else if (admin() && t.kind === 'remark' && group(t.status) === 'open') {
-        <fieldset class="stack" [disabled]="saving()">
-          <label for="review-response"><b>Ответ администратора</b></label>
-          <textarea
-            #responseField
-            id="review-response"
-            rows="2"
-            [(ngModel)]="response"
-            maxlength="3000"
-            placeholder="Напишите автору, что изменилось или почему отклоняете замечание"
-          ></textarea>
-          <div class="actions">
-            @if (t.status === 'new' || t.status === 'ready' || t.status === 'question') {
-              <button class="action" (click)="change(t, 'working')">
-                {{ t.status === 'new' ? 'Взять в работу' : 'Вернуть в работу' }}
-              </button>
-            }
-            @if (t.status === 'working') {
-              <button class="action" [disabled]="!response.trim()" (click)="change(t, 'ready')">
-                Передать на проверку
-              </button>
-            }
-            @if (t.status === 'new' || t.status === 'working') {
-              <button class="outline" [disabled]="!response.trim()" (click)="change(t, 'question')">
-                Уточнить
-              </button>
-            }
-          </div>
-          <div class="resolution">
-            <b>Завершить обращение</b>
-            <small
-              >Для «Сделано» укажите выпуск с правкой, для «Не буду делать» объясните причину.
-              Дубликат можно закрыть без ответа.</small
-            >
-            <div class="actions">
-              <button class="action" [disabled]="!response.trim()" (click)="change(t, 'fixed')">
-                <i class="pi pi-check" aria-hidden="true"></i> Сделано
-              </button>
-              <button class="outline" (click)="change(t, 'closed')">
-                <i class="pi pi-inbox" aria-hidden="true"></i> Закрыть обращение
-              </button>
-              <button
-                class="outline decline"
-                [disabled]="!response.trim()"
-                (click)="change(t, 'declined')"
-              >
-                <i class="pi pi-ban" aria-hidden="true"></i> Не буду делать
-              </button>
-            </div>
-            <small>Закрытые обращения хранятся 30 дней.</small>
-          </div>
-        </fieldset>
-      } @else if (!admin() && t.status === 'question') {
-        <fieldset class="stack" [disabled]="saving()">
-          <textarea aria-label="Уточнение" [(ngModel)]="response" maxlength="3000"></textarea>
-          <kb-review-files /><button
-            class="primary"
-            [disabled]="!response.trim()"
-            (click)="change(t, 'new')"
-          >
-            Ответить
-          </button>
-        </fieldset>
       }
-      @if (error()) {
+      @if (error() && (t.kind === 'audio' || group(t.status) === 'closed')) {
         <p role="alert">{{ error() }}</p>
       }
     </article>

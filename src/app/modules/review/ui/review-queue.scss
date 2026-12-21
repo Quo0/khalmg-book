@@ -37,8 +37,7 @@
   background: color-mix(in srgb, currentColor 13%, transparent);
   font-size: 13px;
 }
-.filters,
-.actions {
+.filters {
   display: flex;
   gap: 8px;
   flex-wrap: wrap;
@@ -131,7 +130,13 @@
   color: var(--green);
   font-size: 14px;
 }
-.badge:is([data-status='new'], [data-status='pending'], [data-status='question']) {
+.badge:is(
+  [data-status='new'],
+  [data-status='pending'],
+  [data-status='question'],
+  [data-status='ready'],
+  [data-status='revision']
+) {
   background: var(--sand);
   color: color-mix(in srgb, var(--gold) 75%, var(--ink));
 }
@@ -147,15 +152,8 @@
 .row.unread {
   border-left: 4px solid var(--accent);
 }
-.fresh,
-.decline {
+.fresh {
   color: var(--accent);
-}
-.resolution {
-  display: grid;
-  gap: 10px;
-  border-top: 1px solid var(--line);
-  padding-top: 14px;
 }
 .expiry {
   display: flex;
@@ -265,9 +263,6 @@ fieldset {
   }
   .filters select:first-of-type {
     flex-basis: 100%;
-  }
-  .actions button {
-    flex: auto;
   }
   .row {
     padding: 12px;

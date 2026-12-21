@@ -14,12 +14,27 @@ export const statuses = {
   new: 'Новое',
   working: 'В работе',
   question: 'Нужно уточнение',
-  ready: 'Готово к проверке',
+  ready: 'Ждёт подтверждения',
+  revision: 'На доработке',
   fixed: 'Сделано',
   closed: 'Закрыто',
   declined: 'Отклонено',
 };
 export type ReviewStatus = keyof typeof statuses;
+export type ReviewResolution = 'fixed' | 'closed' | 'declined';
+export type ReviewAction = ReviewStatus | 'confirm';
+
+export function needsReview(item: Pick<CardReview, 'status' | 'unread'>, admin: boolean) {
+  return admin
+    ? ['new', 'pending', 'revision'].includes(item.status)
+    : item.unread || item.status === 'ready' || item.status === 'question';
+}
+
+export function proposedResolution(
+  history: { status: ReviewStatus; resolution?: ReviewResolution }[],
+) {
+  return history.at(-1)?.resolution ?? 'fixed';
+}
 export function reviewSection(status: ReviewStatus) {
   if (status === 'published') return 'published';
   if (['fixed', 'declined', 'closed', 'withdrawn', 'replaced'].includes(status)) return 'closed';
@@ -56,6 +71,7 @@ export interface CardReview {
   sourceId?: string;
   removedAt?: number;
   deleteAfter?: number | null;
+  allowDirectClose?: boolean;
   author: string;
   name: string;
   category: string;
@@ -64,7 +80,15 @@ export interface CardReview {
   status: ReviewStatus;
   updated: number;
   unread: boolean;
-  history: { at: number; by: string; status: ReviewStatus; text: string; files: ReviewFile[] }[];
+  history: {
+    at: number;
+    by: string;
+    status: ReviewStatus;
+    text: string;
+    files: ReviewFile[];
+    resolution?: ReviewResolution;
+    confirmed?: boolean;
+  }[];
 }
 export interface ReviewDraft {
   requestId: string;
@@ -78,7 +102,9 @@ export interface ReviewDraft {
   card?: CardSnapshot;
   id?: string;
   version?: number;
-  status?: ReviewStatus;
+  allowDirectClose?: boolean;
+  resolution?: ReviewResolution;
+  status?: ReviewAction;
 }
 export class ReviewComparison {
   constructor(

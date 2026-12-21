@@ -1,5 +1,10 @@
 import { computed, effect, inject, Injectable, signal, untracked } from '@angular/core';
-import { CardReviewsRepository, CardReview, ReviewDraft } from '../domain/card-reviews';
+import {
+  CardReviewsRepository,
+  CardReview,
+  ReviewDraft,
+  needsReview,
+} from '../domain/card-reviews';
 import { StudyService } from './study.service';
 import { Workspace } from './workspace';
 import { canTeach } from '../domain/cloud';
@@ -18,10 +23,7 @@ export class CardReviewsService {
   readonly error = signal('');
   readonly loading = signal(false);
   readonly count = computed(
-    () =>
-      this.items().filter((t) =>
-        this.workspace.admin() ? ['new', 'pending'].includes(t.status) : t.unread,
-      ).length,
+    () => this.items().filter((t) => needsReview(t, this.workspace.admin())).length,
   );
   private serial = 0;
   constructor() {

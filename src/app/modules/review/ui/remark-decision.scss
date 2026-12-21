@@ -1,0 +1,51 @@
+fieldset {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+.notice {
+  background: var(--mint);
+  color: var(--green);
+  border-radius: 12px;
+  padding: 12px 14px;
+}
+.notice p {
+  color: var(--ink);
+  white-space: pre-wrap;
+  max-height: 9em;
+  overflow-y: auto;
+  margin-top: 4px;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.actions:empty {
+  display: none;
+}
+.actions button {
+  flex: auto;
+}
+textarea,
+select {
+  width: 100%;
+  min-width: 0;
+}
+textarea {
+  min-height: 76px;
+}
+label {
+  font-weight: 600;
+}
+.decline {
+  color: var(--accent);
+}
+@media (max-width: 520px) {
+  .actions button {
+    padding-inline: 10px;
+  }
+}

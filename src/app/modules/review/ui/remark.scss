@@ -66,9 +66,23 @@ label {
   gap: 6px;
   font-weight: 600;
 }
+.permission {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  font-size: 15px;
+  line-height: 1.35;
+}
+.permission input {
+  flex: none;
+  width: 19px;
+  height: 19px;
+  accent-color: var(--green);
+}
 select,
 textarea,
-input {
+input:not([type='checkbox']) {
   width: 100%;
   font-weight: 400;
   min-width: 0;
@@ -92,7 +106,10 @@ input {
 }
 @media (max-width: 600px), (max-height: 850px) {
   dialog .stack {
-    gap: 12px;
+    gap: 10px;
+  }
+  label:not(.outline) {
+    line-height: 1.4;
   }
 }
 dialog[open] {
@@ -133,6 +150,6 @@ dialog > .stack > :not(.fields) {
   }
   textarea {
     min-height: 80px;
-    max-height: 96px;
+    max-height: 88px;
   }
 }

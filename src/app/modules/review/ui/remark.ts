@@ -41,6 +41,7 @@ export class Remark {
   frame = -1;
   text = '';
   suggestion = '';
+  allowDirectClose = true;
   constructor() {
     watchDraft(
       () =>
@@ -58,6 +59,7 @@ export class Remark {
     this.category = categories[0];
     this.frame = -1;
     this.text = this.suggestion = '';
+    this.allowDirectClose = true;
     this.requestId = crypto.randomUUID();
     this.opened.set(true);
     this.panel().nativeElement.showModal();
@@ -76,6 +78,7 @@ export class Remark {
           suggestion: this.suggestion,
           category: this.category,
           audioId: this.audioId,
+          allowDirectClose: this.allowDirectClose,
         },
         this.files()?.files(),
       );

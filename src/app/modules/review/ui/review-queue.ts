@@ -18,11 +18,16 @@ import { CardReviewsService, reviewError } from '../../../core/application/card-
 import {
   CardReview,
   ReviewStatus,
+  ReviewAction,
+  ReviewResolution,
+  needsReview,
+  proposedResolution,
   statuses,
   reviewSection,
   reviewLabel,
   ReviewComparison,
 } from '../../../core/domain/card-reviews';
+import { RemarkDecision } from './remark-decision';
 import { ReviewMedia } from './review-media';
 import { StudyService } from '../../../core/application/study.service';
 import { CardPhotos } from '../../training/application/card-photos';
@@ -42,7 +47,16 @@ const tabs = [
 
 @Component({
   selector: 'kb-review-queue',
-  imports: [FormsModule, DatePipe, RouterLink, CardPhoto, ReviewFiles, ReviewMedia, ReviewTransfer],
+  imports: [
+    FormsModule,
+    DatePipe,
+    RouterLink,
+    CardPhoto,
+    ReviewFiles,
+    ReviewMedia,
+    ReviewTransfer,
+    RemarkDecision,
+  ],
   templateUrl: './review-queue.html',
   styleUrl: './review-queue.scss',
 })
@@ -128,7 +142,7 @@ export class ReviewQueue {
       .sort((a, b) => this.priority(a) - this.priority(b));
   });
   private priority(t: CardReview) {
-    if (this.admin() ? ['new', 'pending'].includes(t.status) : t.unread) return 0;
+    if (needsReview(t, this.admin())) return 0;
     return reviewSection(t.status) === 'open' ? 1 : 2;
   }
   readonly selection = signal(inject(ActivatedRoute).snapshot.queryParamMap.get('id') ?? '');
@@ -143,11 +157,7 @@ export class ReviewQueue {
   });
   private readonly injector = inject(Injector);
   private readonly details = viewChild<ElementRef<HTMLElement>>('details');
-  private readonly responseField = viewChild<ElementRef<HTMLTextAreaElement>>('responseField');
   private origin?: HTMLElement;
-  focusResponse() {
-    this.responseField()?.nativeElement.focus();
-  }
   readonly saving = signal(false);
   readonly error = signal('');
   readonly files = viewChild(ReviewFiles);
@@ -184,7 +194,14 @@ export class ReviewQueue {
     void this.reviews.refresh();
     effect(() => {
       const t = this.selected();
-      if (t && !this.comparison) this.comparison = this.compare(t);
+      // A teacher may keep the ticket open while the administrator answers.
+      // Keep the original comparison for drafts and audio reviews.
+      if (
+        t &&
+        (!this.comparison ||
+          (t.kind === 'remark' && !this.response && !this.files()?.files().length))
+      )
+        this.comparison = this.compare(t);
       if (!t || this.admin()) return;
       if (t.unread)
         void this.reviews
@@ -214,7 +231,7 @@ export class ReviewQueue {
     );
     return true;
   }
-  async change(t: CardReview, status: ReviewStatus) {
+  async change(t: CardReview, action: ReviewAction, resolution?: ReviewResolution) {
     if (this.saving()) return;
     const before = this.comparison;
     if (!before || !before.matches(t.version, this.compare(t).audio)) {
@@ -227,8 +244,9 @@ export class ReviewQueue {
       await this.reviews.send(
         {
           id: t.id,
-          status,
-          text: this.response,
+          status: action,
+          ...(resolution ? { resolution } : {}),
+          text: this.response.trim(),
           version: t.version,
           expectedAudio: before.audio,
           requestId: (this.op ||= crypto.randomUUID()),
@@ -239,13 +257,22 @@ export class ReviewQueue {
       if (t.kind === 'audio') await this.study.sync();
       this.comparison = this.selected() ? this.compare(this.selected()!) : undefined;
       this.response = '';
+      const status = action === 'confirm' ? proposedResolution(t.history) : action;
       if (this.section() !== 'all') this.section.set(reviewSection(status));
       if (this.filter() && this.filter() !== status) this.filter.set('');
       this.mark(t.id, false);
       if (reviewSection(status) === 'closed') {
         this.details()?.nativeElement.scrollIntoView({ block: 'start' });
       }
-      this.study.flash('Статус обновлён');
+      this.study.flash(
+        action === 'ready'
+          ? 'Решение отправлено преподавателю'
+          : action === 'revision'
+            ? 'Обращение возвращено на доработку'
+            : reviewSection(status) === 'closed' && t.kind === 'remark'
+              ? 'Обращение закрыто'
+              : 'Статус обновлён',
+      );
     } catch (e) {
       this.error.set(reviewError(e));
     } finally {

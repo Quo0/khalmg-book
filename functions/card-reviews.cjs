@@ -45,14 +45,52 @@ function snapshot(c, field) {
 }
 const { sweep, deleteAfter, closedRemarks } = require('./review-cleanup.cjs');
 const transitions = {
-  new: ['working', 'question', ...closedRemarks],
+  new: ['working', 'question', 'ready', ...closedRemarks],
+  revision: ['working', 'question', 'ready', ...closedRemarks],
   working: ['question', 'ready', ...closedRemarks],
-  ready: ['working', ...closedRemarks],
-  question: ['new', 'working', ...closedRemarks],
+  ready: ['working', 'confirm', 'revision', ...closedRemarks],
+  question: ['new', 'working', 'ready', ...closedRemarks],
   fixed: ['working'],
   declined: ['working'],
   closed: ['working'],
 };
+const authorActions = ['new', 'confirm', 'revision'];
+const decisions = {
+  closed: 'Закрыто',
+  fixed: 'Сделано',
+  declined: 'Не буду делать',
+  working: 'В работе',
+  question: 'Нужно уточнение',
+  ready: 'Ждёт подтверждения',
+  revision: 'На доработке',
+  confirm: 'Подтверждено автором',
+};
+
+function decideRemark(t, d, event) {
+  check(transitions[t.status]?.includes(d.status), 'Недопустимое изменение статуса.');
+  if (closedRemarks.includes(d.status))
+    check(t.allowDirectClose !== false, 'Нужно подтверждение автора. Отправьте ему решение.');
+  if (['declined', 'question', 'new', 'fixed', 'ready', 'revision'].includes(d.status))
+    check(event.text, 'Добавьте пояснение для получателя.');
+  if (d.status === 'ready') {
+    // Older clients sent a completed fix for review without naming the outcome.
+    event.resolution = d.resolution ?? 'fixed';
+    check(closedRemarks.includes(event.resolution), 'Выберите решение.');
+  }
+  if (d.status === 'confirm') {
+    // Only the pending decision on the version read in this transaction can be accepted.
+    event.status = t.history.at(-1).resolution ?? 'fixed';
+    check(closedRemarks.includes(event.status));
+    event.confirmed = true;
+  }
+  check(
+    t.history.length < 100 ||
+      closedRemarks.includes(event.status) ||
+      (t.allowDirectClose === false && ['ready', 'revision'].includes(d.status)),
+    'Достигнут предел сообщений.',
+  );
+}
+
 function conflict(ok) {
   if (!ok)
     throw new HttpsError('failed-precondition', 'Обращение уже изменилось. Обновите список.');
@@ -152,9 +190,12 @@ module.exports = ({ transfers, db, actor, requireAccess: allow, key, field, log,
         );
         if (d.source)
           source = await db.runTransaction((tx) => audio.groupSource(tx, p, card.id, d.source));
-      } else check(categories.includes(d.category) && text);
+      } else {
+        check(categories.includes(d.category) && text);
+        check(d.allowDirectClose === undefined || typeof d.allowDirectClose === 'boolean');
+      }
     } else {
-      allow(p.admin || d.status === 'new');
+      allow(p.admin || (existing.kind === 'remark' && authorActions.includes(d.status)));
       check(!inputs.length || (existing.kind === 'remark' && d.status === 'new'));
     }
     const files = await prepare(
@@ -179,7 +220,7 @@ module.exports = ({ transfers, db, actor, requireAccess: allow, key, field, log,
         status: creating ? (proposal ? 'pending' : 'new') : d.status,
       };
       if (creating) {
-        const extra = {};
+        const extra = proposal ? {} : { allowDirectClose: d.allowDirectClose !== false };
         if (proposal) {
           if (source) {
             await audio.groupSource(tx, current, card.id, d.source);
@@ -228,36 +269,22 @@ module.exports = ({ transfers, db, actor, requireAccess: allow, key, field, log,
           tx.create(op, { id: ref.id, at, fingerprint });
           return ref.id;
         }
-        const reply = d.status === 'new';
+        const reply = authorActions.includes(d.status);
         allow(reply ? t.author === current.id : current.admin);
-        check(transitions[t.status]?.includes(d.status), 'Недопустимое изменение статуса.');
-        if (['declined', 'question', 'new', 'fixed', 'ready'].includes(d.status))
-          check(text, 'Добавьте пояснение или версию выпуска.');
-        check(
-          t.history.length < 100 || closedRemarks.includes(d.status),
-          'Достигнут предел сообщений.',
-        );
+        decideRemark(t, d, event);
         tx.update(ref, {
-          status: d.status,
+          status: event.status,
           updated: at,
           unread: !reply,
           version: t.version + 1,
           history: [...t.history, event],
           mediaIds: [...t.mediaIds, ...files.map((f) => f.id)],
         });
-        if (!reply)
+        if (d.status !== 'new')
           log(
             tx,
             current,
-            'Обращение · ' +
-              {
-                closed: 'Закрыто',
-                fixed: 'Сделано',
-                declined: 'Не буду делать',
-                working: 'В работе',
-                question: 'Нужно уточнение',
-                ready: 'Готово к проверке',
-              }[d.status],
+            'Обращение · ' + decisions[d.status],
             t.card.word + ' · ' + ref.id.slice(0, 8),
           );
       }

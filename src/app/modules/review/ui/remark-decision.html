@@ -1,0 +1,149 @@
+@let t = ticket();
+@let latest = t.history[t.history.length - 1];
+@let direct = t.allowDirectClose !== false;
+<fieldset [disabled]="saving()">
+  @if (t.status === 'ready') {
+    <div class="notice">
+      <b
+        >{{ admin() ? 'Отправлено преподавателю' : 'Решение администратора' }} ·
+        {{ label(proposed(t.history), 'remark') }}</b
+      >
+      <p>{{ latest.text }}</p>
+    </div>
+    @if (admin()) {
+      <small
+        >Ожидаем подтверждения автора. Пока обращение открыто, срок удаления не
+        отсчитывается.</small
+      >
+      <div class="actions">
+        <button class="outline" (click)="decide.emit({ action: 'working' })">
+          Отозвать решение
+        </button>
+        @if (direct) {
+          <button class="action" (click)="decide.emit({ action: 'closed' })">
+            Закрыть обращение
+          </button>
+        }
+      </div>
+    } @else {
+      <button
+        class="action"
+        [disabled]="!!response().trim()"
+        (click)="decide.emit({ action: 'confirm' })"
+      >
+        <i class="pi pi-check" aria-hidden="true"></i> Подтвердить и закрыть
+      </button>
+      <label for="review-revision">Нужна доработка?</label>
+      <textarea
+        id="review-revision"
+        rows="2"
+        maxlength="3000"
+        [(ngModel)]="response"
+        placeholder="Что ещё нужно исправить?"
+      ></textarea>
+      <button
+        class="outline"
+        [disabled]="!response().trim()"
+        (click)="decide.emit({ action: 'revision' })"
+      >
+        <i class="pi pi-undo" aria-hidden="true"></i> Вернуть на доработку
+      </button>
+    }
+  } @else if (admin()) {
+    @let origin = t.status === 'revision' || t.status === 'new' ? latest : t.history[0];
+    <div class="notice">
+      <b>{{ origin.by }}</b>
+      <p>{{ origin.text }}</p>
+    </div>
+    <small>{{
+      direct
+        ? 'Можно закрыть сразу, без подтверждения преподавателя.'
+        : 'Преподаватель хочет проверить решение. Закрыть обращение сможет только он.'
+    }}</small>
+    <div class="actions">
+      @if (direct) {
+        <button class="action" (click)="decide.emit({ action: 'closed' })">
+          <i class="pi pi-inbox" aria-hidden="true"></i> Закрыть обращение
+        </button>
+      }
+      @if (t.status !== 'working') {
+        <button class="outline" (click)="decide.emit({ action: 'working' })">
+          {{ t.status === 'question' ? 'Вернуть в работу' : 'Взять в работу' }}
+        </button>
+      }
+    </div>
+    <label for="review-response">Ответ администратора</label>
+    <textarea
+      id="review-response"
+      rows="2"
+      [(ngModel)]="response"
+      maxlength="3000"
+      placeholder="Опишите результат, укажите причину отказа или задайте вопрос"
+    ></textarea>
+    @if (!direct) {
+      <label for="review-proposal">Предлагаемое решение</label>
+      <select id="review-proposal" [(ngModel)]="resolution">
+        <option value="fixed">Сделано</option>
+        <option value="closed">Закрыто</option>
+        <option value="declined">Не буду делать</option>
+      </select>
+    }
+    <div class="actions">
+      @if (direct) {
+        <button
+          class="action"
+          [disabled]="!response().trim()"
+          (click)="decide.emit({ action: 'fixed' })"
+        >
+          <i class="pi pi-check" aria-hidden="true"></i> Сделано
+        </button>
+        <button
+          class="outline decline"
+          [disabled]="!response().trim()"
+          (click)="decide.emit({ action: 'declined' })"
+        >
+          Не буду делать
+        </button>
+      } @else {
+        <button
+          class="action"
+          [disabled]="!response().trim()"
+          (click)="decide.emit({ action: 'ready', resolution: resolution() })"
+        >
+          <i class="pi pi-send" aria-hidden="true"></i> Отправить на подтверждение
+        </button>
+      }
+      @if (t.status !== 'question') {
+        <button
+          class="outline"
+          [disabled]="!response().trim()"
+          (click)="decide.emit({ action: 'question' })"
+        >
+          Уточнить
+        </button>
+      }
+    </div>
+    <small>{{
+      direct
+        ? 'Для «Сделано» укажите выпуск с правкой, для отказа объясните причину. Дубликат можно закрыть без ответа.'
+        : 'Укажите выпуск с правкой или объясните причину решения.'
+    }}</small>
+  } @else if (t.status === 'question') {
+    <div class="notice">
+      <b>Вопрос администратора</b>
+      <p>{{ latest.text }}</p>
+    </div>
+    <label for="review-clarification">Уточнение</label>
+    <textarea id="review-clarification" rows="2" [(ngModel)]="response" maxlength="3000"></textarea>
+    <ng-content />
+    <button class="action" [disabled]="!response().trim()" (click)="decide.emit({ action: 'new' })">
+      Ответить
+    </button>
+  } @else {
+    <small>{{
+      direct
+        ? 'Администратор может закрыть обращение без вашего подтверждения.'
+        : 'Когда администратор предложит решение, здесь можно будет подтвердить его или вернуть на доработку.'
+    }}</small>
+  }
+</fieldset>

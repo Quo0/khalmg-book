@@ -143,7 +143,98 @@ async function checkPrivateReviews(a, b, student, admin) {
   assert.equal((await mine()).status, 'closed');
   await denied(call(a, decide('working', 8)));
   await checkExpiry(id);
+  await checkConfirmation(call, draft, a, b, admin);
   console.log('Замечания, ограничение прав, конфликт версий и отзыв доступа проверены');
+}
+
+async function checkConfirmation(call, draft, author, other, admin) {
+  const create = (allowDirectClose) =>
+    call(author, {
+      ...draft,
+      requestId: randomUUID(),
+      allowDirectClose,
+    });
+  await assert.rejects(create('false'), /INVALID_ARGUMENT/);
+  for (const resolution of ['fixed', 'closed', 'declined']) {
+    const id = await create(false);
+    const change = (status, version, text = '', extra = {}) => ({
+      action: 'change',
+      requestId: randomUUID(),
+      id,
+      status,
+      version,
+      text,
+      ...extra,
+    });
+    const mine = async () => (await call(author, { action: 'list' })).find((t) => t.id === id);
+    assert.equal((await mine()).allowDirectClose, false);
+    await assert.rejects(
+      call(admin, change(resolution, 1, 'Пропустить проверку', { allowDirectClose: true })),
+      /INVALID_ARGUMENT/,
+    );
+    await assert.rejects(
+      call(admin, change('ready', 1, 'Текст', { resolution: 'published' })),
+      /INVALID_ARGUMENT/,
+    );
+    await assert.rejects(call(admin, change('ready', 1, '', { resolution })), /INVALID_ARGUMENT/);
+    await call(admin, change('ready', 1, 'Предлагаю решение', { resolution }));
+    const waiting = await mine();
+    assert.equal(waiting.status, 'ready');
+    assert.equal(waiting.deleteAfter, null);
+    assert.equal(waiting.history.at(-1).resolution, resolution);
+    assert.equal(waiting.unread, true);
+    const confirm = change('confirm', 2);
+    await denied(call(admin, confirm));
+    await denied(call(other, confirm));
+    await assert.rejects(call(admin, change('closed', 2)), /INVALID_ARGUMENT/);
+    await assert.rejects(call(author, change('revision', 2)), /INVALID_ARGUMENT/);
+    await call(author, change('revision', 2, 'Подпись всё ещё неверна'));
+    assert.equal((await mine()).status, 'revision');
+    await assert.rejects(call(admin, change('fixed', 3, 'Решено')), /INVALID_ARGUMENT/);
+    await call(admin, change('ready', 3, 'Повторное решение', { resolution }));
+    await assert.rejects(call(author, confirm), /FAILED_PRECONDITION/);
+    const accept = change('confirm', 4);
+    assert.equal(await call(author, accept), id);
+    assert.equal(await call(author, accept), id);
+    const final = await mine();
+    assert.equal(final.status, resolution);
+    assert.equal(final.version, 5);
+    assert.equal(final.deleteAfter, final.updated + 30 * 86400000);
+    assert.equal(final.unread, false);
+    assert.equal(final.history.at(-1).confirmed, true);
+    await call(admin, change('working', 5));
+    assert.equal((await mine()).deleteAfter, null);
+    await assert.rejects(call(admin, change('closed', 6)), /INVALID_ARGUMENT/);
+    await call(admin, change('ready', 6, 'Проверим ещё раз', { resolution }));
+    await call(admin, change('working', 7));
+    await assert.rejects(call(author, change('confirm', 7)), /FAILED_PRECONDITION/);
+    await assert.rejects(call(author, change('confirm', 8)), /INVALID_ARGUMENT/);
+    assert.equal((await mine()).status, 'working');
+    await db.doc('cardReviews/' + id).delete();
+  }
+  // Older requests allowed immediate closure. Their pending review can now be accepted, too.
+  const legacy = await call(author, { ...draft, requestId: randomUUID() });
+  const ref = db.doc('cardReviews/' + legacy);
+  const data = (await ref.get()).data();
+  assert.equal(data.allowDirectClose, true);
+  delete data.allowDirectClose;
+  await ref.set({
+    ...data,
+    status: 'ready',
+    history: [...data.history, { status: 'ready', text: 'Готово', files: [] }],
+  });
+  await call(author, {
+    action: 'change',
+    requestId: randomUUID(),
+    id: legacy,
+    version: 1,
+    status: 'confirm',
+  });
+  assert.equal((await ref.get()).get('status'), 'fixed');
+  await ref.delete();
+  console.log(
+    'Автор подтверждает решение или возвращает на доработку. Обход подтверждения запрещён',
+  );
 }
 
 async function checkExpiry(id) {

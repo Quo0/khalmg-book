@@ -41,7 +41,15 @@ test('срок хранения зависит только от последн�
       kind === 'audio' ? ['declined', 'replaced', 'withdrawn'] : ['declined', 'fixed', 'closed'];
     for (const status of terminal)
       assert.equal(deleteAfter({ kind, status, updated }), updated + 30 * 86400000);
-    for (const status of ['published', 'pending', 'working', 'ready', 'question', 'new'])
+    for (const status of [
+      'published',
+      'pending',
+      'working',
+      'ready',
+      'revision',
+      'question',
+      'new',
+    ])
       assert.equal(deleteAfter({ kind, status, updated }), null);
     assert.equal(deleteAfter({ kind, status: 'declined' }), null);
   }

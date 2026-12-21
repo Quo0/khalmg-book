@@ -30,6 +30,11 @@
       </header>
       @if (sent(); as id) {
         <p role="status">Замечание № {{ id.slice(0, 8) }} отправлено администратору.</p>
+        <small>{{
+          allowDirectClose
+            ? 'Администратор сможет закрыть замечание сразу.'
+            : 'Подтвердите решение в разделе «Обращения», когда администратор ответит.'
+        }}</small>
         <a routerLink="/card-reviews" [queryParams]="{ id }" class="link">Открыть обращение</a>
         <button class="primary" (click)="panel.close()">Готово</button>
       } @else {
@@ -97,6 +102,10 @@
             <kb-review-files />
           </fieldset>
         </div>
+        <label class="permission">
+          <input type="checkbox" [(ngModel)]="allowDirectClose" [disabled]="saving()" />
+          <span>Разрешить закрыть без моего подтверждения</span>
+        </label>
         @if (error()) {
           <p role="alert">{{ error() }}</p>
         }

@@ -10,10 +10,7 @@
           [queryParams]="n.query"
           [attr.aria-label]="n.name"
           [attr.aria-description]="
-            n.icon === 'flag' && reviews.count()
-              ? (workspace.admin() ? 'Новых обращений ' : 'Непрочитанных ответов ') +
-                reviews.count()
-              : null
+            n.icon === 'flag' && reviews.count() ? 'Требуют внимания · ' + reviews.count() : null
           "
           [class.current]="active() === $index"
           [attr.aria-current]="active() === $index ? 'page' : null"
