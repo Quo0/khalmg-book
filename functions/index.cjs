@@ -1,4 +1,5 @@
 const { onCall, HttpsError } = require('firebase-functions/v2/https');
+const { onSchedule } = require('firebase-functions/v2/scheduler');
 const { setGlobalOptions } = require('firebase-functions/v2');
 const { initializeApp } = require('firebase-admin/app');
 const { getAuth } = require('firebase-admin/auth');
@@ -124,6 +125,9 @@ const transfers = require('./review-export.cjs').create({
   active,
 });
 exports.cardReviewExport = transfers.pull;
+exports.cleanCardReviews = onSchedule('every 24 hours', () =>
+  require('./review-cleanup.cjs').sweep(db),
+);
 exports.cardReviews = require('./card-reviews.cjs')({
   transfers,
   db,

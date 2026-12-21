@@ -15,10 +15,19 @@ export const statuses = {
   working: 'В работе',
   question: 'Нужно уточнение',
   ready: 'Готово к проверке',
-  fixed: 'Исправлено',
+  fixed: 'Сделано',
+  closed: 'Закрыто',
   declined: 'Отклонено',
 };
 export type ReviewStatus = keyof typeof statuses;
+export function reviewSection(status: ReviewStatus) {
+  if (status === 'published') return 'published';
+  if (['fixed', 'declined', 'closed', 'withdrawn', 'replaced'].includes(status)) return 'closed';
+  return 'open';
+}
+export function reviewLabel(status: ReviewStatus, kind: string) {
+  return status === 'declined' && kind === 'remark' ? 'Не буду делать' : statuses[status];
+}
 export interface CardSnapshot {
   edition: string;
   id: string;
@@ -46,6 +55,7 @@ export interface CardReview {
   audioId?: string;
   sourceId?: string;
   removedAt?: number;
+  deleteAfter?: number | null;
   author: string;
   name: string;
   category: string;

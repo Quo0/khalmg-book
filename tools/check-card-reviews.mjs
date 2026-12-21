@@ -27,10 +27,21 @@ export async function checkCardReviews(teacher, admin, student, url) {
   await form.locator('input[type=file]').setInputFiles('public/192.png');
   await form.getByText('Отправить администратору').click();
   await expect(form.getByText('Открыть обращение')).toBeVisible({ timeout: 18000 });
+  const number = (await form.getByRole('status').innerText()).match(/№ ([a-f0-9]{8})/)[1];
+  const row = (page) => page.locator('button.row').filter({ hasText: number });
   await form.getByText('Готово').click();
   await expect(teacher.getByRole('button', { name: /Дальше/ })).toBeVisible();
-  await admin.goto(url + '/admin?tab=5');
-  await admin.getByText('Проверить подпись на карточке', { exact: true }).first().click();
+  const link = (page) =>
+    page
+      .getByRole('navigation', { name: 'Основные разделы' })
+      .getByRole('link', { name: 'Обращения' });
+  await admin.goto(url + '/admin');
+  await expect(admin.getByRole('button', { name: /Открытые обращения/ })).toBeVisible();
+  await link(admin).click();
+  await expect(link(admin)).toHaveAttribute('aria-current', 'page');
+  await expect(admin.getByRole('heading', { name: 'Обращения', exact: true })).toBeVisible();
+  await admin.getByLabel('Поиск по обращениям').fill(number);
+  await row(admin).click();
   await expect(admin.locator('kb-review-queue img.attachment')).toBeVisible({ timeout: 12000 });
   await admin.getByText('Взять в работу').click();
   await expect(admin.getByText('Передать на проверку')).toBeVisible();
@@ -67,8 +78,31 @@ export async function checkCardReviews(teacher, admin, student, url) {
   await admin.getByText('Отозвать', { exact: true }).click();
   await expect(admin.getByText('Нет активных разрешений')).toBeVisible();
   expect(cli('list').status).toBe(1);
-  await teacher.goto(url + '/card-reviews');
-  await expect(teacher.getByText('В работе', { exact: true }).last()).toBeVisible();
+  await admin.getByRole('dialog').getByRole('button', { name: 'Закрыть', exact: true }).click();
+  await link(teacher).click();
+  await expect(link(teacher)).toHaveAttribute('aria-current', 'page');
+  await expect(teacher.getByRole('heading', { name: 'Мои обращения' })).toBeVisible();
+  expect(items[0].id.slice(0, 8)).toBe(number);
+  await expect(row(teacher)).toContainText('В работе');
+  await row(admin).click();
+  await admin.getByRole('button', { name: /Ответить или изменить статус/ }).click();
+  await expect(admin.getByLabel('Ответ администратора')).toBeFocused();
+  await admin.getByRole('button', { name: 'Закрыть обращение', exact: true }).click();
+  await expect(admin.locator('article')).toContainText('Автоудаление');
+  await teacher.getByRole('button', { name: 'Обновить', exact: true }).click();
+  await expect(row(teacher)).toContainText('Закрыто');
+  await teacher.getByRole('button', { name: /Открытые/ }).click();
+  await expect(row(teacher)).toHaveCount(0);
+  await teacher.getByRole('button', { name: /Закрытые/ }).click();
+  await row(teacher).click();
+  await expect(teacher.locator('article')).toContainText('Автоудаление');
+  await expect(teacher.getByRole('button', { name: 'Вернуть в работу' })).toHaveCount(0);
+  await admin.getByRole('button', { name: 'Вернуть в работу' }).click();
+  await expect(admin.locator('article')).not.toContainText('Автоудаление');
+  await admin.getByLabel('Ответ администратора').fill('Проверено в выпуске 2');
+  await admin.getByRole('button', { name: 'Сделано', exact: true }).click();
+  await expect(row(admin)).toContainText('Сделано');
+  await expect(link(student)).toHaveCount(0);
   await open(student);
   await expect(comment(student)).toHaveCount(0);
 }

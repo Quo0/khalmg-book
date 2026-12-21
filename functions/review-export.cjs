@@ -2,10 +2,15 @@ const { randomBytes } = require('node:crypto');
 const { onCall } = require('firebase-functions/v2/https');
 const { check, file } = require('./review-media.cjs');
 
+const { closedRemarks } = require('./review-cleanup.cjs');
+
 // Explicit allow-list. Never return the discussion, profile, original filenames or a Storage URL.
 function issueItem(t, draft) {
   check(
-    t?.kind === 'remark' && t.id === draft.id && t.version === draft.version,
+    t?.kind === 'remark' &&
+      !closedRemarks.includes(t.status) &&
+      t.id === draft.id &&
+      t.version === draft.version,
     'Замечание изменилось. Обновите список.',
   );
   check(

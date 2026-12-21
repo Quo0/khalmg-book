@@ -8,6 +8,7 @@ import deployment from '../functions/region.json' with { type: 'json' };
 const projectId = 'demo-khalmg';
 process.env.FIREBASE_AUTH_EMULATOR_HOST = '127.0.0.1:9099';
 process.env.FIRESTORE_EMULATOR_HOST = '127.0.0.1:8088';
+process.env.FIREBASE_STORAGE_EMULATOR_HOST = '127.0.0.1:9199';
 const require = createRequire(new URL('../functions/index.cjs', import.meta.url));
 require('firebase-admin/app').initializeApp({ projectId });
 const auth = require('firebase-admin/auth').getAuth();
@@ -116,7 +117,67 @@ async function checkPrivateReviews(a, b, student, admin) {
   await admin.ref.update({ admin: true });
   await call(admin, { action: 'revoke', id: access.id });
   await assert.rejects(pull({ action: 'list' }), /PERMISSION_DENIED/);
+  const decide = (status, version, text = '') => ({
+    ...change,
+    status,
+    version,
+    text,
+    requestId: randomUUID(),
+  });
+  await denied(call(a, decide('closed', 3)));
+  await assert.rejects(call(admin, decide('fixed', 3)), /INVALID_ARGUMENT/);
+  await call(admin, decide('fixed', 3, 'Исправлено в выпуске 7'));
+  const mine = async () => (await call(a, { action: 'list' })).find((t) => t.id === id);
+  const done = await mine();
+  assert.equal(done.status, 'fixed');
+  assert.equal(done.deleteAfter, done.updated + 30 * 86400000);
+  assert.equal(done.unread, true);
+  await assert.rejects(call(admin, decide('closed', 4)), /INVALID_ARGUMENT/);
+  await call(admin, decide('working', 4));
+  assert.equal((await mine()).deleteAfter, null);
+  await assert.rejects(call(admin, decide('declined', 5)), /INVALID_ARGUMENT/);
+  await call(admin, decide('declined', 5, 'Так написано в оригинале'));
+  assert.equal((await mine()).status, 'declined');
+  await call(admin, decide('working', 6));
+  await call(admin, decide('closed', 7));
+  assert.equal((await mine()).status, 'closed');
+  await denied(call(a, decide('working', 8)));
+  await checkExpiry(id);
   console.log('Замечания, ограничение прав, конфликт версий и отзыв доступа проверены');
+}
+
+async function checkExpiry(id) {
+  const { expireReviews } = await import('../functions/review-cleanup.cjs');
+  const ref = db.doc('cardReviews/' + id);
+  const closed = (await ref.get()).data();
+  const now = closed.updated + 30 * 86400000;
+  const reviews = db.collection('cardReviews');
+  const open = reviews.doc(randomUUID());
+  const sound = reviews.doc(randomUUID());
+  const active = reviews.doc(randomUUID());
+  await open.set({ ...closed, id: open.id, status: 'working', audioId: sound.id });
+  await sound.set({ ...closed, id: sound.id, kind: 'audio', status: 'replaced' });
+  await active.set({ ...closed, id: active.id, kind: 'audio', status: 'published' });
+  const store = require('firebase-admin/storage')
+    .getStorage()
+    .bucket(projectId + '.appspot.com');
+  assert(process.env.FIREBASE_STORAGE_EMULATOR_HOST);
+  const attachment = store.file('reviewMedia/' + id + '/' + randomUUID());
+  await attachment.save('fixture');
+  await ref.update({ mediaIds: [attachment.name.split('/').at(-1)] });
+  await expireReviews(db, store, now - 1);
+  assert((await ref.get()).exists);
+  assert((await attachment.exists())[0]);
+  await expireReviews(db, store, now);
+  assert(!(await ref.get()).exists);
+  assert(!(await attachment.exists())[0]);
+  assert((await open.get()).exists);
+  assert((await active.get()).exists);
+  assert((await sound.get()).exists);
+  await open.delete();
+  await expireReviews(db, store, now);
+  assert(!(await sound.get()).exists);
+  await active.delete();
 }
 
 async function checkGroupCreation(a, b, student, admin) {

@@ -31,7 +31,23 @@ test('экспорт содержит только подтверждённую 
   assert.throws(() => issueItem(ticket, { ...draft, files: ['z'] }));
   assert.throws(() => issueItem(ticket, { ...draft, version: 2 }));
   assert.throws(() => issueItem({ ...ticket, kind: 'audio' }, draft));
+  assert.throws(() => issueItem({ ...ticket, status: 'closed' }, draft));
 });
+test('срок хранения зависит только от последнего решения и вида обращения', async () => {
+  const { deleteAfter } = await import('../functions/review-cleanup.cjs');
+  const updated = Date.now();
+  for (const kind of ['audio', 'remark']) {
+    const terminal =
+      kind === 'audio' ? ['declined', 'replaced', 'withdrawn'] : ['declined', 'fixed', 'closed'];
+    for (const status of terminal)
+      assert.equal(deleteAfter({ kind, status, updated }), updated + 30 * 86400000);
+    for (const status of ['published', 'pending', 'working', 'ready', 'question', 'new'])
+      assert.equal(deleteAfter({ kind, status, updated }), null);
+    assert.equal(deleteAfter({ kind, status: 'declined' }), null);
+  }
+  assert.equal(deleteAfter({ kind: 'audio', status: 'closed', updated }), null);
+});
+
 test('локальная проверка версии и однозначность номера', async () => {
   const version = await localVersion(card);
   assert.match(version, /^[a-f0-9]{64}$/);

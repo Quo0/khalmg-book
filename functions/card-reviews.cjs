@@ -43,11 +43,15 @@ function snapshot(c, field) {
     version: field(c.version, 100),
   };
 }
+const { sweep, deleteAfter, closedRemarks } = require('./review-cleanup.cjs');
 const transitions = {
-  new: ['working', 'question', 'declined'],
-  working: ['question', 'ready', 'declined'],
-  ready: ['working', 'fixed', 'declined'],
-  question: ['new', 'declined'],
+  new: ['working', 'question', ...closedRemarks],
+  working: ['question', 'ready', ...closedRemarks],
+  ready: ['working', ...closedRemarks],
+  question: ['new', 'working', ...closedRemarks],
+  fixed: ['working'],
+  declined: ['working'],
+  closed: ['working'],
 };
 function conflict(ok) {
   if (!ok)
@@ -67,12 +71,13 @@ module.exports = ({ transfers, db, actor, requireAccess: allow, key, field, log,
       const all = d.admin === true;
       if (all) {
         allow(p.admin);
-        await require('./review-cleanup.cjs')
-          .sweep(db)
-          .catch((e) => console.warn('Очистка файлов отложена', e.code));
+        await sweep(db).catch((e) => console.warn('Очистка файлов отложена', e.code));
       }
       const result = await (all ? tickets : tickets.where('author', '==', p.id)).get();
-      return result.docs.map((s) => s.data()).sort((a, b) => b.updated - a.updated);
+      return result.docs
+        .map((s) => s.data())
+        .map((item) => ({ ...item, deleteAfter: deleteAfter(item) }))
+        .sort((a, b) => b.updated - a.updated);
     }
     if (d.action === 'purgeAudio') {
       const ref = tickets.doc(uuid(d.id));
@@ -228,7 +233,10 @@ module.exports = ({ transfers, db, actor, requireAccess: allow, key, field, log,
         check(transitions[t.status]?.includes(d.status), 'Недопустимое изменение статуса.');
         if (['declined', 'question', 'new', 'fixed', 'ready'].includes(d.status))
           check(text, 'Добавьте пояснение или версию выпуска.');
-        check(t.history.length < 100, 'Достигнут предел сообщений.');
+        check(
+          t.history.length < 100 || closedRemarks.includes(d.status),
+          'Достигнут предел сообщений.',
+        );
         tx.update(ref, {
           status: d.status,
           updated: at,
@@ -238,7 +246,20 @@ module.exports = ({ transfers, db, actor, requireAccess: allow, key, field, log,
           mediaIds: [...t.mediaIds, ...files.map((f) => f.id)],
         });
         if (!reply)
-          log(tx, current, 'Обращение · ' + d.status, t.card.word + ' · ' + ref.id.slice(0, 8));
+          log(
+            tx,
+            current,
+            'Обращение · ' +
+              {
+                closed: 'Закрыто',
+                fixed: 'Сделано',
+                declined: 'Не буду делать',
+                working: 'В работе',
+                question: 'Нужно уточнение',
+                ready: 'Готово к проверке',
+              }[d.status],
+            t.card.word + ' · ' + ref.id.slice(0, 8),
+          );
       }
       tx.create(op, { id: ref.id, at, fingerprint });
       return ref.id;

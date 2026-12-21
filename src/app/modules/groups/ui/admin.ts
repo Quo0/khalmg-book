@@ -6,6 +6,7 @@ import { RouterLink } from '@angular/router';
 import { StudyService } from '../../../core/application/study.service';
 import { ClassroomService } from '../../../core/application/classroom.service';
 import { FileStorage, Profile, Group } from '../../../core/domain/cloud';
+import { reviewSection } from '../../../core/domain/card-reviews';
 import { ReviewQueue } from '../../review/ui/review-queue';
 import { CardReviewsService } from '../../../core/application/card-reviews.service';
 import { Invitations } from './invitations';
@@ -19,6 +20,14 @@ import { Invitations } from './invitations';
         min-width: 0;
         gap: 16px;
         overflow-wrap: anywhere;
+      }
+      @media (max-width: 520px) {
+        .refresh span {
+          display: none;
+        }
+        h1 {
+          font-size: clamp(24px, 7vw, 30px);
+        }
       }
       .stats {
         display: grid;
@@ -74,7 +83,7 @@ export class AdminPage implements OnInit {
   private store = inject(FileStorage);
   service = inject(ClassroomService);
   readonly reviews = inject(CardReviewsService);
-  tabs = ['Обзор', 'Пользователи', 'Группы', 'Приглашения', 'Журнал', 'Учебник'];
+  tabs = ['Обзор', 'Пользователи', 'Группы', 'Приглашения', 'Журнал', 'Обращения'];
   readonly sections = routeTabs(() => this.tabs);
   readonly tab = computed(() => this.tabs[this.sections.active()]);
   search = signal('');
@@ -112,6 +121,11 @@ export class AdminPage implements OnInit {
         ['Группы', this.service.groups().length, 'Группы'],
         ['Приглашения', this.service.pending().length, 'Приглашения'],
         ['Просрочки', this.overdue(), 'Группы'],
+        [
+          'Открытые обращения',
+          this.reviews.items().filter((t) => reviewSection(t.status) === 'open').length,
+          'Обращения',
+        ],
       ] as const,
   );
   loading = signal(false);

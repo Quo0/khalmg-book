@@ -1,8 +1,13 @@
 @if (!admin()) {
   <header class="bar">
     <h1>Мои обращения</h1>
-    <button class="outline" [disabled]="reviews.loading()" (click)="reviews.refresh()">
-      Обновить
+    <button
+      class="outline refresh"
+      aria-label="Обновить"
+      [disabled]="reviews.loading()"
+      (click)="reviews.refresh()"
+    >
+      <i class="pi pi-refresh" aria-hidden="true"></i><span>Обновить</span>
     </button>
   </header>
 }
@@ -12,18 +17,28 @@
 @if (!study.online()) {
   <p>Для работы с обращениями подключитесь к сети.</p>
 }
-<div class="filters">
-  <select aria-label="Вид обращения" [(ngModel)]="kind">
+<div class="sections" role="group" aria-label="Состояние обращений">
+  @for (tab of tabs(); track tab.id) {
+    <button [attr.aria-pressed]="section() === tab.id" (click)="chooseSection(tab.id)">
+      {{ tab.title }} <span>{{ tab.count }}</span>
+    </button>
+  }
+</div>
+<div class="filters" [class.expanded]="expanded()">
+  <button
+    class="outline toggle"
+    [class.mint]="kind() || filter() || lesson()"
+    [attr.aria-expanded]="expanded()"
+    (click)="expanded.set(!expanded())"
+  >
+    <i class="pi pi-sliders-h" aria-hidden="true"></i> Фильтры
+  </button>
+  <select aria-label="Вид обращения" [(ngModel)]="kind" (ngModelChange)="filter.set('')">
     <option value="">Все обращения</option>
     <option value="remark">Замечания</option>
     <option value="audio">Озвучка</option>
   </select>
-  <input
-    type="search"
-    aria-label="Поиск по обращениям"
-    placeholder="Слово или номер обращения"
-    [(ngModel)]="search"
-  />
+  <input type="search" aria-label="Поиск по обращениям" placeholder="Поиск" [(ngModel)]="search" />
   <select aria-label="Урок" [(ngModel)]="lesson">
     <option [ngValue]="0">Все уроки</option>
     @for (n of lessons(); track n) {
@@ -32,8 +47,10 @@
   </select>
   <select aria-label="Статус обращения" [(ngModel)]="filter">
     <option value="">Все статусы</option>
-    @for (code of codes; track code) {
-      <option [value]="code">{{ labels[code] }}</option>
+    @for (code of codes(); track code) {
+      <option [value]="code">
+        {{ code === 'declined' && !kind() ? 'Отказ' : label(code, kind()) }}
+      </option>
     }
   </select>
 </div>
@@ -41,10 +58,10 @@
   <kb-review-transfer [selected]="selectedItems()" (clear)="marked.set([])" />
 }
 <div class="queue" [class.open]="selected()">
-  <section class="list">
+  <section class="entries">
     @for (t of visible(); track t.id) {
       <div class="entry">
-        @if (admin() && t.kind === 'remark') {
+        @if (admin() && t.kind === 'remark' && group(t.status) === 'open') {
           <input
             class="mark"
             type="checkbox"
@@ -55,11 +72,15 @@
             (change)="mark(t.id, check.checked)"
           />
         }
-        <button class="row" [class.chosen]="selection() === t.id" (click)="select(t)">
-          <span class="bar wrap"
-            ><b>{{ t.card.word }} · Урок {{ t.card.lesson }}</b
-            ><small class="badge">{{ labels[t.status] }}</small></span
-          >
+        <button
+          class="row"
+          [class.chosen]="selection() === t.id"
+          [class.unread]="!admin() && t.unread"
+          #origin
+          (click)="select(t, origin)"
+        >
+          <b class="subject">{{ t.card.word }} · Урок {{ t.card.lesson }}</b>
+          <small class="badge" [attr.data-status]="t.status">{{ label(t.status, t.kind) }}</small>
           <span class="category"
             ><i
               [class]="t.kind === 'audio' ? 'pi pi-microphone' : 'pi pi-flag'"
@@ -67,10 +88,10 @@
             ></i>
             {{ t.category }}</span
           >
-          <span class="summary">{{ t.history[0].text }}</span>
-          <small>
+          <span class="summary">{{ t.history[0].text || 'Запись произношения' }}</span>
+          <small class="meta">
             @if (t.unread && !admin()) {
-              ●
+              <b class="fresh">Новый ответ · </b>
             }
             № {{ t.id.slice(0, 8) }} · {{ t.name }} ·
             {{ t.updated | date: 'dd.MM.yyyy HH:mm' }}</small
@@ -78,11 +99,19 @@
         </button>
       </div>
     } @empty {
-      <div class="box">{{ reviews.loading() ? 'Загружаем обращения…' : 'Обращений пока нет' }}</div>
+      <div class="box">
+        {{
+          reviews.loading()
+            ? 'Загружаем обращения…'
+            : reviews.items().length
+              ? 'Нет обращений по этим условиям'
+              : 'Обращений пока нет'
+        }}
+      </div>
     }
   </section>
   @if (selected(); as t) {
-    <article class="box stack">
+    <article #details tabindex="-1" class="box stack">
       <header class="bar">
         <h2>№ {{ t.id.slice(0, 8) }}</h2>
         <button aria-label="К списку" class="icon" (click)="select()">
@@ -90,8 +119,31 @@
         </button>
       </header>
       <div class="bar wrap">
-        <b>{{ t.category }}</b><span class="badge">{{ labels[t.status] }}</span>
+        <b>{{ t.category }}</b><span class="badge" [attr.data-status]="t.status">{{
+          label(t.status, t.kind)
+        }}</span>
       </div>
+      @if (admin() && t.kind === 'remark' && group(t.status) === 'open') {
+        <button class="link left" (click)="focusResponse()">Ответить или изменить статус ↓</button>
+      }
+      @if (t.deleteAfter) {
+        <div class="expiry">
+          <i class="pi pi-clock" aria-hidden="true"></i>
+          <div>
+            Автоудаление с {{ t.deleteAfter | date: 'dd.MM.yyyy' }}
+            @if (t.kind === 'audio') {
+              <small>Запись сохранится, пока нужна для открытого замечания.</small>
+            } @else {
+              <small>Обращение удалится вместе с перепиской и вложениями.</small>
+            }
+          </div>
+        </div>
+        @if (admin() && t.kind === 'remark') {
+          <button class="outline" [disabled]="saving()" (click)="change(t, 'working')">
+            <i class="pi pi-replay" aria-hidden="true"></i> Вернуть в работу
+          </button>
+        }
+      }
       <div class="context">
         <strong>{{ t.card.word }}</strong> [{{ t.card.ipa }}] · {{ t.card.translation }}
         <div>
@@ -154,7 +206,7 @@
         <div class="event">
           <small
             >{{ event.by }} · {{ event.at | date: 'dd.MM.yyyy HH:mm' }} ·
-            {{ labels[event.status] }}</small
+            {{ label(event.status, t.kind) }}</small
           >
           @if (event.text) {
             <p>{{ event.text }}</p>
@@ -209,25 +261,19 @@
             </button>
           }
         </fieldset>
-      } @else if (
-        admin() && t.kind === 'remark' && t.status !== 'fixed' && t.status !== 'declined'
-      ) {
+      } @else if (admin() && t.kind === 'remark' && group(t.status) === 'open') {
         <fieldset class="stack" [disabled]="saving()">
+          <label for="review-response"><b>Ответ администратора</b></label>
           <textarea
+            #responseField
+            id="review-response"
             rows="2"
-            aria-label="Ответ администратора"
             [(ngModel)]="response"
             maxlength="3000"
-            [placeholder]="
-              t.status === 'ready'
-                ? 'Версия выпуска и ответ автору'
-                : t.status === 'working'
-                  ? 'Ссылка на правку и результаты проверки'
-                  : 'Ответ автору или причина отказа'
-            "
+            placeholder="Напишите автору, что изменилось или почему отклоняете замечание"
           ></textarea>
           <div class="actions">
-            @if (t.status === 'new' || t.status === 'ready') {
+            @if (t.status === 'new' || t.status === 'ready' || t.status === 'question') {
               <button class="action" (click)="change(t, 'working')">
                 {{ t.status === 'new' ? 'Взять в работу' : 'Вернуть в работу' }}
               </button>
@@ -237,19 +283,34 @@
                 Передать на проверку
               </button>
             }
-            @if (t.status === 'ready') {
-              <button class="primary" [disabled]="!response.trim()" (click)="change(t, 'fixed')">
-                Исправлено
-              </button>
-            }
             @if (t.status === 'new' || t.status === 'working') {
               <button class="outline" [disabled]="!response.trim()" (click)="change(t, 'question')">
                 Уточнить
               </button>
             }
-            <button class="link" [disabled]="!response.trim()" (click)="change(t, 'declined')">
-              Отклонить
-            </button>
+          </div>
+          <div class="resolution">
+            <b>Завершить обращение</b>
+            <small
+              >Для «Сделано» укажите выпуск с правкой, для «Не буду делать» объясните причину.
+              Дубликат можно закрыть без ответа.</small
+            >
+            <div class="actions">
+              <button class="action" [disabled]="!response.trim()" (click)="change(t, 'fixed')">
+                <i class="pi pi-check" aria-hidden="true"></i> Сделано
+              </button>
+              <button class="outline" (click)="change(t, 'closed')">
+                <i class="pi pi-inbox" aria-hidden="true"></i> Закрыть обращение
+              </button>
+              <button
+                class="outline decline"
+                [disabled]="!response.trim()"
+                (click)="change(t, 'declined')"
+              >
+                <i class="pi pi-ban" aria-hidden="true"></i> Не буду делать
+              </button>
+            </div>
+            <small>Закрытые обращения хранятся 30 дней.</small>
           </div>
         </fieldset>
       } @else if (!admin() && t.status === 'question') {

@@ -1,6 +1,7 @@
 import { Component, computed, inject, input, output } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { StudyService } from '../application/study.service';
+import { CardReviewsService } from '../application/card-reviews.service';
 import { QuestionsService } from '../application/questions.service';
 import { Workspace } from '../application/workspace';
 import { WorkspacePicker } from './workspace-picker';
@@ -21,11 +22,13 @@ const student: NavItem[] = [
   words,
   { url: '/mine', name: 'Моё', icon: 'bookmark' },
 ];
+const reviews = { name: 'Обращения', icon: 'flag' };
 const teacher: NavItem[] = [
   { url: '/group', name: 'Группы', icon: 'users', query: { mode: 'teach' } },
   book,
   { url: '/materials', name: 'Материалы', icon: 'paperclip' },
   words,
+  { ...reviews, url: '/card-reviews' },
 ];
 const admin: NavItem[] = [
   { url: '/admin', name: 'Обзор', icon: 'th-large' },
@@ -33,6 +36,7 @@ const admin: NavItem[] = [
   { url: '/admin', name: 'Группы', icon: 'users', query: { tab: 2 } },
   { url: '/admin', name: 'Приглашения', short: 'Ссылки', icon: 'link', query: { tab: 3 } },
   { url: '/admin', name: 'Журнал', icon: 'history', query: { tab: 4 } },
+  { ...reviews, url: '/admin', query: { tab: 5 } },
 ];
 
 @Component({
@@ -43,6 +47,7 @@ const admin: NavItem[] = [
 })
 export class AppHeader {
   readonly study = inject(StudyService);
+  readonly reviews = inject(CardReviewsService);
   readonly questions = inject(QuestionsService);
   readonly invitation = input.required<boolean>();
   readonly home = output<void>();

@@ -8,11 +8,15 @@ process.env.GCLOUD_PROJECT = 'demo-khalmg';
 process.env.FIREBASE_CONFIG = JSON.stringify({ projectId: process.env.GCLOUD_PROJECT });
 const handlers = createRequire(import.meta.url)('../functions/index.cjs');
 
-test('all callable functions use the project runtime identity and pilot scaling limits', () => {
+test('functions use the project runtime identity and pilot scaling limits', () => {
   assert(handlers.registerProfile);
+  assert(handlers.cleanCardReviews);
   for (const [name, handler] of Object.entries(handlers)) {
     const config = handler.__endpoint;
-    assert(config.callableTrigger, name);
+    if (name === 'cleanCardReviews') {
+      assert.equal(config.scheduleTrigger.schedule, 'every 24 hours');
+      assert(!config.callableTrigger);
+    } else assert(config.callableTrigger, name);
     assert.deepEqual(config.region, [deployment.region], name);
     assert.equal(
       config.serviceAccountEmail,

@@ -2,16 +2,13 @@
   <div class="bar wrap">
     <!-- Действия раздела остаются справа от заголовка. -->
     <h1 class="grow">{{ tab() === 'Обзор' ? 'Управление' : tab() }}</h1>
-    @if (tab() !== 'Учебник') {
-      <button class="outline" (click)="sections.select(5)">
-        <i class="pi pi-book" aria-hidden="true"></i> Учебник
-        @if (reviews.count()) {
-          · {{ reviews.count() }}
-        }
-      </button>
-    }
-    <button class="outline" [disabled]="loading() || !study.online()" (click)="refresh()">
-      Обновить
+    <button
+      class="outline refresh"
+      aria-label="Обновить"
+      [disabled]="loading() || !study.online()"
+      (click)="refresh()"
+    >
+      <i class="pi pi-refresh" aria-hidden="true"></i><span>Обновить</span>
     </button>
   </div>
   @if (!study.online()) {
@@ -21,7 +18,7 @@
       <p role="status">Обновляем данные…</p>
     }
     @switch (tab()) {
-      @case ('Учебник') {
+      @case ('Обращения') {
         <kb-review-queue [admin]="true" />
       }
       @case ('Обзор') {

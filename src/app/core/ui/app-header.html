@@ -9,10 +9,19 @@
           [routerLink]="n.url"
           [queryParams]="n.query"
           [attr.aria-label]="n.name"
+          [attr.aria-description]="
+            n.icon === 'flag' && reviews.count()
+              ? (workspace.admin() ? 'Новых обращений ' : 'Непрочитанных ответов ') +
+                reviews.count()
+              : null
+          "
           [class.current]="active() === $index"
           [attr.aria-current]="active() === $index ? 'page' : null"
           ><i aria-hidden="true" [class]="'pi pi-' + n.icon"></i
           ><span [class.long]="n.short">{{ n.name }}</span>
+          @if (n.icon === 'flag' && reviews.count()) {
+            <span class="unread-count">{{ reviews.count() > 99 ? '99+' : reviews.count() }}</span>
+          }
           @if (n.short) {
             <span class="short">{{ n.short }}</span>
           }
