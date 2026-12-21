@@ -75,5 +75,6 @@
 | [P62](docs/tasks/P62.md) | Планирование заданий | Готово | P23, P51, P52, P61 | Codex | `feat/p62-p64-assignments` |
 | [P63](docs/tasks/P63.md) | Правки и архив заданий | Готово | P51, P52, P60, P61, P62 | Codex | `feat/p62-p64-assignments` |
 | [P64](docs/tasks/P64.md) | Уведомления о заданиях | Готово | P57, P62, P63 | Codex | `feat/p62-p64-assignments` |
+| [P65](docs/tasks/P65.md) | Замечания к карточкам и озвучка учебника | Готово | P40, P53, P57, P59 | Codex | `feat/p65-card-review` |
 
 Для работы по веткам см. [AGENTS.md](AGENTS.md). Список фаз для сайта документации обновляется командой `npm run docs:index`.
