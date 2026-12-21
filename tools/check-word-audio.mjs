@@ -108,7 +108,18 @@ export async function checkWordAudio(t, s, url, a, b) {
   await expect(dialog).toContainText('заменит');
   await publish.click();
   await expect(dialog).toHaveCount(0);
-  expect((await stored(a)).id).not.toBe(first.id);
+  const replacement = (await stored(a)).id;
+  expect(replacement).not.toBe(first.id);
+  // A reload immediately after publication must not offer the previous take for the textbook.
+  const cached = await t.evaluate(
+    (group) =>
+      Object.keys(localStorage)
+        .filter((key) => key.startsWith('class:'))
+        .flatMap((key) => JSON.parse(localStorage.getItem(key)).wordAudio ?? [])
+        .find((take) => take.word === 'p1-1-1' && take.group === group)?.id,
+    a.id,
+  );
+  expect(cached).toBe(replacement);
   expect((await stored(b)).id).toBe(first.id);
   console.log(
     'Word audio: microphone, preview, all groups, student playback, offline listening, selected group replacement OK',

@@ -200,6 +200,8 @@ export class WordAudioComposer implements OnDestroy {
         ids.map((group) => this.study.groups.publishWordAudio(group, word.id, take, file)),
       );
       const failed = ids.filter((_, i) => results[i].status === 'rejected');
+      // Refresh the selected take before closing so an immediate reload sees the new version.
+      if (failed.length < ids.length) await this.study.sync();
       if (failed.length) {
         this.selected.set(failed);
         this.error.set(
@@ -211,7 +213,6 @@ export class WordAudioComposer implements OnDestroy {
         this.close();
         this.study.flash('Произношение опубликовано');
       }
-      if (failed.length < ids.length) await this.study.sync();
     } finally {
       this.saving.set(false);
     }
