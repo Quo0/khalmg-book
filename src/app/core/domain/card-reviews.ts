@@ -7,6 +7,10 @@ export const categories = [
   'Другое',
 ];
 export const statuses = {
+  pending: 'На проверке',
+  published: 'Опубликовано',
+  withdrawn: 'Снято с публикации',
+  replaced: 'Заменено',
   new: 'Новое',
   working: 'В работе',
   question: 'Нужно уточнение',
@@ -38,7 +42,9 @@ export interface ReviewFile {
 export interface CardReview {
   id: string;
   version: number;
-  kind: 'remark';
+  kind: 'remark' | 'audio';
+  audioId?: string;
+  sourceId?: string;
   author: string;
   name: string;
   category: string;
@@ -51,6 +57,10 @@ export interface CardReview {
 }
 export interface ReviewDraft {
   requestId: string;
+  consent?: boolean;
+  source?: { group: string; id: string };
+  audioId?: string;
+  expectedAudio?: string;
   text?: string;
   suggestion?: string;
   category?: string;

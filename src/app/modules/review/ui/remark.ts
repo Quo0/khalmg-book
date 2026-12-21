@@ -1,3 +1,4 @@
+import { ReviewMedia } from './review-media';
 import { Component, ElementRef, inject, input, signal, viewChild, resource } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -13,7 +14,7 @@ import { cardSnapshot } from './snapshot';
 
 @Component({
   selector: 'kb-remark',
-  imports: [FormsModule, RouterLink, ReviewFiles],
+  imports: [FormsModule, RouterLink, ReviewFiles, ReviewMedia],
   templateUrl: './remark.html',
   styleUrl: './remark.scss',
 })
@@ -26,6 +27,7 @@ export class Remark {
   private readonly player = inject(Player);
   readonly study = inject(StudyService);
   readonly categories = categories;
+  audioId = '';
   readonly opened = signal(false);
   readonly scene = resource({
     params: () => (this.opened() ? this.word().id : undefined),
@@ -51,6 +53,8 @@ export class Remark {
     this.player.stop();
     this.sent.set('');
     this.error.set('');
+    this.audioId =
+      this.study.classroom().bookAudio?.find((t) => t.word === this.word().id)?.id ?? '';
     this.category = categories[0];
     this.frame = -1;
     this.text = this.suggestion = '';
@@ -71,6 +75,7 @@ export class Remark {
           text: this.text,
           suggestion: this.suggestion,
           category: this.category,
+          audioId: this.audioId,
         },
         this.files()?.files(),
       );

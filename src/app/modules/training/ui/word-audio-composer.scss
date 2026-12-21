@@ -57,3 +57,28 @@ input[type='checkbox'] {
 [role='alert'] {
   color: var(--accent);
 }
+.targets {
+  display: grid;
+  gap: 4px;
+  background: var(--mint);
+  padding: 4px;
+  border-radius: 14px;
+  grid-template-columns: 1fr 1.35fr;
+}
+.targets button {
+  border-radius: 10px;
+  min-height: 44px;
+  font-weight: 600;
+  font-size: 14px;
+  padding: 5px;
+  color: var(--green);
+}
+.targets button[aria-pressed='true'],
+.outline[aria-pressed='true'] {
+  color: white;
+  background: var(--green);
+}
+dialog {
+  max-height: 90dvh;
+  overflow: auto;
+}

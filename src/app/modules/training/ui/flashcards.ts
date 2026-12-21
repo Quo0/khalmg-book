@@ -6,6 +6,7 @@ import {
   input,
   OnDestroy,
   output,
+  viewChild,
   signal,
 } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
@@ -44,6 +45,7 @@ function interval(ms: number) {
   styleUrl: './flashcards.scss',
 })
 export class Flashcards implements OnDestroy {
+  readonly composer = viewChild(WordAudioComposer);
   readonly cardIllustration = cardIllustration;
   study = inject(StudyService);
   player = inject(Player);
@@ -53,14 +55,16 @@ export class Flashcards implements OnDestroy {
   private readonly recordings = computed(() => this.audio.recordings(this.assignment()?.group));
   readonly takes = computed(() => this.recordings().get(this.current()?.id ?? '') ?? []);
   readonly personal = computed(() => this.audio.personal(this.assignment()?.group));
-  readonly canPublish = computed(
-    () => !!this.current()?.lesson && !this.assignment() && this.audio.teaching().length > 0,
-  );
+  readonly label = (take: WordAudio) =>
+    take.source === 'book' ? 'Запись учебника' : 'Запись от учителя (' + take.name + ')';
   readonly path = wordAudioPath;
   constructor() {
     effect(() => {
       const key = this.player.key();
-      if (key.startsWith('wordAudio/') && !this.takes().some((take) => this.path(take) === key))
+      if (
+        (key.startsWith('wordAudio/') || key.startsWith('bookAudio/')) &&
+        !this.takes().some((take) => this.path(take) === key)
+      )
         this.player.stop();
     });
   }
@@ -89,11 +93,12 @@ export class Flashcards implements OnDestroy {
     if (this.player.key() === key) this.player.toggle();
     else void this.study.run(() => this.player.open(key));
   }
+  canPropose(take: WordAudio) {
+    return this.audio.teaching().some((g) => g.id === take.group);
+  }
   listenTeacher(take: WordAudio) {
     if (!this.takes().includes(take)) return;
-    void this.study.run(() =>
-      this.player.pronunciation(this.path(take), 'Запись от учителя (' + take.name + ')'),
-    );
+    void this.study.run(() => this.player.pronunciation(this.path(take), this.label(take)));
   }
   attach(event: Event, w: Entry) {
     if (!this.study.user()?.local) return;
@@ -109,6 +114,7 @@ export class Flashcards implements OnDestroy {
     const word = this.current();
     if (
       this.player.key().startsWith('wordAudio/') ||
+      this.player.key().startsWith('bookAudio/') ||
       (word && this.player.key() === this.audioKey(word))
     )
       this.player.stop();

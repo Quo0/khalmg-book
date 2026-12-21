@@ -73,20 +73,23 @@ async function decode(bytes, type) {
   });
   check(ok, 'Файл повреждён или не воспроизводится.');
 }
-async function prepare(list, author, review) {
+async function prepare(list, author, review, audioWord, groupSource) {
   check(Array.isArray(list) && list.length <= 5, 'Можно прикрепить до пяти файлов.');
   let total = 0;
   const files = [];
   for (const item of list) {
-    const source = file('reviewInbox/' + author + '/' + uuid(item.id));
+    const source = file(groupSource || 'reviewInbox/' + author + '/' + uuid(item.id));
     const [info] = await source.getMetadata();
     const type = info.contentType.split(';')[0].toLowerCase();
     total += Number(info.size);
     check(Number(info.size) > 0 && total < limit, 'Размер вложений должен быть меньше 32 МиБ.');
     const [bytes] = await source.download();
+    if (audioWord) check(type.startsWith('audio/'), 'Ожидался аудиофайл.');
     await decode(bytes, type);
     const id = randomUUID();
-    const path = 'reviewMedia/' + review + '/' + id;
+    const path = audioWord
+      ? 'bookAudio/' + audioWord + '/' + review
+      : 'reviewMedia/' + review + '/' + id;
     await file(path).save(bytes, {
       resumable: false,
       metadata: { contentType: type, cacheControl: 'private, no-store' },

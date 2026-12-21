@@ -41,7 +41,9 @@ export class Player {
     this.names.set(
       paths.filter((p) => p.startsWith('personal/')).map((p) => decodeURIComponent(p.slice(9))),
     );
-    this.cachedWords.set(new Set(paths.filter((p) => p.startsWith('wordAudio/'))));
+    this.cachedWords.set(
+      new Set(paths.filter((p) => p.startsWith('wordAudio/') || p.startsWith('bookAudio/'))),
+    );
   }
   async add(file: Blob, name: string, source?: string) {
     const response = new Response(file);

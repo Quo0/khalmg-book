@@ -69,6 +69,16 @@
               }
             </select></label
           >
+          @if (category === 'Произношение') {
+            @if (audioId) {
+              <kb-review-media
+                [path]="'bookAudio/' + word().id + '/' + audioId"
+                name="Запись учебника"
+              />
+            } @else {
+              <small>У слова ещё нет записи учебника.</small>
+            }
+          }
           <label
             >Комментарий<textarea
               [(ngModel)]="text"

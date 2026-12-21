@@ -12,6 +12,7 @@ export function publicationGroups(user: Profile | null, groups: Group[]) {
 }
 
 export function wordAudioPath(take: Omit<WordAudio, 'name' | 'publishedAt'>) {
+  if (take.source === 'book') return ['bookAudio', take.word, take.id].join('/');
   return ['wordAudio', take.group, take.word, take.author, take.id].join('/');
 }
 
@@ -42,5 +43,9 @@ export function audioByWord(
     result.set(take.word, list);
   }
   for (const list of result.values()) list.sort((a, b) => b.publishedAt - a.publishedAt);
+  for (const take of classroom.bookAudio ?? []) {
+    if (take.source === 'book' && (!cached || cached.has(wordAudioPath(take))))
+      result.set(take.word, [take, ...(result.get(take.word) ?? [])]);
+  }
   return result;
 }

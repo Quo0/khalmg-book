@@ -13,6 +13,11 @@
   <p>Для работы с обращениями подключитесь к сети.</p>
 }
 <div class="filters">
+  <select aria-label="Вид обращения" [(ngModel)]="kind">
+    <option value="">Все обращения</option>
+    <option value="remark">Замечания</option>
+    <option value="audio">Озвучка</option>
+  </select>
   <input
     type="search"
     aria-label="Поиск по обращениям"
@@ -40,7 +45,13 @@
           ><b>{{ t.card.word }} · Урок {{ t.card.lesson }}</b
           ><small class="badge">{{ labels[t.status] }}</small></span
         >
-        <span class="category"><i class="pi pi-flag" aria-hidden="true"></i> {{ t.category }}</span>
+        <span class="category"
+          ><i
+            [class]="t.kind === 'audio' ? 'pi pi-microphone' : 'pi pi-flag'"
+            aria-hidden="true"
+          ></i>
+          {{ t.category }}</span
+        >
         <span class="summary">{{ t.history[0].text }}</span>
         <small>
           @if (t.unread && !admin()) {
@@ -63,8 +74,7 @@
         </button>
       </header>
       <div class="bar wrap">
-        <b>{{ t.category }}</b
-        ><span class="badge">{{ labels[t.status] }}</span>
+        <b>{{ t.category }}</b><span class="badge">{{ labels[t.status] }}</span>
       </div>
       <div class="context">
         <strong>{{ t.card.word }}</strong> [{{ t.card.ipa }}] · {{ t.card.translation }}
@@ -98,6 +108,30 @@
           }
         }
       </div>
+      @if (t.kind === 'audio') {
+        @if (t.status === 'pending' && live(); as active) {
+          <strong>Сейчас в учебнике</strong>
+          <kb-review-media
+            [path]="'bookAudio/' + t.card.id + '/' + active.id"
+            name="Запись учебника"
+          />
+          <small>При одобрении новая запись заменит действующую у всех пользователей.</small>
+        }
+        <strong>{{ t.status === 'published' ? 'Запись учебника' : 'Предложенная запись' }}</strong>
+        <small>Автор подтвердил право поделиться записью со всеми.</small>
+      } @else if (t.category === 'Произношение') {
+        @if (t.audioId) {
+          <small>Версия учебника · {{ t.audioId.slice(0, 8) }}</small>
+          @if (admin() || live()?.id === t.audioId) {
+            <kb-review-media
+              [path]="'bookAudio/' + t.card.id + '/' + t.audioId"
+              name="Запись на момент обращения"
+            />
+          }
+        } @else {
+          <small>На момент обращения записи учебника не было.</small>
+        }
+      }
       @for (event of t.history; track $index) {
         <div class="event">
           <small
@@ -112,14 +146,41 @@
           }
           @for (f of event.files; track f.id) {
             <kb-review-media
-              [path]="'reviewMedia/' + t.id + '/' + f.id"
+              [path]="
+                t.kind === 'audio'
+                  ? 'bookAudio/' + t.card.id + '/' + t.id
+                  : 'reviewMedia/' + t.id + '/' + f.id
+              "
               [name]="f.name"
               [image]="f.type.startsWith('image/')"
             />
           }
         </div>
       }
-      @if (admin() && t.status !== 'fixed' && t.status !== 'declined') {
+      @if (admin() && t.kind === 'audio' && (t.status === 'pending' || t.status === 'published')) {
+        <fieldset class="stack" [disabled]="saving()">
+          <textarea
+            aria-label="Причина решения"
+            placeholder="Комментарий автору. Для отказа или снятия укажите причину."
+            [(ngModel)]="response"
+            maxlength="3000"
+          ></textarea>
+          @if (t.status === 'pending') {
+            <button class="primary" (click)="change(t, 'published')">
+              Одобрить и опубликовать
+            </button>
+            <button class="outline" [disabled]="!response.trim()" (click)="change(t, 'declined')">
+              Отклонить
+            </button>
+          } @else {
+            <button class="outline" [disabled]="!response.trim()" (click)="change(t, 'withdrawn')">
+              Снять с публикации
+            </button>
+          }
+        </fieldset>
+      } @else if (
+        admin() && t.kind === 'remark' && t.status !== 'fixed' && t.status !== 'declined'
+      ) {
         <fieldset class="stack" [disabled]="saving()">
           <textarea
             rows="2"

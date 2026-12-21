@@ -157,6 +157,7 @@ export interface Material {
   path: string;
 }
 export interface WordAudio {
+  source?: 'book';
   group: string;
   word: string;
   id: string;
@@ -172,6 +173,7 @@ export interface Classroom {
   materials: Material[];
   // Snapshots stored before pronunciation sharing have no recordings.
   wordAudio?: WordAudio[];
+  bookAudio?: WordAudio[];
 }
 export const emptyClass = (): Classroom => ({ groups: [], work: [], scores: [], materials: [] });
 export class ActiveProfile {

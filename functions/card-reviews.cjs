@@ -55,6 +55,7 @@ function conflict(ok) {
 }
 module.exports = ({ db, actor, requireAccess: allow, key, field, log, hash }) => {
   const tickets = db.collection('cardReviews');
+  const audio = require('./review-audio.cjs')({ db, allow, key, log, conflict });
   const requireRole = (p) => allow(p.teacher || p.admin);
   const authorize = (p, t) => allow(t && (p.admin || t.author === p.id));
   return onCall({ memory: '1GiB' }, async (req) => {
@@ -91,14 +92,30 @@ module.exports = ({ db, actor, requireAccess: allow, key, field, log, hash }) =>
     const text = d.text ? field(d.text, 3000) : '';
     const suggestion = d.suggestion ? field(d.suggestion, 1200) : '';
     const inputs = d.files || [];
+    const proposal = creating && d.category === 'Озвучка';
+    let source;
+    let card;
     if (creating) {
-      check(categories.includes(d.category) && text);
-      snapshot(d.card, field);
+      card = snapshot(d.card, field);
+      if (proposal) {
+        check(
+          d.consent === true && Array.isArray(inputs) && inputs.length === (d.source ? 0 : 1),
+          'Подтвердите право на публикацию одной записи.',
+        );
+        if (d.source)
+          source = await db.runTransaction((tx) => audio.groupSource(tx, p, card.id, d.source));
+      } else check(categories.includes(d.category) && text);
     } else {
       allow(p.admin || d.status === 'new');
-      check(!inputs.length || d.status === 'new');
+      check(!inputs.length || (existing.kind === 'remark' && d.status === 'new'));
     }
-    const files = await prepare(inputs, p.id, ref.id);
+    const files = await prepare(
+      source ? [{ name: 'Запись преподавателя' }] : inputs,
+      p.id,
+      ref.id,
+      proposal ? card.id : null,
+      source,
+    );
     const result = await db.runTransaction(async (tx) => {
       const current = await actor(tx, req);
       requireRole(current);
@@ -106,12 +123,42 @@ module.exports = ({ db, actor, requireAccess: allow, key, field, log, hash }) =>
       const receipt = (await tx.get(op)).data();
       if (receipt) return receipt.id;
       const at = Date.now();
-      const event = { at, text, files, by: current.name, status: creating ? 'new' : d.status };
+      const event = {
+        at,
+        text,
+        files,
+        by: current.name,
+        status: creating ? (proposal ? 'pending' : 'new') : d.status,
+      };
       if (creating) {
-        const card = snapshot(d.card, field);
+        const extra = {};
+        if (proposal) {
+          if (source) {
+            await audio.groupSource(tx, current, card.id, d.source);
+            extra.sourceId = d.source.id;
+          }
+          const lookup = db
+            .collection('reviewDuplicates')
+            .doc(hash(JSON.stringify([current.id, card.id, files[0].sha256])));
+          const prior = (await tx.get(lookup)).data();
+          if (prior) {
+            const item = (await tx.get(tickets.doc(prior.id))).data();
+            if (item?.status === 'pending' || item?.status === 'published') {
+              tx.create(op, { id: item.id, at });
+              return item.id;
+            }
+          }
+          tx.set(lookup, { id: ref.id });
+          extra.consentAt = at;
+        } else if (d.category === 'Произношение') {
+          const live = (await tx.get(db.collection('bookAudio').doc(card.id))).data();
+          conflict((live?.id || '') === (d.audioId || ''));
+          extra.audioId = live?.id || '';
+        }
         tx.create(ref, {
           id: ref.id,
-          kind: 'remark',
+          kind: proposal ? 'audio' : 'remark',
+          ...extra,
           author: p.id,
           name: current.name,
           category: d.category,
@@ -128,6 +175,11 @@ module.exports = ({ db, actor, requireAccess: allow, key, field, log, hash }) =>
         const t = (await tx.get(ref)).data();
         authorize(current, t);
         conflict(t.version === d.version);
+        if (t.kind === 'audio') {
+          await audio.moderate(tx, current, t, d, event);
+          tx.create(op, { id: ref.id, at });
+          return ref.id;
+        }
         const reply = d.status === 'new';
         allow(reply ? t.author === current.id : current.admin);
         check(transitions[t.status]?.includes(d.status), 'Недопустимое изменение статуса.');
@@ -148,6 +200,10 @@ module.exports = ({ db, actor, requireAccess: allow, key, field, log, hash }) =>
       tx.create(op, { id: ref.id, at });
       return ref.id;
     });
+    if (proposal && result !== ref.id)
+      await file('bookAudio/' + card.id + '/' + ref.id)
+        .delete()
+        .catch(() => {});
     await Promise.allSettled(inputs.map((f) => file('reviewInbox/' + p.id + '/' + f.id).delete()));
     return result;
   });

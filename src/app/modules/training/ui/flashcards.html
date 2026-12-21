@@ -34,8 +34,20 @@
                 : 'pi pi-volume-up'
           "
         ></i>
-        <span>Запись от учителя ({{ take.name }})</span>
+        <span>{{ label(take) }}</span>
       </button>
+      @if (
+        revealed() &&
+        !assignment() &&
+        audio.workspace.teacher() &&
+        !take.source &&
+        take.author === study.user()?.id &&
+        canPropose(take)
+      ) {
+        <button class="link" (click)="composer()?.show(take)">
+          <i class="pi pi-book"></i> Предложить в учебник
+        </button>
+      }
     }
   </ng-template>
   @let photo = cardIllustration(w);
@@ -70,9 +82,7 @@
             <input #upload type="file" accept="audio/*" hidden (change)="attach($event, w)" />
           } @else if (w.lesson && !assignment() && audio.workspace.teacher()) {
             <kb-remark [word]="w" />
-            @if (canPublish()) {
-              <kb-word-audio-composer [word]="w" />
-            }
+            <kb-word-audio-composer [word]="w" />
           }
         }
         @if (audio.workspace.student()) {

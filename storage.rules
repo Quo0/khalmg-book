@@ -14,6 +14,11 @@ service firebase.storage {
  allow create: if active() && !('archivedAt' in group(g)) && (profile().admin || (profile().teacher && profile().id==group(g).teacher)) && request.resource.size<32*1024*1024 &&
  request.resource.contentType.matches('(audio/.*|image/(jpeg|png|webp)|application/pdf)');
  }
+ match /bookAudio/{word}/{ticket}{
+   function proposal(){return firestore.get(/databases/(default)/documents/cardReviews/$(ticket)).data;}
+   function live(){return firestore.get(/databases/(default)/documents/bookAudio/$(word)).data;}
+   allow get: if active() && (profile().admin || (profile().teacher && proposal().author==profile().id && proposal().card.id==word && proposal().kind=='audio') || live().id==ticket);
+ }
  match /reviewInbox/{author}/{id}{
    allow create: if resource==null && active() && profile().id==author && (profile().teacher||profile().admin) &&
      id.matches('[a-f0-9-]{36}') && request.resource.size>0 && request.resource.size<32*1024*1024 &&

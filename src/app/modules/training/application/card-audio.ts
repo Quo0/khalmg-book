@@ -18,8 +18,11 @@ export class CardAudio {
     effect(() => {
       const current = this.study.classroom().wordAudio;
       if (!current) return;
-      const active = new Set(current.map(wordAudioPath));
-      const obsolete = [...this.player.cachedWords()].filter((path) => !active.has(path));
+      const shared = this.study.classroom().bookAudio;
+      const active = new Set([...current, ...(shared ?? [])].map(wordAudioPath));
+      const obsolete = [...this.player.cachedWords()].filter(
+        (path) => (shared || !path.startsWith('bookAudio/')) && !active.has(path),
+      );
       if (obsolete.length)
         void this.player
           .removePronunciations(obsolete)

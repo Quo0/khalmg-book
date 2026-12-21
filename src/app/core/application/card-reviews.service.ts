@@ -19,7 +19,9 @@ export class CardReviewsService {
   readonly loading = signal(false);
   readonly count = computed(
     () =>
-      this.items().filter((t) => (this.workspace.admin() ? t.status === 'new' : t.unread)).length,
+      this.items().filter((t) =>
+        this.workspace.admin() ? ['new', 'pending'].includes(t.status) : t.unread,
+      ).length,
   );
   private serial = 0;
   constructor() {

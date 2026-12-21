@@ -369,6 +369,16 @@ export function firebaseProviders(config: {
     async load(u: Profile) {
       const result = emptyClass();
       result.wordAudio = [];
+      const shared = await getDocsFromServer(collection(db, 'bookAudio'));
+      result.bookAudio = shared.docs.map((row) => ({
+        word: row.id,
+        id: row.data()['id'],
+        publishedAt: row.data()['publishedAt'],
+        source: 'book' as const,
+        group: '',
+        author: '',
+        name: 'Учебник',
+      }));
       const groups = await getDocsFromServer(
         u.admin
           ? collection(db, 'groups')

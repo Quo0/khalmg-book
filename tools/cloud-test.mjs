@@ -2,6 +2,7 @@ import { checkWorkspaces } from './check-workspaces.mjs';
 import { checkGroupArchive, checkGroupListEdges } from './check-group-archive.mjs';
 import { checkMaterials } from './check-materials.mjs';
 import { checkTeacherJournal } from './check-teacher-journal.mjs';
+import { checkBookAudio } from './check-book-audio.mjs';
 import { checkCardReviews } from './check-card-reviews.mjs';
 import { checkWordAudio } from './check-word-audio.mjs';
 import { checkQuestions } from './check-questions.mjs';
@@ -534,6 +535,7 @@ try {
   );
   await checkCardReviews(t, admin, s, url);
   await checkWordAudio(t, s, url, a.ref, b.ref);
+  await checkBookAudio(t, admin, s, url);
   const w = (await a.ref.collection('work').get()).docs[0];
   await w.ref.update({ tasks: ['Пункт A'] });
   // Это же слово уже оценено в первом задании, срок личного повторения ещё не наступил.

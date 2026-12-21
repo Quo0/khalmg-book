@@ -65,3 +65,14 @@ it('без сети доступны только сохранённые вер�
     audioByWord(user, { ...classroom, wordAudio: [{ ...take, id: 'new' }] }, undefined, saved).size,
   ).toBe(0);
 });
+it('общий голос слышен во всех группах и не замещает того же преподавателя', () => {
+  const book = { ...take, source: 'book' as const, group: '', id: 'approved' };
+  const shared = { ...classroom, bookAudio: [book] };
+  expect(wordAudioPath(book)).toBe('bookAudio/p1-1-3/approved');
+  expect(audioByWord(user, shared, 'a').get(take.word)).toEqual([book, take]);
+  expect(audioByWord(user, { ...shared, groups: [] }).get(take.word)).toEqual([book]);
+  expect(
+    audioByWord(user, shared, undefined, new Set([wordAudioPath(book)])).get(take.word),
+  ).toEqual([book]);
+  expect(audioByWord(localProfile, shared).size).toBe(0);
+});
