@@ -42,6 +42,14 @@ npm run preview:cloud
 
 В проекте `khalmg-book` серверные функции выполняются от имени `khalmg-runtime`. При переносе создайте одноимённый сервисный аккаунт в новом проекте до публикации функций. Роль проекта `KhalmgFunctionsRuntime` содержит `datastore.databases.get`, `datastore.entities.get/list/create/update/delete` и `firebaseauth.users.get/create/update`. Для проверки членства через правила Storage сервисному агенту Firebase Storage нужна роль `roles/firebaserules.firestoreServiceAgent`.
 
+Для обращений у `khalmg-runtime` есть три роли проекта с [условиями IAM по имени ресурса](https://docs.cloud.google.com/storage/docs/access-control/iam#conditions). При переносе укажите имя рабочего бакета в каждом условии. В условии для объекта проверяйте префикс `projects/_/buckets/BUCKET/objects/ПАПКА/` с завершающей косой чертой.
+
+| Роль | Разрешения | Область |
+|---|---|---|
+| `KhalmgReviewRead` | `storage.objects.get`, `storage.objects.list` | Чтение в `wordAudio/`, `reviewInbox/`, `reviewMedia/` и `bookAudio/`. Для перечисления при очистке разрешено точное имя бакета `projects/_/buckets/BUCKET`. |
+| `KhalmgReviewCreate` | `storage.objects.create` | `reviewMedia/` и `bookAudio/` |
+| `KhalmgReviewDelete` | `storage.objects.delete` | `reviewInbox/`, `reviewMedia/` и `bookAudio/` |
+
 Для пилота у каждой функции задано от нуля до одного экземпляра, до десяти одновременных запросов на экземпляр и тайм-аут 30 секунд. Проверка параметров входит в `npm run test:cloud`. Ограничение количества экземпляров не задаёт потолок расходов проекта. В региональном репозитории `gcf-artifacts` настроена [автоматическая очистка образов функций](https://firebase.google.com/docs/functions/manage-functions) старше суток.
 
 1. Проверить бюджет, уведомления и мониторинг чтений и трафика. Уведомления не ограничивают расходы. См. [тарифы Firebase](https://firebase.google.com/pricing) и [контроль расходов](https://firebase.google.com/docs/projects/billing/avoid-surprise-bills).

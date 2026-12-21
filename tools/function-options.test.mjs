@@ -16,8 +16,11 @@ test('functions use the project runtime identity and pilot scaling limits', () =
     if (name === 'cleanCardReviews') {
       assert.equal(config.scheduleTrigger.schedule, 'every 24 hours');
       assert(!config.callableTrigger);
-    } else assert(config.callableTrigger, name);
-    assert.deepEqual(config.region, [deployment.region], name);
+      assert.deepEqual(config.region, ['europe-west1'], name);
+    } else {
+      assert(config.callableTrigger, name);
+      assert.deepEqual(config.region, [deployment.region], name);
+    }
     assert.equal(
       config.serviceAccountEmail,
       'khalmg-runtime@demo-khalmg.iam.gserviceaccount.com',

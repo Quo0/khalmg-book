@@ -125,8 +125,10 @@ const transfers = require('./review-export.cjs').create({
   active,
 });
 exports.cardReviewExport = transfers.pull;
-exports.cleanCardReviews = onSchedule('every 24 hours', () =>
-  require('./review-cleanup.cjs').sweep(db),
+// Cloud Scheduler is unavailable in the callable functions' region, europe-north1.
+exports.cleanCardReviews = onSchedule(
+  { schedule: 'every 24 hours', region: 'europe-west1' },
+  () => require('./review-cleanup.cjs').sweep(db),
 );
 exports.cardReviews = require('./card-reviews.cjs')({
   transfers,
