@@ -3,6 +3,7 @@ import { createPreview } from './preview.mjs';
 import { bootstrapOwner } from './bootstrap-owner.mjs';
 
 const projectId = 'demo-khalmg';
+const demoPassword = '123123';
 if (
   process.env.FIREBASE_AUTH_EMULATOR_HOST !== '127.0.0.1:9099' ||
   process.env.FIRESTORE_EMULATOR_HOST !== '127.0.0.1:8088'
@@ -16,7 +17,7 @@ const createdAt = Date.now();
 const group = 'first';
 async function person(id, name) {
   const email = id + '@example.test';
-  await auth.createUser({ uid: id, email, password: 'demo-book', emailVerified: true });
+  await auth.createUser({ uid: id, email, password: demoPassword, emailVerified: true });
   const p = {
     name,
     id,
@@ -84,6 +85,6 @@ const config = {
 };
 createPreview(false, config).listen(4382, '127.0.0.1', () =>
   console.log(
-    'http://127.0.0.1:4382/admin · admin@example.test, teacher@example.test, student@example.test · demo-book',
+    `http://127.0.0.1:4382/admin · admin@example.test, teacher@example.test, student@example.test · ${demoPassword}`,
   ),
 );
