@@ -99,15 +99,40 @@ export function firebaseProviders(config: {
   }
   const call = async <T>(name: string, data: object) =>
     (await httpsCallable<object, T>(fn, name)(data)).data;
+  type WireWork = Omit<Submission, 'clips'> & {
+    clips?: { taskId: string; type: string; data: string }[];
+  };
+  function decodeWork({ clips, ...work }: WireWork): Submission {
+    if (!clips) return work;
+    return {
+      ...work,
+      clips: clips.map(({ taskId, type, data }) => ({
+        taskId,
+        blob: new Blob([Uint8Array.from(atob(data), (c) => c.charCodeAt(0))], { type }),
+      })),
+    };
+  }
   class FirebaseWrittenWork implements WrittenWorkRepository {
-    get(target: WorkTarget) {
-      return call<Submission | null>('writtenWork', { ...target, action: 'get' });
+    async get(target: WorkTarget) {
+      const row = await call<WireWork | null>('writtenWork', { ...target, action: 'get' });
+      return row && decodeWork(row);
     }
-    submit(request: WriteRequest) {
-      return call<Submission>('writtenWork', { ...request, action: 'submit' });
+    async submit({ clips, ...request }: WriteRequest) {
+      const encoded = await Promise.all(
+        (clips ?? []).map(async ({ taskId, blob }) => {
+          const bytes = new Uint8Array(await blob.arrayBuffer());
+          let raw = '';
+          for (let i = 0; i < bytes.length; i += 8192)
+            raw += String.fromCharCode(...bytes.subarray(i, i + 8192));
+          return { taskId, type: blob.type, data: btoa(raw) };
+        }),
+      );
+      return decodeWork(
+        await call<WireWork>('writtenWork', { ...request, clips: encoded, action: 'submit' }),
+      );
     }
-    comment(request: WriteRequest) {
-      return call<Submission>('writtenWork', { ...request, action: 'comment' });
+    async comment(request: WriteRequest) {
+      return decodeWork(await call<WireWork>('writtenWork', { ...request, action: 'comment' }));
     }
   }
   class FirebaseAuthRepository implements AuthRepository {

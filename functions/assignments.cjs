@@ -36,11 +36,50 @@ function content(a) {
       (a.words.length || a.tasks.length) &&
       list(materialIds, key),
   );
+  let sections;
+  if (a.sections != null) {
+    valid(
+      Array.isArray(a.sections) &&
+        a.sections.length &&
+        a.tasks.length <= 60 &&
+        a.tasks.every((t) => t.length <= 4000) &&
+        list(
+          a.sections.map((s) => s?.id),
+          key,
+        ),
+    );
+    const answers = [];
+    let index = 0,
+      recordings = 0;
+    sections = a.sections.map(({ id, title, blocks }) => {
+      valid(text(title) && title.length <= 4000 && Array.isArray(blocks) && blocks.length);
+      return {
+        id,
+        title: title.trim(),
+        blocks: blocks.map((b) => {
+          valid(
+            b &&
+              b.id === a.taskIds[index++] &&
+              key(b.id) &&
+              ['check', 'written', 'audio'].includes(b.kind),
+          );
+          if (b.kind !== 'check') answers.push(b.id);
+          if (b.kind === 'audio') recordings++;
+          return { id: b.id, kind: b.kind };
+        }),
+      };
+    });
+    valid(
+      index === a.tasks.length &&
+        recordings <= 8 &&
+        isDeepStrictEqual(answers, a.written?.taskIds ?? []),
+    );
+  }
   let written;
   if (a.written != null) {
     const { instruction, taskIds } = a.written;
     valid(
-      text(instruction) &&
+      (sections ? instruction === '' : text(instruction)) &&
         instruction.length <= 4000 &&
         list(
           taskIds,
@@ -53,6 +92,7 @@ function content(a) {
     written = { instruction: instruction.trim(), taskIds };
   }
   return {
+    ...(sections && { sections }),
     ...(written && { written }),
     title: a.title.trim(),
     lesson: a.lesson,
@@ -97,13 +137,24 @@ function remap(old, a, s) {
 }
 function writtenPrompts(a) {
   if (!a.written) return null;
-  return [
-    a.written.instruction,
-    new Map(a.written.taskIds.map((id) => [id, a.tasks[a.taskIds.indexOf(id)]])),
-  ];
+  const contexts = new Map(
+    a.sections?.flatMap((s) => s.blocks.map((b) => [b.id, [s.id, s.title, b.kind]])),
+  );
+  return new Map(
+    a.written.taskIds.map((id) => [
+      id,
+      [
+        ...(contexts.get(id) ?? ['legacy', a.written.instruction, 'written']),
+        a.tasks[a.taskIds.indexOf(id)],
+      ],
+    ]),
+  );
 }
 function draftContent(a) {
   return {
+    ...(a.sections && {
+      sections: a.sections.map((s) => ({ title: s.title, kinds: s.blocks.map((b) => b.kind) })),
+    }),
     ...(a.written && {
       written: {
         instruction: a.written.instruction,
@@ -155,6 +206,14 @@ async function saveRecalledDraft(tx, group, owner, work, at, candidate) {
     createdAt: at,
   };
   if (data.written) draft.written.taskIds = data.written.taskIds.map((i) => draft.taskIds[i]);
+  if (data.sections) {
+    let index = 0;
+    draft.sections = data.sections.map((s) => ({
+      id: randomUUID(),
+      title: s.title,
+      blocks: s.kinds.map((kind) => ({ id: draft.taskIds[index++], kind })),
+    }));
+  }
   const event = events.doc();
   tx.create(event, {
     id: event.id,
@@ -226,7 +285,7 @@ async function change(tx, snap, items, action, key, teacher, message, draftId) {
       if (old && !isDeepStrictEqual(writtenPrompts(old), writtenPrompts(data)))
         throw new HttpsError(
           'failed-precondition',
-          'Измените письменную часть в отдельном черновике.',
+          'Измените вопросы с ответами в отдельном черновике.',
         );
       for (const file of data.materialIds) {
         const material = (await tx.get(group.collection('materials').doc(file))).data();
@@ -240,6 +299,7 @@ async function change(tx, snap, items, action, key, teacher, message, draftId) {
         revision,
         createdAt: old?.createdAt ?? at,
       };
+      if (!data.sections) delete next.sections;
       if (message) {
         valid(
           typeof message.comment === 'string' &&

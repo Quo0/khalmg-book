@@ -1,5 +1,5 @@
 import { inArchive } from './journal';
-import type { Assignment, Group } from './cloud';
+import type { Assignment, Group, Question, TaskSection } from './cloud';
 
 export function lessonNumbers(a: Assignment) {
   return a.lessons?.length ? a.lessons : [a.lesson];
@@ -30,20 +30,104 @@ export function splitPrompts(text: string): string[] {
     .map((line) => line.trim())
     .filter(Boolean);
 }
-export function isWritten(a: Assignment, i: number): boolean {
+export function requiresSubmission(a: Assignment, i: number): boolean {
   return !!a.written?.taskIds.includes(a.taskIds?.[i] ?? String(i));
+}
+export interface EditableSection extends TaskSection {
+  blocks: (Question & { text: string })[];
+}
+export const questionLabels = {
+  check: 'Отметить галочкой',
+  written: 'Письменный ответ',
+  audio: 'Аудиоответ',
+};
+// Text and progress still use the original flat order. Old assignments form one implicit task.
+export function sectionsOf(a: Assignment) {
+  const sections: TaskSection[] =
+    a.sections ??
+    (a.tasks.length
+      ? [
+          {
+            id: 'legacy',
+            title: a.written?.instruction ?? 'Выполните по порядку',
+            blocks: a.tasks.map((_, i) => ({
+              id: a.taskIds?.[i] ?? String(i),
+              kind: requiresSubmission(a, i) ? 'written' : 'check',
+            })),
+          },
+        ]
+      : []);
+  let index = 0;
+  return sections.map((s) => ({
+    ...s,
+    blocks: s.blocks.map((b) => ({ ...b, text: a.tasks[index], index: index++ })),
+  }));
+}
+export function questionContent(
+  sections: EditableSection[],
+): Pick<Assignment, 'tasks' | 'taskIds' | 'written' | 'sections'> {
+  const blocks = sections.flatMap((s) => s.blocks);
+  const taskIds = blocks.filter((b) => b.kind !== 'check').map((b) => b.id);
+  return {
+    tasks: blocks.map((b) => b.text.trim()),
+    taskIds: blocks.map((b) => b.id),
+    ...(sections.length && {
+      sections: sections.map((s) => ({
+        id: s.id,
+        title: s.title.trim(),
+        blocks: s.blocks.map(({ id, kind }) => ({ id, kind })),
+      })),
+    }),
+    ...(taskIds.length && { written: { instruction: '', taskIds } }),
+  };
+}
+export function sectionShape(a: Assignment) {
+  return JSON.stringify(a.sections?.map((s) => [s.title, s.blocks.map((b) => b.kind)]));
+}
+export function sectionError(a: Assignment) {
+  if (!a.sections) return '';
+  const blocks = a.sections.flatMap((s) => s.blocks);
+  for (const [i, section] of a.sections.entries()) {
+    const name = 'Задача ' + (i + 1);
+    if (!section.title.trim()) return name + ' — введите заголовок.';
+    if (section.title.length > 4000) return name + ' — сократите заголовок до 4000 символов.';
+    if (!section.blocks.length) return name + ' — добавьте вопрос или удалите пустую задачу.';
+    const missing = section.blocks.findIndex(
+      (b) => !a.tasks[a.taskIds?.indexOf(b.id) ?? -1]?.trim(),
+    );
+    if (missing !== -1) return name + ' — заполните вопрос ' + (missing + 1) + '.';
+  }
+  if (a.tasks.some((t) => t.length > 4000)) return 'Сократите каждый вопрос до 4000 символов.';
+  if (blocks.length > 60) return 'Оставьте не больше 60 вопросов в задании.';
+  if (blocks.filter((b) => b.kind === 'audio').length > 8)
+    return 'Оставьте не больше 8 аудиоответов в задании.';
+  const ids = blocks.filter((b) => b.kind !== 'check').map((b) => b.id);
+  if (ids.length > 40) return 'Оставьте не больше 40 вопросов с письменным или аудиоответом.';
+  if (
+    !blocks.length ||
+    blocks.length !== a.tasks.length ||
+    new Set(a.taskIds).size !== blocks.length ||
+    new Set(a.sections.map((s) => s.id)).size !== a.sections.length ||
+    blocks.some((b, i) => b.id !== a.taskIds?.[i] || !Object.hasOwn(questionLabels, b.kind)) ||
+    JSON.stringify(ids) !== JSON.stringify(a.written?.taskIds ?? [])
+  )
+    return 'Проверьте состав задач.';
+  return '';
+}
+function responseContexts(a: Assignment) {
+  return new Map(
+    sectionsOf(a).flatMap((s) =>
+      s.blocks
+        .filter((b) => b.kind !== 'check')
+        .map((b) => [b.id, JSON.stringify([s.id, s.title, b.kind, b.text])] as const),
+    ),
+  );
 }
 export function writtenChanged(before: Assignment, after: Assignment): boolean {
   if (!before.written || !after.written) return !!before.written !== !!after.written;
-  return (
-    before.written.instruction !== after.written.instruction ||
-    before.written.taskIds.length !== after.written.taskIds.length ||
-    before.written.taskIds.some(
-      (id) =>
-        !after.written!.taskIds.includes(id) ||
-        before.tasks[before.taskIds!.indexOf(id)] !== after.tasks[after.taskIds!.indexOf(id)],
-    )
-  );
+  const left = responseContexts(before),
+    right = responseContexts(after);
+  return left.size !== right.size || [...left].some(([id, context]) => right.get(id) !== context);
 }
 
 // Whitelist content. The new group must never inherit history or another group's file references.
@@ -60,10 +144,17 @@ export function issue(a: Assignment, group: string, deadline: string): Assignmen
     words: [...a.words],
     tasks: [...a.tasks],
     taskIds,
+    ...(a.sections && {
+      sections: sectionsOf(a).map((s) => ({
+        id: crypto.randomUUID(),
+        title: s.title,
+        blocks: s.blocks.map((b) => ({ id: taskIds[b.index], kind: b.kind })),
+      })),
+    }),
     ...(a.written && {
       written: {
         instruction: a.written.instruction.trim(),
-        taskIds: taskIds.filter((_, i) => isWritten(a, i)),
+        taskIds: taskIds.filter((_, i) => requiresSubmission(a, i)),
       },
     }),
     materialIds: materialsFor(a, group),
@@ -74,8 +165,9 @@ export function ready(a: Assignment) {
   return (
     !!a.title.trim() &&
     !!(a.words.length || a.tasks.length) &&
+    !sectionError(a) &&
     (!a.written ||
-      (!!a.written.instruction.trim() &&
+      ((!!a.sections || !!a.written.instruction.trim()) &&
         a.written.instruction.length <= 4000 &&
         a.written.taskIds.length > 0 &&
         a.written.taskIds.length <= 40 &&
@@ -103,7 +195,8 @@ export function editSummary(before: Assignment, after: Assignment, now: number, 
   const prev = keys(before),
     next = keys(after);
   difference('Упражнения', prev, next);
-  if (writtenChanged(before, after)) changes.push('Изменена письменная часть');
+  if (writtenChanged(before, after)) changes.push('Изменены вопросы с ответами');
+  else if (sectionShape(before) !== sectionShape(after)) changes.push('Изменены задачи');
   if (before.deadline !== after.deadline)
     changes.push('Новый срок — ' + after.deadline.split('-').reverse().join('.'));
   if (after.direction !== before.direction) changes.push('Изменено направление тренировки');

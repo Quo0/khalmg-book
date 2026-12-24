@@ -4,69 +4,103 @@
 @let editing = teacher ? !!work && !work.commentedAt : !submitted();
 <div class="instruction">
   <div class="bar wrap">
-    <b>Письменная часть</b>
+    <b>{{ a().sections ? 'Ответы' : 'Письменная часть' }}</b>
     @if (work) {
       <small>Отправлено · {{ work.submittedAt | date: 'dd.MM.yyyy HH:mm' }}</small>
     } @else if (!submitted() && !teacher) {
       <small>Заполнено {{ filled() }} из {{ prompts().length }}</small>
     }
   </div>
-  <p>{{ a().written?.instruction }}</p>
-</div>
-@for (prompt of a().tasks; track a().taskIds![$index]; let i = $index) {
-  @let id = a().taskIds![i];
-  @if (written(a(), i)) {
-    <section [attr.data-testid]="'answer-' + (i + 1)" class="line">
-      <b [id]="'prompt-' + id">{{ i + 1 }}. {{ prompt }}</b>
-      @if (work) {
-        <p class="answer">{{ answers().get(id) }}</p>
-        @if (comments().get(id); as note) {
-          <div #feedback class="feedback" tabindex="-1">
-            <b>{{ teacher ? 'Личный комментарий' : 'Комментарий преподавателя' }}</b>
-            <p>{{ note }}</p>
-          </div>
-        }
-      }
-      @if (editing && !closed && (context() || preview())) {
-        <textarea
-          #field
-          rows="2"
-          maxlength="4000"
-          [attr.aria-label]="(teacher ? 'Личный комментарий ' : 'Ваш ответ ') + (i + 1)"
-          [attr.aria-describedby]="'prompt-' + id"
-          [attr.aria-invalid]="missing() === id"
-          [placeholder]="teacher ? 'Личный комментарий' : 'Ваш ответ'"
-          [disabled]="form.busy()"
-          [value]="form.values()[id] ?? ''"
-          (focus)="active.set(id)"
-          (input)="edit(id, field.value)"
-        ></textarea>
-        @if (missing() === id) {
-          <small role="alert">Напишите ответ на этот пункт.</small>
-        }
-        @if (active() === id) {
-          <div class="letters" role="group" aria-label="Калмыцкие буквы">
-            @for (letter of letters; track letter) {
-              <button
-                type="button"
-                (pointerdown)="$event.preventDefault()"
-                (click)="insert(field, id, letter)"
-              >
-                {{ letter }}
-              </button>
-            }
-          </div>
-        }
-      }
-      @if (preview()) {
-        <button class="link left" (click)="reportTask.emit(i)">
-          Замечание к пункту {{ i + 1 }}
-        </button>
-      }
-    </section>
-  } @else if (checkbox()) {
-    <ng-container *ngTemplateOutlet="checkbox()!; context: { $implicit: i }" />
+  @if (!a().sections) {
+    <p>{{ a().written?.instruction }}</p>
   }
+</div>
+@for (section of sections(); track section.id; let n = $index) {
+  <div class="stack task">
+    @if (a().sections) {
+      <div class="task-title">
+        <small>Задача {{ n + 1 }}</small>
+        <h3>{{ section.title || 'Без заголовка' }}</h3>
+      </div>
+    }
+    @for (block of section.blocks; track block.id; let j = $index) {
+      @let id = block.id;
+      @let i = block.index;
+      @if (block.kind !== 'check') {
+        <section [attr.data-testid]="'answer-' + (i + 1)" class="line">
+          <b [id]="'prompt-' + id">{{ j + 1 }}. {{ block.text }}</b>
+          @if (block.kind === 'audio') {
+            @if (work || (editing && !closed && (context() || preview()))) {
+              <kb-audio-answer
+                [number]="i + 1"
+                [editable]="!teacher && editing && !closed"
+                [disabled]="form.busy()"
+                [clip]="work ? clips().get(id) : form.clips().get(id)"
+                (changeClip)="record(id, $event)"
+              />
+            }
+            @if (missing() === id) {
+              <small role="alert">Запишите ответ или выберите файл.</small>
+            }
+          }
+          @if (work) {
+            @if (block.kind === 'written') {
+              <p class="answer">{{ answers().get(id) }}</p>
+            }
+            @if (comments().get(id); as note) {
+              <div #feedback class="feedback" tabindex="-1">
+                <b>{{ teacher ? 'Личный комментарий' : 'Комментарий преподавателя' }}</b>
+                <p>{{ note }}</p>
+              </div>
+            }
+          }
+          @if (
+            (teacher || block.kind === 'written') && editing && !closed && (context() || preview())
+          ) {
+            <textarea
+              #field
+              [attr.data-id]="id"
+              rows="2"
+              maxlength="4000"
+              [attr.aria-label]="(teacher ? 'Личный комментарий ' : 'Ваш ответ ') + (i + 1)"
+              [attr.aria-describedby]="'prompt-' + id"
+              [attr.aria-invalid]="missing() === id"
+              [placeholder]="teacher ? 'Личный комментарий' : 'Ваш ответ'"
+              [disabled]="form.busy()"
+              [value]="form.values()[id] ?? ''"
+              (focus)="active.set(id)"
+              (input)="edit(id, field.value)"
+            ></textarea>
+            @if (missing() === id) {
+              <small role="alert">Напишите ответ на этот пункт.</small>
+            }
+            @if (active() === id) {
+              <div class="letters" role="group" aria-label="Калмыцкие буквы">
+                @for (letter of letters; track letter) {
+                  <button
+                    type="button"
+                    (pointerdown)="$event.preventDefault()"
+                    (click)="insert(field, id, letter)"
+                  >
+                    {{ letter }}
+                  </button>
+                }
+              </div>
+            }
+          }
+          @if (preview()) {
+            <button class="link left" (click)="reportTask.emit(i)">
+              Замечание к пункту {{ i + 1 }}
+            </button>
+          }
+        </section>
+      } @else if (checkbox()) {
+        <ng-container *ngTemplateOutlet="checkbox()!; context: { $implicit: i }" />
+      } @else if (teacher) {
+        <p>{{ score()?.tasks?.includes(i) ? '✓' : '○' }} {{ block.text }}</p>
+      }
+    }
+  </div>
 }
 @if (!preview()) {
   @if (form.message()) {
@@ -83,7 +117,7 @@
     <div class="submit">
       <button
         class="primary"
-        [disabled]="form.busy() || !study.online() || (teacher && !filled())"
+        [disabled]="form.busy() || recorder.busy() || !study.online() || (teacher && !filled())"
         (click)="send()"
       >
         {{ teacher ? 'Отправить комментарии' : 'Отправить ответы' }}
@@ -91,7 +125,7 @@
       <small>{{
         teacher
           ? 'Комментарий увидит только этот ученик.'
-          : 'Ответы увидит преподаватель группы. После отправки изменить их нельзя.'
+          : 'Все ответы уйдут преподавателю группы вместе. После отправки изменить их нельзя.'
       }}</small>
       @if (!study.online()) {
         <small>Для отправки подключитесь к сети.</small>

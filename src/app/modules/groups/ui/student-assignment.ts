@@ -1,4 +1,4 @@
-import { isWritten, lessonLabel } from '../../../core/domain/assignments';
+import { sectionsOf, requiresSubmission, lessonLabel } from '../../../core/domain/assignments';
 import { WrittenWork } from './written-work';
 import { NgTemplateOutlet } from '@angular/common';
 import {
@@ -53,6 +53,7 @@ export class StudentAssignment {
         }
       : this.study.progress(a);
   }
+  readonly sectionsOf = sectionsOf;
   readonly lessonLabel = lessonLabel;
   readonly study = inject(StudyService);
   private readonly workspace = inject(Workspace);
@@ -114,7 +115,7 @@ export class StudentAssignment {
   readonly workStatus = workStatus;
 
   check(a: Assignment, i: number, checked: boolean) {
-    if (isWritten(a, i)) return;
+    if (requiresSubmission(a, i)) return;
     if (this.preview()) {
       this.checked.update((items) => (checked ? [...items, i] : items.filter((n) => n !== i)));
       return;

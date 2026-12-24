@@ -19,7 +19,9 @@ import { StudyService } from '../../../core/application/study.service';
 import { watchDraft, Workspace } from '../../../core/application/workspace';
 import { WrittenWorkService } from '../../../core/application/written-work.service';
 import { Assignment, Group, Membership, Summary } from '../../../core/domain/cloud';
-import { isWritten } from '../../../core/domain/assignments';
+import { AudioAnswer } from './audio-answer';
+import { VoiceRecorder } from '../../materials/application/voice-recorder';
+import { sectionsOf } from '../../../core/domain/assignments';
 import {
   workTarget,
   WrittenDrafts,
@@ -29,7 +31,8 @@ import { specialLetters } from '../../books/domain/book';
 
 @Component({
   selector: 'kb-written-work',
-  imports: [DatePipe, NgTemplateOutlet],
+  imports: [DatePipe, NgTemplateOutlet, AudioAnswer],
+  providers: [VoiceRecorder],
   templateUrl: './written-work.html',
   styleUrl: './written-work.scss',
   host: { class: 'stack' },
@@ -56,11 +59,23 @@ export class WrittenWork {
   readonly active = signal('');
   readonly missing = signal('');
   readonly retry = signal(0);
-  readonly written = isWritten;
-  readonly prompts = computed(() => this.a().taskIds!.filter((_, i) => isWritten(this.a(), i)));
-  readonly filled = computed(
-    () => this.prompts().filter((id) => this.form.values()[id]?.trim()).length,
+  readonly recorder = inject(VoiceRecorder);
+  readonly recordings = viewChildren(AudioAnswer);
+  readonly sections = computed(() => sectionsOf(this.a()));
+  readonly prompts = computed(() =>
+    this.sections().flatMap((s) => s.blocks.filter((b) => b.kind !== 'check')),
   );
+  readonly clips = computed(
+    () => new Map(this.form.submission()?.clips?.map((c) => [c.taskId, c.blob])),
+  );
+  readonly filled = computed(() => this.prompts().filter((b) => this.hasAnswer(b.id)).length);
+  private hasAnswer(id: string) {
+    return this.form.values()[id]?.trim() || this.form.clips().has(id);
+  }
+  record(id: string, clip: Blob | null) {
+    if (clip && this.missing() === id) this.missing.set('');
+    void this.form.record(id, clip, this.preview());
+  }
   readonly submitted = computed(() => !!this.score()?.written || !!this.form.submission());
   readonly answers = computed(
     () => new Map(this.form.submission()?.answers.map((l) => [l.taskId, l.text])),
@@ -104,7 +119,7 @@ export class WrittenWork {
     },
   );
   constructor() {
-    watchDraft(() => this.form.dirty());
+    watchDraft(() => this.form.dirty() || this.recorder.busy());
     let shown = '';
     effect((cleanup) => {
       const el = this.feedback()[0]?.nativeElement;
@@ -149,7 +164,10 @@ export class WrittenWork {
       this.missing.set('');
       if (context)
         untracked(() => void this.form.open(context.target, context.review, context.submitted));
-      cleanup(() => this.form.close());
+      cleanup(() => {
+        this.recorder.cancel();
+        this.form.close();
+      });
     });
   }
   edit(id: string, text: string) {
@@ -167,10 +185,19 @@ export class WrittenWork {
     const c = this.context();
     if (!c || !this.study.online() || this.group()?.archivedAt || this.form.busy()) return;
     if (!c.review) {
-      const i = this.prompts().findIndex((id) => !this.form.values()[id]?.trim());
-      if (i >= 0) {
-        this.missing.set(this.prompts()[i]);
-        this.fields()[i]?.nativeElement.focus();
+      if (this.recorder.busy()) return;
+      const missing = this.prompts().find((b) => !this.hasAnswer(b.id));
+      if (missing) {
+        this.missing.set(missing.id);
+        if (missing.kind === 'audio')
+          this.recordings()
+            .find((r) => r.number() === missing.index + 1)
+            ?.recordButton()
+            ?.nativeElement.focus();
+        else
+          this.fields()
+            .find((f) => f.nativeElement.dataset['id'] === missing.id)
+            ?.nativeElement.focus();
         return;
       }
       if (this.form.changedTeacher()) {

@@ -1,0 +1,183 @@
+<div class="bar wrap">
+  <h3>
+    Задачи
+    @if (sections().length) {
+      <span>{{ sections().length }}</span>
+    }
+  </h3>
+  <button class="link" (click)="addTask()">＋ Добавить задачу</button>
+</div>
+@if (current; as task) {
+  <div class="layout">
+    <nav aria-label="Задачи задания">
+      @for (s of sections(); track s.id; let n = $index) {
+        <div #entry class="entry" [class.chosen]="selected() === n">
+          <button
+            class="name"
+            (click)="select(n)"
+            [attr.aria-current]="selected() === n ? 'true' : null"
+          >
+            <span>Задача {{ n + 1 }}</span>
+            <b>{{ s.title.trim() || 'Без заголовка' }}</b>
+          </button>
+          @for (b of s.blocks; track b.id; let j = $index) {
+            <button
+              class="jump"
+              (click)="select(n, j)"
+              [title]="b.text"
+              [attr.aria-label]="
+                'Задача ' + (n + 1) + ', вопрос ' + (j + 1) + '. ' + labels[b.kind]
+              "
+            >
+              <i [class]="'pi ' + icons[b.kind]" aria-hidden="true"></i>
+              <span
+                ><small>{{ labels[b.kind] }}</small
+                ><span>{{ b.text.trim() || 'Нет вопроса' }}</span></span
+              >
+            </button>
+          } @empty {
+            <small>Нет вопросов</small>
+          }
+        </div>
+      }
+    </nav>
+    @if (sections().length > 1) {
+      <select
+        class="picker"
+        aria-label="Перейти к задаче"
+        [ngModel]="selected()"
+        (ngModelChange)="selected.set($event)"
+      >
+        @for (s of sections(); track s.id; let n = $index) {
+          <option [ngValue]="n">{{ n + 1 }}. {{ s.title.trim() || 'Без заголовка' }}</option>
+        }
+      </select>
+    }
+    <section class="detail stack">
+      <div class="bar wrap">
+        <b>Задача {{ selected() + 1 }} из {{ sections().length }}</b>
+        <div class="controls">
+          <button
+            class="icon"
+            [disabled]="selected() === 0"
+            aria-label="Поднять задачу"
+            (click)="moveTask(-1)"
+          >
+            <i class="pi pi-arrow-up"></i>
+          </button>
+          <button
+            class="icon"
+            [disabled]="selected() === sections().length - 1"
+            aria-label="Опустить задачу"
+            (click)="moveTask(1)"
+          >
+            <i class="pi pi-arrow-down"></i>
+          </button>
+          <button class="icon" aria-label="Удалить задачу" (click)="removeTask()">
+            <i class="pi pi-trash"></i>
+          </button>
+        </div>
+      </div>
+      <label
+        >Заголовок задачи
+        <textarea
+          #titleField
+          rows="2"
+          maxlength="4000"
+          placeholder="Например, переведите с русского на калмыцкий"
+          [(ngModel)]="task.title"
+          (ngModelChange)="changed.emit()"
+        ></textarea>
+      </label>
+      @for (item of task.blocks; track item.id; let i = $index) {
+        <div class="item">
+          <div class="bar wrap">
+            <span class="number">{{ i + 1 }}</span>
+            <select
+              [attr.aria-label]="'Тип пункта ' + (i + 1)"
+              [(ngModel)]="item.kind"
+              (ngModelChange)="changed.emit()"
+            >
+              @for (kind of kinds; track kind) {
+                <option [value]="kind">{{ labels[kind] }}</option>
+              }
+            </select>
+            <div class="controls">
+              <button
+                class="icon"
+                [disabled]="$first"
+                [attr.aria-label]="'Поднять пункт ' + (i + 1)"
+                (click)="move(i, -1)"
+              >
+                <i class="pi pi-arrow-up"></i>
+              </button>
+              <button
+                class="icon"
+                [disabled]="$last"
+                [attr.aria-label]="'Опустить пункт ' + (i + 1)"
+                (click)="move(i, 1)"
+              >
+                <i class="pi pi-arrow-down"></i>
+              </button>
+              <button
+                class="icon"
+                [attr.aria-label]="'Удалить пункт ' + (i + 1)"
+                (click)="task.blocks.splice(i, 1); changed.emit()"
+              >
+                <i class="pi pi-trash"></i>
+              </button>
+            </div>
+          </div>
+          <textarea
+            #prompt
+            rows="2"
+            maxlength="4000"
+            [placeholder]="hints[item.kind]"
+            [attr.aria-label]="'Пункт ' + (i + 1)"
+            [(ngModel)]="item.text"
+            (ngModelChange)="changed.emit()"
+          ></textarea>
+          <div class="bar wrap">
+            @if (item.text.trim().includes('\n')) {
+              <button class="link" (click)="split(i)">Разделить по строкам</button>
+            }
+            @if (sections().length > 1) {
+              <select
+                #destination
+                class="transfer"
+                [attr.aria-label]="'Перенести пункт ' + (i + 1)"
+                (change)="transfer(i, +destination.value); destination.selectedIndex = 0"
+              >
+                <option value="" disabled selected>В другую задачу…</option>
+                @for (s of sections(); track s.id; let n = $index) {
+                  @if (s !== task) {
+                    <option [value]="n">{{ n + 1 }}. {{ s.title || 'Без заголовка' }}</option>
+                  }
+                }
+              </select>
+            }
+          </div>
+        </div>
+      }
+      <div class="add">
+        <small>Добавить вопрос</small>
+        <div class="wrap">
+          @for (kind of kinds; track kind) {
+            <button (click)="add(kind)">
+              <i [class]="'pi ' + icons[kind]" aria-hidden="true"></i
+              >{{ kind === 'check' ? 'Галочка' : labels[kind] }}
+            </button>
+          }
+        </div>
+      </div>
+    </section>
+  </div>
+  @if (hasResponses) {
+    <small>Ученик отправит текст и записи всех задач вместе. Галочки засчитываются отдельно.</small>
+  }
+} @else {
+  <p>
+    У каждой задачи свой заголовок. Внутри можно сочетать галочки, письменные ответы и записи
+    голоса.
+  </p>
+}

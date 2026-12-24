@@ -221,7 +221,7 @@ export async function checkTeacherJournal(t, db, teacher, url) {
   await expect(t.getByRole('heading', { name: 'Первый день' })).toBeVisible();
   await button('Редактировать').click();
   await t.getByPlaceholder('Название задания').fill('Первый день · правка');
-  await button('Добавить пункт').click();
+  await button('Галочка').click();
   await t.getByLabel('Пункт 2', { exact: true }).fill('Прочитать текст');
   await button('Поднять пункт 2').click();
   await t.setViewportSize({ width: 390, height: 900 });

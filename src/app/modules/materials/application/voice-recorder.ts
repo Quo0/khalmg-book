@@ -9,7 +9,7 @@ export class VoiceRecorder implements OnDestroy {
   readonly busy = computed(() => this.phase() !== 'idle');
   readonly seconds = signal(0);
 
-  async start(limit = Infinity): Promise<File | null> {
+  async start(limit = Infinity, audioBitsPerSecond?: number): Promise<File | null> {
     if (this.busy()) return null;
     if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined')
       throw Error('Запись недоступна. Откройте приложение по HTTPS или загрузите аудиофайл.');
@@ -24,10 +24,10 @@ export class VoiceRecorder implements OnDestroy {
       const mimeType = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/ogg;codecs=opus'].find(
         (type) => MediaRecorder.isTypeSupported(type),
       );
-      const recorder = (this.recorder = new MediaRecorder(
-        stream,
-        mimeType ? { mimeType } : undefined,
-      ));
+      const recorder = (this.recorder = new MediaRecorder(stream, {
+        mimeType,
+        audioBitsPerSecond,
+      }));
       const parts: Blob[] = [];
       let bytes = 0;
       await new Promise<void>((resolve, reject) => {

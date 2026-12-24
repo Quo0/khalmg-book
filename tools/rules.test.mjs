@@ -46,6 +46,7 @@ try {
       'questions/q/messages/m',
       'questionDeliveries/d',
       'writtenWork/submission',
+      'writtenWork/submission/clips/voice',
       'groupCreations/d',
     ]) {
       await assertFails(getDoc(doc(client, path)));

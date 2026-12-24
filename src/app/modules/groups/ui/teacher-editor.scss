@@ -12,35 +12,6 @@ input {
   min-width: 0;
   max-width: 100%;
 }
-.item {
-  border-top: 1px solid var(--line);
-  padding-top: 14px;
-}
-.number {
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  width: 32px;
-  height: 32px;
-  background: var(--mint);
-  color: var(--green);
-  font-weight: 700;
-}
-.item select {
-  width: auto;
-  max-width: calc(100% - 46px);
-  font-size: 16px;
-}
-.controls {
-  display: flex;
-  margin-left: auto;
-}
-.item textarea,
-.instruction textarea {
-  display: block;
-  margin-top: 8px;
-  min-height: 84px;
-}
 .file {
   display: flex;
   align-items: center;
@@ -69,8 +40,5 @@ input {
     flex: 1;
     padding: 10px;
     font-size: 15px;
-  }
-  .item .icon {
-    width: 34px;
   }
 }

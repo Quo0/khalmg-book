@@ -50,6 +50,16 @@ export interface AssignmentNotice extends AssignmentMessage {
   teacher: string;
   at: number;
 }
+export type QuestionKind = 'check' | 'written' | 'audio';
+export interface Question {
+  id: string;
+  kind: QuestionKind;
+}
+export interface TaskSection {
+  id: string;
+  title: string;
+  blocks: Question[];
+}
 export interface Assignment {
   notice?: AssignmentNotice;
   id: string;
@@ -59,6 +69,8 @@ export interface Assignment {
   lessons?: number[];
   materialIds?: string[];
   taskIds?: string[];
+  sections?: TaskSection[];
+  // P70 compatibility. IDs of all answers credited only by the server, including recordings.
   written?: { instruction: string; taskIds: string[] };
   revision?: number;
   archivedAt?: number;

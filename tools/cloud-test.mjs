@@ -236,7 +236,8 @@ try {
     .click();
   await t.getByRole('button', { name: 'Новое задание', exact: true }).click();
   await t.getByPlaceholder('Название задания').fill('К пятнице');
-  await t.getByText('Добавить пункт', { exact: false }).click();
+  await t.getByText('Добавить задачу', { exact: false }).click();
+  await t.getByLabel('Заголовок задачи').fill('Чтение');
   await t.getByLabel('Пункт 1', { exact: true }).fill('Прочитать диалог');
   await t.getByRole('button', { name: 'Проверить задание' }).click();
   const preview = t.locator('kb-student-preview');
@@ -252,6 +253,8 @@ try {
   await expect(preview.getByLabel('Прочитать диалог')).not.toBeChecked();
   await t.getByRole('button', { name: 'К редактированию' }).click();
   await t.getByRole('button', { name: 'Удалить пункт 1' }).click();
+  t.once('dialog', (dialog) => dialog.accept());
+  await t.getByRole('button', { name: 'Удалить задачу' }).click();
   await t.getByRole('button', { name: 'эн', exact: true }).click();
   await t.getByText('Добавить урок', { exact: false }).click();
   await t.getByRole('button', { name: 'Выбрать все · 45' }).click();

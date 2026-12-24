@@ -110,7 +110,7 @@
     @if (a.tasks.length) {
       <section class="box stack tasks">
         <div class="bar wrap">
-          <h2>Пункты задания</h2>
+          <h2>{{ a.sections ? 'Задачи' : 'Пункты задания' }}</h2>
           <b>{{ a.written ? 'Зачтено ' : '' }}{{ score.tasks.length }} из {{ a.tasks.length }}</b>
         </div>
         <progress
@@ -129,11 +129,17 @@
           />
         } @else {
           <small>Отметьте каждый пункт после выполнения.</small>
-          <div>
-            @for (task of a.tasks; track $index; let i = $index) {
-              <ng-container *ngTemplateOutlet="checkItem; context: { $implicit: i }" />
-            }
-          </div>
+          @for (section of sectionsOf(a); track section.id; let n = $index) {
+            <div>
+              @if (a.sections) {
+                <small>Задача {{ n + 1 }}</small>
+                <h3>{{ section.title }}</h3>
+              }
+              @for (block of section.blocks; track block.id) {
+                <ng-container *ngTemplateOutlet="checkItem; context: { $implicit: block.index }" />
+              }
+            </div>
+          }
         }
         <ng-template #checkItem let-i>
           <label>

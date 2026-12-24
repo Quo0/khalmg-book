@@ -396,6 +396,82 @@ async function checkWrittenWork(admin) {
     deadline: '2099-01-01',
   };
   const manage = (action, work) => invoke(teacher, 'assignments', { group, action, items: [work] });
+  const spoken = {
+    ...item,
+    id: randomUUID(),
+    tasks: ['Прочитайте'],
+    taskIds: ['voice'],
+    written: { instruction: '', taskIds: ['voice'] },
+    sections: [{ id: 'part', title: 'Диалог', blocks: [{ id: 'voice', kind: 'audio' }] }],
+  };
+  for (const invalid of [
+    { ...spoken, written: null },
+    { ...spoken, sections: [] },
+    { ...spoken, sections: [...spoken.sections, ...spoken.sections] },
+    { ...spoken, sections: [{ ...spoken.sections[0], title: ' ' }] },
+    {
+      ...spoken,
+      sections: [{ ...spoken.sections[0], blocks: [{ id: 'foreign', kind: 'audio' }] }],
+    },
+    {
+      ...spoken,
+      sections: [{ ...spoken.sections[0], blocks: [{ id: 'voice', kind: 'unknown' }] }],
+    },
+  ])
+    await assert.rejects(manage('publish', invalid), /INVALID_ARGUMENT/);
+  await manage('publish', spoken);
+  await assert.rejects(
+    manage('edit', {
+      ...spoken,
+      revision: 1,
+      sections: [{ ...spoken.sections[0], blocks: [{ id: 'voice', kind: 'written' }] }],
+    }),
+    /FAILED_PRECONDITION/,
+  );
+  await invoke(student, 'report', {
+    group,
+    assignment: spoken.id,
+    revision: 1,
+    count: 0,
+    tasks: [0],
+  });
+  assert.deepEqual(
+    (
+      await doc
+        .collection('scores')
+        .doc(spoken.id + '_' + student.id)
+        .get()
+    ).get('tasks'),
+    [],
+  );
+  const voice = {
+    ...target,
+    assignment: spoken.id,
+    action: 'submit',
+    requestId: randomUUID(),
+    lines: [],
+  };
+  for (const invalid of [
+    { lines: [{ taskId: 'voice', text: 'текст' }] },
+    { clips: [{ taskId: 'voice', type: 'audio/webm', data: 'not-a-clip' }] },
+    { clips: [{ taskId: 'voice', type: 'audio/mp4', data: 'a'.repeat(699056) }] },
+    { clips: [{ taskId: 'voice', type: 'text/html', data: 'a'.repeat(40) }] },
+  ])
+    await assert.rejects(
+      invoke(student, 'writtenWork', { ...voice, ...invalid }),
+      /INVALID_ARGUMENT/,
+    );
+  await manage('recall', { ...spoken, revision: 1 });
+  const kept = (
+    await db
+      .doc('users/' + teacher.id)
+      .collection('events')
+      .get()
+  ).docs.find((d) => d.get('key').startsWith('draft:'));
+  const recovered = JSON.parse(kept.get('value'));
+  assert.notEqual(recovered.sections[0].id, 'part');
+  assert.deepEqual(recovered.sections[0].blocks, [{ id: recovered.taskIds[0], kind: 'audio' }]);
+  assert.deepEqual(recovered.taskIds, recovered.written.taskIds);
   await manage('publish', item);
   const ref = doc.collection('work').doc(assignment),
     score = doc.collection('scores').doc(assignment + '_' + student.id);

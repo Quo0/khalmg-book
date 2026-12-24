@@ -87,6 +87,8 @@ input:checked + span {
   color: var(--dim);
   text-decoration: line-through;
 }
+.tasks h3,
+.tasks label span,
 .message {
   white-space: pre-wrap;
   overflow-wrap: anywhere;

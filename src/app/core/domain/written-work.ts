@@ -28,11 +28,17 @@ export interface WorkLine {
   taskId: string;
   text: string;
 }
+export interface WorkClip {
+  taskId: string;
+  blob: Blob;
+}
 export interface WriteRequest extends WorkTarget {
   requestId: string;
   lines: WorkLine[];
+  clips?: WorkClip[];
 }
 export interface Submission extends WorkTarget {
+  clips?: WorkClip[];
   submitId?: string;
   answers: WorkLine[];
   comments: WorkLine[];

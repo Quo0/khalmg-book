@@ -23,7 +23,7 @@ import {
   parseBackup,
 } from '../../modules/training/domain/study';
 import { Entry, catalog } from '../../modules/books/domain/book';
-import { isWritten } from '../domain/assignments';
+import { requiresSubmission } from '../domain/assignments';
 import { currentScore } from '../domain/written-work';
 
 const id = () => crypto.randomUUID();
@@ -271,7 +271,9 @@ export class StudyService {
       count: a.words.filter((w) => assignmentCredit(this.state(), a, w)).length,
       tasks: a.tasks
         .map((_, i) => i)
-        .filter((i) => (isWritten(a, i) ? !!written : this.fields()[taskKey(a, i)] === '1')),
+        .filter((i) =>
+          requiresSubmission(a, i) ? !!written : this.fields()[taskKey(a, i)] === '1',
+        ),
     };
   }
   async sync() {

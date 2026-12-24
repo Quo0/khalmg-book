@@ -11,6 +11,7 @@ import {
 export class WrittenWorkService {
   readonly submission = signal<Submission | null>(null);
   readonly values = signal<Record<string, string>>({});
+  readonly clips = signal(new Map<string, Blob>());
   readonly busy = signal(false);
   readonly message = signal('');
   readonly changedTeacher = signal(false);
@@ -30,6 +31,7 @@ export class WrittenWorkService {
     this.draftTarget = undefined;
     this.submission.set(null);
     this.values.set({});
+    this.clips.set(new Map());
     this.busy.set(false);
     this.message.set('');
     this.changedTeacher.set(false);
@@ -63,6 +65,7 @@ export class WrittenWorkService {
             teacherEpoch: draft.teacherEpoch,
           };
         this.values.set(Object.fromEntries(draft.lines.map((l) => [l.taskId, l.text])));
+        this.clips.set(new Map(draft.clips?.map((c) => [c.taskId, c.blob])));
         this.requestId = draft.requestId;
         this.message.set('Черновик на этом устройстве');
       }
@@ -82,6 +85,9 @@ export class WrittenWorkService {
     return {
       ...target,
       requestId: this.requestId,
+      ...(this.clips().size && {
+        clips: Array.from(this.clips(), ([taskId, blob]) => ({ taskId, blob })),
+      }),
       lines: Object.entries(this.values())
         .filter(([, v]) => v.trim())
         .map(([taskId, text]) => ({ taskId, text })),
@@ -91,6 +97,18 @@ export class WrittenWorkService {
     const target = this.target;
     if (!target || this.busy()) return;
     this.values.update((v) => ({ ...v, [taskId]: text }));
+    return this.save(target);
+  }
+  record(taskId: string, blob: Blob | null, preview = false) {
+    if (this.busy() || this.teacher || (!this.target && !preview)) return;
+    const clips = new Map(this.clips());
+    if (blob) clips.set(taskId, blob);
+    else clips.delete(taskId);
+    this.clips.set(clips);
+    if (!preview && this.target) return this.save(this.target);
+    return;
+  }
+  private save(target: WorkTarget) {
     this.requestId = crypto.randomUUID();
     this.message.set('');
     this.dirty.set(true);
@@ -128,6 +146,7 @@ export class WrittenWorkService {
       if (this.target !== target) return false;
       this.submission.set(row);
       this.values.set({});
+      this.clips.set(new Map());
       this.dirty.set(false);
       return true;
     } catch (e) {
@@ -136,9 +155,11 @@ export class WrittenWorkService {
       this.message.set(
         code.endsWith('already-exists')
           ? 'Уже отправлено с другого устройства. Обновите задание.'
-          : code.endsWith('aborted') || code.endsWith('permission-denied')
-            ? 'Задание или доступ изменились. Обновите страницу.'
-            : 'Отправка не подтверждена. Проверьте соединение и повторите.',
+          : code.endsWith('invalid-argument')
+            ? 'Проверьте ответы и формат записей. При необходимости запишите голос заново.'
+            : code.endsWith('aborted') || code.endsWith('permission-denied')
+              ? 'Задание или доступ изменились. Обновите страницу.'
+              : 'Отправка не подтверждена. Проверьте соединение и повторите.',
       );
       return false;
     } finally {

@@ -53,16 +53,24 @@
         }
         @if (r.a.tasks.length) {
           <p>Пункты · {{ r.score?.tasks?.length || 0 }} из {{ r.a.tasks.length }}</p>
-          @for (t of r.a.tasks; track $index) {
-            @if (!isWritten(r.a, $index)) {
-              <p [class.good]="r.score?.tasks?.includes($index)">
-                {{ r.score?.tasks?.includes($index) ? '✓' : '○' }} {{ t }}
-              </p>
+          @if (!(r.a.written && mode() === 'teach' && r.score?.written && result())) {
+            @for (s of sectionsOf(r.a); track s.id; let n = $index) {
+              @if (r.a.sections) {
+                <b>Задача {{ n + 1 }} · {{ s.title }}</b>
+              }
+              @for (b of s.blocks; track b.id) {
+                <p [class.good]="r.score?.tasks?.includes(b.index)">
+                  {{ r.score?.tasks?.includes(b.index) ? '✓' : '○' }} {{ b.text }}
+                  @if (b.kind !== 'check') {
+                    <small> · {{ labels[b.kind] }}</small>
+                  }
+                </p>
+              }
             }
           }
           @if (r.a.written && mode() === 'teach') {
             @if (!r.score?.written) {
-              <small>Письменная работа не отправлена</small>
+              <small>Ответы не отправлены</small>
             } @else if (result()) {
               <kb-written-work
                 [assignment]="r.a"
@@ -375,17 +383,16 @@
           <details>
             <summary class="link">Состав задания</summary>
             <kb-assignment-info [assignment]="a" />
-            @if (a.written) {
-              <p>{{ a.written.instruction }}</p>
-            }
-            @if (a.tasks.length) {
+            @for (s of sectionsOf(a); track s.id; let n = $index) {
+              @if (a.sections) {
+                <b>Задача {{ n + 1 }} · {{ s.title }}</b>
+              } @else if (a.written) {
+                <p>{{ a.written.instruction }}</p>
+              }
               <ol>
-                @for (task of a.tasks; track $index) {
+                @for (b of s.blocks; track b.id) {
                   <li>
-                    {{ task }}
-                    @if (isWritten(a, $index)) {
-                      <small> · Письменный ответ</small>
-                    }
+                    {{ b.text }} <small> · {{ labels[b.kind] }}</small>
                   </li>
                 }
               </ol>

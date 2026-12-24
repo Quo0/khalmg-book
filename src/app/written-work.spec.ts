@@ -101,3 +101,31 @@ it('при повторном открытии после потери отве�
   expect((await drafts.load(place))?.requestId).toBe('later');
   drafts.close();
 });
+
+it('аудиоответ живёт только в своём черновике, поддерживает замену и отправку без текста', async () => {
+  const drafts = new DexieWrittenDrafts();
+  const t = { ...target, assignment: 'voice' };
+  const remote = {
+    get: vi.fn(),
+    submit: vi.fn().mockResolvedValue({ ...sent, ...t, answers: [] }),
+    comment: vi.fn(),
+  };
+  const service = new WrittenWorkService(remote, drafts);
+  await service.open(t, false, false);
+  const file = new Blob(['fixture'], { type: 'audio/webm' });
+  await service.record('voice', file);
+  await service.open({ ...t, student: 'other' }, false, false);
+  expect(service.clips().size).toBe(0);
+  await service.open(t, false, false);
+  expect(service.clips().get('voice')?.size).toBe(file.size);
+  await service.record('voice', null);
+  expect((await drafts.load(t))?.clips).toBeUndefined();
+  await service.record('voice', file);
+  expect(await service.send()).toBe(true);
+  expect(remote.submit.mock.calls[0][0]).toMatchObject({
+    lines: [],
+    clips: [{ taskId: 'voice', blob: file }],
+  });
+  expect(await drafts.load(t)).toBeNull();
+  drafts.close();
+});
