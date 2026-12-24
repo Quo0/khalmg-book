@@ -172,7 +172,7 @@ async function checkGroupControls(page, role) {
     await expect(page.locator('.bell')).toHaveCount(0);
   }
   if (role === 'teacher')
-    await expect(page.getByRole('button', { name: 'Создать группу' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Создать группу', exact: true })).toBeVisible();
   if (role === 'student') {
     await expect(page.getByPlaceholder('Название группы')).toHaveCount(0);
     await expect(page.getByText('Приглашения', { exact: true })).toHaveCount(0);
