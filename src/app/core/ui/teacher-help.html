@@ -1,0 +1,77 @@
+<dialog
+  #panel
+  class="kb-guide"
+  aria-labelledby="guide-title"
+  (close)="help.close()"
+  (click)="$event.target === panel && panel.close()"
+>
+  <div class="guide-frame">
+    <header>
+      <div class="bar">
+        <h2 id="guide-title">Помощь преподавателю</h2>
+        <button type="button" class="icon" aria-label="Закрыть справку" (click)="panel.close()">
+          <i class="pi pi-times" aria-hidden="true"></i>
+        </button>
+      </div>
+      <label class="guide-search">
+        <i class="pi pi-search" aria-hidden="true"></i>
+        <input
+          #search
+          type="search"
+          aria-label="Поиск по справке"
+          placeholder="Поиск по справке"
+          [value]="query()"
+          (input)="filter(search.value)"
+        />
+      </label>
+    </header>
+    <div
+      #content
+      class="guide-body"
+      tabindex="-1"
+      [attr.aria-label]="current()?.title || 'Разделы справки'"
+      role="region"
+    >
+      @if (current(); as article) {
+        <button type="button" class="link" (click)="show()">
+          <i class="pi pi-arrow-left" aria-hidden="true"></i>
+          {{ query() ? 'К результатам поиска' : 'Все разделы' }}
+        </button>
+        <h3>{{ article.title }}</h3>
+        <article [innerHTML]="html()" (click)="follow($event)"></article>
+        <button type="button" class="link" (click)="show()">
+          {{ query() ? 'К результатам поиска' : 'Все разделы' }}
+        </button>
+      } @else {
+        @if (query()) {
+          <small role="status">{{
+            results().length ? 'Найдено разделов · ' + results().length : 'Ничего не найдено'
+          }}</small>
+        }
+        @for (article of results(); track article.id) {
+          <button
+            type="button"
+            class="guide-entry"
+            [class.guide-start]="article.id === 'start' && !query()"
+            [attr.aria-label]="article.title"
+            (click)="show(article)"
+          >
+            <i [class]="'pi pi-' + icons[article.id]" aria-hidden="true"></i>
+            <span class="grow">
+              <b>{{ article.title }}</b>
+              @if (article.id === 'start' && !query()) {
+                <small>От приглашения до первых результатов</small>
+              }
+            </span>
+            <i class="pi pi-chevron-right" aria-hidden="true"></i>
+          </button>
+        } @empty {
+          <p>Попробуйте «приглашение», «зачёт» или «замечание».</p>
+          <button type="button" class="link" (click)="filter(''); search.focus()">
+            Все разделы
+          </button>
+        }
+      }
+    </div>
+  </div>
+</dialog>

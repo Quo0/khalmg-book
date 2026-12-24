@@ -1,0 +1,42 @@
+import { expect } from '@playwright/test';
+
+const help = (page) => page.getByRole('dialog', { name: 'Помощь преподавателю' });
+
+export async function checkTeacherHelp(page) {
+  const open = page.getByRole('button', { name: 'Помощь преподавателю', exact: true });
+  const original = page.url();
+  await open.click();
+  const guide = help(page);
+  await expect(guide).toBeVisible();
+  const search = guide.getByRole('searchbox');
+  await search.fill('не пришло письмо');
+  await guide.getByRole('button', { name: /Пригласить ученика/ }).click();
+  await expect(guide.getByRole('heading', { name: /Пригласить ученика/ })).toBeVisible();
+  await expect(guide).toContainText('24 часа');
+  await search.fill('нет зачета');
+  await expect(guide.getByRole('button', { name: /результаты в журнале/ })).toBeVisible();
+  await search.fill('ошибка в переводе');
+  await expect(guide.getByRole('button', { name: /Сообщить об ошибке/ })).toBeVisible();
+  await search.fill('несуществующая фраза');
+  await expect(guide).toContainText('Ничего не найдено');
+  await search.fill('');
+  await guide.getByRole('button', { name: 'Первое занятие' }).click();
+  await guide.getByRole('link', { name: 'создайте группу' }).click();
+  await expect(guide.getByRole('heading', { name: /Создать группу/ })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(open).toBeFocused();
+  await expect(page).toHaveURL(original);
+}
+
+export async function checkHelpArticle(page, label, title) {
+  const original = page.url();
+  const trigger = page.getByRole('button', { name: label, exact: true });
+  await trigger.click();
+  const guide = help(page);
+  await expect(guide.getByRole('heading', { name: title })).toBeVisible();
+  expect(await guide.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+  await page.keyboard.press('Escape');
+  await expect(guide).toHaveCount(0);
+  await expect(trigger).toBeFocused();
+  await expect(page).toHaveURL(original);
+}

@@ -35,3 +35,15 @@
 } @else if (study.message()) {
   <div class="toast" role="status">{{ study.message() }}</div>
 }
+@defer (when help.request()) {
+  @if (help.request() && !token) {
+    <kb-teacher-help />
+  }
+} @error {
+  @if (help.request()) {
+    <div class="toast" role="alert">
+      Не удалось загрузить справку. Проверьте подключение.
+      <button type="button" (click)="help.close()">Закрыть</button>
+    </div>
+  }
+}

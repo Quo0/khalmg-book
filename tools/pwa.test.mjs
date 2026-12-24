@@ -71,6 +71,7 @@ test('Установка доступна из настроек после от�
   await page.reload();
   await button(page, 'Настройки').click();
   const settings = page.getByRole('dialog', { name: 'Настройки' });
+  await expect(settings.getByRole('button', { name: 'Помощь преподавателю' })).toHaveCount(0);
   await button(settings, 'Как установить').click();
   await expect(settings.getByLabel('Инструкция для устройства')).toBeVisible();
   await page.evaluate(() => window.dispatchEvent(new Event('appinstalled')));

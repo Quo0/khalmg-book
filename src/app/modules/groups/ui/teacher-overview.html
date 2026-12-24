@@ -21,9 +21,12 @@
     </button>
   }
 </div>
-<a class="link left" routerLink="/group" [queryParams]="{ mode: 'teach', view: 'assignments' }"
-  ><i class="pi pi-file-edit"></i> Мои черновики заданий</a
->
+<div class="bar wrap">
+  <a class="link left" routerLink="/group" [queryParams]="{ mode: 'teach', view: 'assignments' }"
+    ><i class="pi pi-file-edit"></i> Мои черновики заданий</a
+  >
+  <kb-help-link />
+</div>
 <ng-content />
 @if (!archived() && (!creating() || !info.active.length)) {
   <kb-install-prompt placement="home" />

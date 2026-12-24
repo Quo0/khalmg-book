@@ -15,6 +15,10 @@
       {{ original ? (dueOnly ? 'Изменить срок' : 'Редактировать задание') : 'Подготовка задания' }}
     </h2>
     <small role="status">{{ message() }}</small>
+    <kb-help-link
+      [topic]="original ? 'changes' : 'assignment'"
+      [label]="original ? 'Как изменить задание' : 'Как составить задание'"
+    />
     @if (!dueOnly && workspace.teacher()) {
       <button
         class="outline"
@@ -113,6 +117,7 @@
         [(selected)]="selectedTask"
         (changed)="questionsChanged()"
       />
+      <kb-help-link topic="written" label="Переводы и аудиоответы" />
       @if (sectionError(a); as error) {
         <small role="status">{{ error }}</small>
       }

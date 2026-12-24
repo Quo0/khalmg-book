@@ -7,10 +7,11 @@ import { StudyService } from '../../../core/application/study.service';
 import { Assignment } from '../../../core/domain/cloud';
 import { issue, lessonLabel, ready } from '../../../core/domain/assignments';
 import { quantity } from '../../../core/ui/format';
+import { HelpLink } from '../../../core/ui/help-link';
 
 @Component({
   selector: 'kb-assignment-publisher',
-  imports: [FormsModule],
+  imports: [FormsModule, HelpLink],
   template: ` <dialog
     #panel
     aria-labelledby="assign-heading"
@@ -19,6 +20,7 @@ import { quantity } from '../../../core/ui/format';
     @if (source(); as a) {
       <form class="stack" (submit)="$event.preventDefault(); publish()">
         <h2 id="assign-heading">Назначить задание</h2>
+        <kb-help-link topic="assignment" label="Помощь при выдаче" />
         <div>
           <b>{{ a.title }}</b><small
             >{{ lessonLabel(a) }} · Слов {{ a.words.length }} · Пунктов {{ a.tasks.length }}</small

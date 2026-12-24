@@ -22,6 +22,8 @@ import { AssignmentComposer } from './assignment-composer';
 import { MaterialList } from '../../materials/ui/material-list';
 import { MaterialComposer } from '../../materials/ui/material-composer';
 import { QuestionList } from '../../questions/ui/question-list';
+import { HelpLink } from '../../../core/ui/help-link';
+import type { GuideTopic } from '../../../core/domain/teacher-guide';
 @Component({
   imports: [
     RouterLink,
@@ -38,11 +40,20 @@ import { QuestionList } from '../../questions/ui/question-list';
     MaterialComposer,
     MaterialList,
     QuestionList,
+    HelpLink,
   ],
   templateUrl: './group.html',
   styleUrl: './group.scss',
 })
 export class GroupPage {
+  readonly helpTopics: Partial<Record<string, GuideTopic>> = {
+    journal: 'journal',
+    students: 'invite',
+    invite: 'invite',
+    questions: 'questions',
+    assignments: 'changes',
+    materials: 'materials',
+  };
   study = inject(StudyService);
   readonly workspace = inject(Workspace);
   user = this.study.user()!;

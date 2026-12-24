@@ -3,10 +3,11 @@ import { NgTemplateOutlet } from '@angular/common';
 import { Assignment } from '../../../core/domain/cloud';
 import { ReviewDeck } from '../../review/ui/review-deck';
 import { StudentPreview } from './student-preview';
+import { HelpLink } from '../../../core/ui/help-link';
 
 @Component({
   selector: 'kb-teacher-review',
-  imports: [NgTemplateOutlet, ReviewDeck, StudentPreview],
+  imports: [NgTemplateOutlet, ReviewDeck, StudentPreview, HelpLink],
   template: `
     <div class="tabs" role="group" aria-label="Разделы проверки">
       @if (results()) {
@@ -21,6 +22,10 @@ import { StudentPreview } from './student-preview';
         Глазами ученика
       </button>
     </div>
+    <kb-help-link
+      [topic]="tab() === 'results' ? 'journal' : 'preview'"
+      [label]="tab() === 'results' ? 'Как читать результаты' : 'Как проверить материал'"
+    />
     @switch (tab()) {
       @case ('results') {
         <ng-container [ngTemplateOutlet]="results()" />

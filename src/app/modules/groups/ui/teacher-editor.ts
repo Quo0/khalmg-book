@@ -22,10 +22,11 @@ import { catalog, lessons } from '../../books/domain/book';
 import { AssignmentPublisher } from './assignment-publisher';
 import { TaskBuilder } from './task-builder';
 import { TeacherReview } from './teacher-review';
+import { HelpLink } from '../../../core/ui/help-link';
 
 @Component({
   selector: 'kb-teacher-editor',
-  imports: [FormsModule, RouterLink, AssignmentPublisher, TeacherReview, TaskBuilder],
+  imports: [FormsModule, RouterLink, AssignmentPublisher, TeacherReview, TaskBuilder, HelpLink],
   templateUrl: './teacher-editor.html',
   styleUrl: './teacher-editor.scss',
   host: { class: 'stack' },

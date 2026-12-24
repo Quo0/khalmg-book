@@ -1,4 +1,6 @@
 import { AppUpdates } from './core/application/app-updates';
+import { TeacherHelp } from './core/application/teacher-help';
+import { TeacherHelpDialog } from './core/ui/teacher-help';
 import { Settings } from './modules/settings/ui/settings';
 import { Access, invitationToken } from './modules/groups/ui/access';
 import { Workspace } from './core/application/workspace';
@@ -11,10 +13,11 @@ import { AudioPanel } from './modules/materials/ui/audio';
 @Component({
   selector: 'app-root',
   host: { '(window:hashchange)': 'openInvitation()' },
-  imports: [RouterOutlet, AppHeader, AudioPanel, Access, Settings],
+  imports: [RouterOutlet, AppHeader, AudioPanel, Access, Settings, TeacherHelpDialog],
   templateUrl: './app.html',
 })
 export class App {
+  readonly help = inject(TeacherHelp);
   study = inject(StudyService);
   theme = localStorage.getItem('kb-theme') || 'system';
   settings = false;

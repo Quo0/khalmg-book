@@ -7,10 +7,11 @@ import { StudyService } from '../../../core/application/study.service';
 import { QuestionsService } from '../../../core/application/questions.service';
 import { deadlineDate, quantity } from '../../../core/ui/format';
 import { InstallPrompt } from '../../../core/ui/install-prompt';
+import { HelpLink } from '../../../core/ui/help-link';
 
 @Component({
   selector: 'kb-teacher-overview',
-  imports: [RouterLink, FormsModule, DatePipe, InstallPrompt],
+  imports: [RouterLink, FormsModule, DatePipe, InstallPrompt, HelpLink],
   templateUrl: './teacher-overview.html',
   styleUrl: './teacher-overview.scss',
 })

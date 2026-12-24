@@ -30,6 +30,15 @@ test('Hosting serves the intended web app and the worker caches that configurati
   assert(JSON.parse(readFileSync('public/config.json')).firebase === null);
 });
 
+test('Текст справочника доступен в предзагружаемой оболочке PWA', () => {
+  const shell = manifest.assetGroups.find((group) => group.name === 'app');
+  assert.equal(shell.installMode, 'prefetch');
+  const file = shell.urls.find(
+    (url) => url.endsWith('.js') && readFileSync(root + url, 'utf8').includes('{#written}'),
+  );
+  assert(file && !file.startsWith('/main-'), 'Ожидается отдельный модуль справки');
+});
+
 test(
   'mobile cloud preview opens offline without submitting credentials',
   { timeout: 45000 },

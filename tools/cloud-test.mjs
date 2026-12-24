@@ -7,6 +7,7 @@ import { checkBookAudio } from './check-book-audio.mjs';
 import { checkCardReviews, checkTeacherPreview } from './check-card-reviews.mjs';
 import { checkWordAudio } from './check-word-audio.mjs';
 import { checkQuestions } from './check-questions.mjs';
+import { checkTeacherHelp, checkHelpArticle } from './check-teacher-help.mjs';
 import { checkGroupOverview, checkGroupTasks } from './check-student-groups.mjs';
 import { createRequire } from 'node:module';
 import { chromium, expect } from '@playwright/test';
@@ -150,6 +151,14 @@ async function checkGroupControls(page, role) {
   await page.getByRole('button', { name: 'Настройки', exact: true }).click();
   const settings = page.getByRole('dialog', { name: 'Настройки' });
   await expect(settings.getByRole('region', { name: 'Установка' })).toBeVisible();
+  const guide = settings.getByRole('button', { name: 'Помощь преподавателю' });
+  await expect(guide).toHaveCount(role === 'teacher' ? 1 : 0);
+  if (role === 'teacher') {
+    await guide.click();
+    await expect(page.getByRole('dialog', { name: 'Помощь преподавателю' })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(guide).toBeFocused();
+  }
   await page.keyboard.press('Escape');
   const picker = page.getByRole('button', { name: /Сменить кабинет/ });
   await expect(picker).toHaveCount(role === 'student' ? 0 : 1);
@@ -196,6 +205,7 @@ try {
   const { page: t, user: teacher } = await receive(teacherLink, teacherEmail);
   expect(teacher).toMatchObject({ teacher: true, admin: false, invitedBy: { id: owner.id } });
   await checkGroupControls(t, 'teacher');
+  await checkTeacherHelp(t);
   const titleField = t.getByPlaceholder('Название группы');
   const createGroup = t.getByRole('button', { name: 'Создать группу', exact: true });
   const calls = [];
@@ -221,6 +231,10 @@ try {
   expect(calls).toHaveLength(1);
   expect(calls[0].requestId).toBeTruthy();
   const email = randomUUID() + '@example.test';
+  await t.getByPlaceholder('Имя', { exact: true }).fill('Мария');
+  await checkHelpArticle(t, 'Помощь по разделу', /Пригласить ученика/);
+  await expect(t.getByPlaceholder('Имя', { exact: true })).toHaveValue('Мария');
+  await expect(t.getByLabel('Ссылка на приглашение')).toHaveCount(0);
   const link = await send(t, 'Мария', email);
   const { page: s, user: student } = await receive(link, email, true);
   expect(student).toMatchObject({
@@ -264,6 +278,9 @@ try {
   await t.getByText('Добавить урок', { exact: false }).click();
   await t.getByRole('button', { name: 'Выбрать все · 45' }).click();
   await expect(t.getByText('Всего слов · 46')).toBeVisible();
+  await checkHelpArticle(t, 'Как составить задание', /Подготовить и назначить/);
+  await expect(t.getByPlaceholder('Название задания')).toHaveValue('К пятнице');
+  await expect(t.getByText('Всего слов · 46')).toBeVisible();
   await t.getByRole('button', { name: 'Проверить задание' }).click();
   await expect(t.locator('kb-teacher-review')).toContainText('Проверено 0 из 46');
   await t.getByRole('button', { name: 'Глазами ученика' }).click();
@@ -284,6 +301,10 @@ try {
   await assignDraft.click();
   await expect(keepDraft).not.toBeChecked();
   await t.getByLabel('Срок выполнения').fill(new Date().getFullYear() + 1 + '-01-15');
+  await checkHelpArticle(t, 'Помощь при выдаче', /Подготовить и назначить/);
+  await expect(t.getByLabel('Срок выполнения')).toHaveValue(
+    new Date().getFullYear() + 1 + '-01-15',
+  );
   await t.route('**/assignments', (route) => route.abort(), { times: 1 });
   await Promise.all([t.waitForRequest('**/assignments'), publish.click()]);
   await expect(publish).toBeEnabled();

@@ -1,11 +1,14 @@
 @let g = group();
 @if (workspace.teacher()) {
-  <a
-    class="link back"
-    routerLink="/group"
-    [queryParams]="{ mode: 'teach', scope: g.archivedAt ? 'archived' : null }"
-    >← Мои группы</a
-  >
+  <div class="bar wrap">
+    <a
+      class="link back"
+      routerLink="/group"
+      [queryParams]="{ mode: 'teach', scope: g.archivedAt ? 'archived' : null }"
+      >← Мои группы</a
+    >
+    <ng-content select="kb-help-link" />
+  </div>
 } @else {
   <a class="link back" routerLink="/admin" [queryParams]="{ tab: 2 }">← Все группы</a>
 }

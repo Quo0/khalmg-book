@@ -76,6 +76,9 @@
                     (click)="panel.close()"
                     >Мои группы →</a
                   >
+                  @if (workspace.teacher()) {
+                    <kb-help-link />
+                  }
                 } @else {
                   <a class="link" routerLink="/admin" (click)="panel.close()">Управление →</a>
                 }
@@ -199,7 +202,7 @@
         <section>
           <h3>Приложение</h3>
           <div class="card version" [class.ready]="updates.available()">
-              <kb-install-prompt placement="settings" />
+            <kb-install-prompt placement="settings" />
             <details>
               <summary #credits>Авторы фотографий</summary>
               @defer (on interaction(credits)) {
