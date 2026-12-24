@@ -15,6 +15,7 @@ service cloud.firestore {
  match /bookAudio/{word}{allow read: if active();}
  match /cardReviews/{path=**}{allow read,write: if false;}
  match /questions/{path=**}{allow read,write: if false;}
+ match /writtenWork/{path=**}{allow read,write: if false;}
  match /questionDeliveries/{id}{allow read,write: if false;}
  match /users/{owner}/events/{event}{
  allow read: if active() && owner==me();

@@ -126,9 +126,8 @@ const transfers = require('./review-export.cjs').create({
 });
 exports.cardReviewExport = transfers.pull;
 // Cloud Scheduler is unavailable in the callable functions' region, europe-north1.
-exports.cleanCardReviews = onSchedule(
-  { schedule: 'every 24 hours', region: 'europe-west1' },
-  () => require('./review-cleanup.cjs').sweep(db),
+exports.cleanCardReviews = onSchedule({ schedule: 'every 24 hours', region: 'europe-west1' }, () =>
+  require('./review-cleanup.cjs').sweep(db),
 );
 exports.cardReviews = require('./card-reviews.cjs')({
   transfers,
@@ -521,6 +520,14 @@ exports.addMember = onCall(async (req) => {
   });
 });
 const assignments = require('./assignments.cjs');
+exports.writtenWork = require('./written-work.cjs')({
+  db,
+  transaction,
+  requireAccess,
+  key,
+  hash,
+  byId,
+});
 exports.assignments = transaction(async (tx, p, d) => {
   const snap = await managed(tx, p, d.group);
   requireAccess(snap.data().teacher === p.id && !snap.data().archivedAt);
@@ -535,29 +542,42 @@ exports.report = transaction(async (tx, p, d) => {
     a = (await tx.get(group.collection('work').doc(assignment))).data();
   // A stale device must reload the assignment before it can replace the aggregate.
   if (!a || (a.revision ?? 0) !== (d.revision ?? 0)) return { stale: true };
-  const { count, tasks } = d;
+  const { count, tasks: requested } = d;
   requireAccess(
     a &&
       Number.isInteger(count) &&
       count >= 0 &&
       count <= a.words.length &&
-      Array.isArray(tasks) &&
-      tasks.length <= a.tasks.length &&
-      tasks.every(
-        (n, i) => Number.isInteger(n) && n >= 0 && n < a.tasks.length && (!i || n > tasks[i - 1]),
+      Array.isArray(requested) &&
+      requested.length <= a.tasks.length &&
+      requested.every(
+        (n, i) =>
+          Number.isInteger(n) && n >= 0 && n < a.tasks.length && (!i || n > requested[i - 1]),
       ),
   );
   const ref = group.collection('scores').doc(assignment + '_' + p.id);
   const old = (await tx.get(ref)).data();
+  const member = g.members.find((m) => m.id === p.id);
+  const written =
+    a.written && old?.written?.joinedAt === (member.joinedAt ?? 0) ? old.written : undefined;
+  const tasks = assignments.creditedTasks(a, requested, written);
   if (
     old?.count === count &&
+    old.written === written &&
     old.tasks.join() === tasks.join() &&
     old.revision === (a.revision ?? 0) &&
     !old.pending
   )
     return;
-  await assignments.completion(tx, group, g, a, { count, tasks, assignment, student: p.id });
+  await assignments.completion(tx, group, g, a, {
+    count,
+    tasks,
+    assignment,
+    student: p.id,
+    written,
+  });
   tx.set(ref, {
+    ...(written && { written }),
     revision: a.revision ?? 0,
     assignment,
     student: p.id,

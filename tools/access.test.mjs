@@ -362,6 +362,118 @@ async function checkGroupCreation(a, b, student, admin) {
   assert.notEqual(await legacy(), first);
   console.log('Concurrent group creation, replay, permissions and legacy clients OK');
 }
+async function checkWrittenWork(admin) {
+  const teacher = await account('teacher'),
+    next = await account('teacher');
+  const student = await account('student'),
+    other = await account('student');
+  const group = await invoke(teacher, 'createGroup', { title: 'Письменная работа' });
+  const doc = db.doc('groups/' + group);
+  await join(student, await invite(teacher, student, group));
+  await join(other, await invite(teacher, other, group));
+  const member = async (id) => (await doc.get()).get('members').find((m) => m.id === id);
+  const assignment = randomUUID(),
+    taskIds = ['one', 'two', 'three', 'four'];
+  const target = {
+    group,
+    assignment,
+    revision: 1,
+    teacher: teacher.id,
+    teacherEpoch: 0,
+    student: student.id,
+    joinedAt: (await member(student.id)).joinedAt,
+  };
+  const item = {
+    id: assignment,
+    group,
+    title: 'Мой день',
+    lesson: 1,
+    words: [],
+    direction: 'k',
+    tasks: ['Читать', 'А', 'А', 'В', 'Г'],
+    taskIds: ['check', ...taskIds],
+    written: { instruction: 'Переведите', taskIds },
+    deadline: '2099-01-01',
+  };
+  const manage = (action, work) => invoke(teacher, 'assignments', { group, action, items: [work] });
+  await manage('publish', item);
+  const ref = doc.collection('work').doc(assignment),
+    score = doc.collection('scores').doc(assignment + '_' + student.id);
+  const work = (p, data) => invoke(p, 'writtenWork', data);
+  const read = { ...target, action: 'get' };
+  const lines = taskIds.map((taskId) => ({ taskId, text: 'ә ө ү һ җ ң ' + taskId }));
+  const submit = { ...target, action: 'submit', lines, requestId: randomUUID() };
+  const comment = {
+    ...target,
+    action: 'comment',
+    lines: [{ taskId: 'two', text: 'Личный отзыв' }],
+    requestId: randomUUID(),
+  };
+  await denied(work(other, submit));
+  await denied(work(teacher, submit));
+  await denied(work(student, comment));
+  await assert.rejects(work(teacher, comment), /FAILED_PRECONDITION/);
+  for (const invalid of [
+    [],
+    lines.slice(1),
+    [...lines.slice(1), lines[1]],
+    [{ taskId: 'check', text: 'да' }, ...lines.slice(1)],
+    [{ taskId: 'one', text: '  ' }, ...lines.slice(1)],
+  ])
+    await assert.rejects(work(student, { ...submit, lines: invalid }), /INVALID_ARGUMENT/);
+  const report = { group, assignment, count: 0, revision: 1 };
+  await invoke(student, 'report', { ...report, tasks: [0, 1, 2, 3, 4] });
+  assert.deepEqual((await score.get()).get('tasks'), [0]);
+  const sent = await work(student, submit);
+  assert.deepEqual(sent.answers, lines);
+  assert.deepEqual(await work(student, submit), sent);
+  assert.deepEqual((await score.get()).get('tasks'), [0, 1, 2, 3, 4]);
+  await assert.rejects(work(student, { ...submit, requestId: randomUUID() }), /ALREADY_EXISTS/);
+  await assert.rejects(work(student, { ...submit, lines: lines.toReversed() }), /ALREADY_EXISTS/);
+  await invoke(student, 'report', { ...report, tasks: [] });
+  assert.deepEqual((await score.get()).get('tasks'), [1, 2, 3, 4]);
+  assert.deepEqual(await work(teacher, read), sent);
+  for (const who of [other, admin, next]) await denied(work(who, read));
+  await denied(work(other, comment));
+  await assert.rejects(
+    work(teacher, { ...comment, lines: [{ taskId: 'check', text: 'Нет' }] }),
+    /INVALID_ARGUMENT/,
+  );
+  const reviewed = await work(teacher, comment);
+  assert.deepEqual(await work(teacher, comment), reviewed);
+  assert.deepEqual((await work(student, read)).comments, comment.lines);
+  await invoke(student, 'report', { ...report, tasks: [0] });
+  assert.equal((await score.get()).get('written.commentedAt'), reviewed.commentedAt);
+  for (const r of [ref, score])
+    assert.doesNotMatch(JSON.stringify((await r.get()).data()), /Личный отзыв|ә ө ү/);
+  await manage('edit', { ...item, revision: 1, taskIds: ['check', 'two', 'one', 'three', 'four'] });
+  assert.deepEqual((await work(student, read)).answers, lines);
+  await assert.rejects(work(teacher, comment), /ABORTED/);
+  await manage('delete', { ...item, revision: 2 });
+  await denied(work(student, read));
+  await manage('restore', { ...item, revision: 3 });
+  assert.deepEqual((await work(teacher, read)).comments, comment.lines);
+  await student.ref.update({ status: 'blocked' });
+  await denied(work(student, read));
+  await student.ref.update({ status: 'active' });
+  await adminAction(admin, { action: 'transfer', group, id: next.id });
+  await denied(work(teacher, read));
+  await denied(work(next, { ...read, teacher: next.id, teacherEpoch: 1 }));
+  assert.deepEqual(await work(student, read), reviewed);
+  await adminAction(admin, { action: 'transfer', group, id: teacher.id });
+  await denied(work(teacher, { ...read, teacherEpoch: 2 }));
+  await adminAction(teacher, { action: 'remove', group, id: student.id });
+  await denied(work(student, read));
+  await join(student, await invite(teacher, student, group));
+  await denied(work(student, read));
+  assert.equal(
+    await work(student, { ...read, joinedAt: (await member(student.id)).joinedAt }),
+    null,
+  );
+  await invoke(student, 'report', { ...report, revision: 4, tasks: [1, 2, 3, 4] });
+  assert.deepEqual((await score.get()).get('tasks'), []);
+  console.log('Written assignments, credit, retries and private feedback OK');
+}
 const ref = (token) => db.doc('invites/' + createHash('sha256').update(token).digest('hex'));
 const join = (p, token) => invoke(p, 'join', { token });
 const prepare = (token, email) => invoke(null, 'join', { action: 'prepare', token, email });
@@ -384,6 +496,7 @@ try {
   await assert.rejects(bootstrapOwner(auth, db, unverified.ref.id, unverified.email));
   await assert.rejects(bootstrapOwner(auth, db, owner.ref.id, s.email));
   await bootstrapOwner(auth, db, owner.ref.id, owner.email);
+  await checkWrittenWork(owner);
   await bootstrapOwner(auth, db, owner.ref.id, owner.email);
   assert.equal((await owner.ref.get()).get('id'), owner.id);
   await assert.rejects(bootstrapOwner(auth, db, s.ref.id, s.email));

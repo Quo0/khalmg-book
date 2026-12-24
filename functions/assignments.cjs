@@ -65,7 +65,18 @@ function content(a) {
     deadline: checkDate(a.deadline),
   };
 }
-function done(a, s) {
+// Clients may report checkboxes only. The server owns credit for submitted work.
+function creditedTasks(a, requested, written) {
+  if (!a.written) return requested;
+  const checked = new Set(requested);
+  const ids = new Set(a.written.taskIds);
+  return a.taskIds.flatMap((id, i) => ((ids.has(id) ? written : checked.has(i)) ? [i] : []));
+}
+function done(a, s, g) {
+  if (a.written) {
+    const member = g.members.find((m) => m.id === s.student);
+    if (!member || s.written?.joinedAt !== (member.joinedAt ?? 0)) return false;
+  }
   return s && !s.pending && s.count === a.words.length && s.tasks.length === a.tasks.length;
 }
 function remap(old, a, s) {
@@ -252,7 +263,7 @@ async function change(tx, snap, items, action, key, teacher, message, draftId) {
         const complete = new Set();
         for (const entry of scores.docs) {
           const updated = remap(old, next, entry.data());
-          if (done(next, updated)) complete.add(updated.student);
+          if (done(next, updated, g)) complete.add(updated.student);
           ops.push(() => tx.set(entry.ref, updated));
         }
         if (g.members.length && g.members.every((m) => complete.has(m.id)))
@@ -267,7 +278,7 @@ async function change(tx, snap, items, action, key, teacher, message, draftId) {
 
 async function completion(tx, group, g, a, score) {
   const work = group.collection('work').doc(score.assignment);
-  if (!done(a, score)) {
+  if (!done(a, score, g)) {
     if (a.completedAt) tx.update(work, { completedAt: FieldValue.delete() });
     return;
   }
@@ -278,10 +289,10 @@ async function completion(tx, group, g, a, score) {
   const complete = new Set(
     reports.docs
       .map((d) => d.data())
-      .filter((s) => done(a, s))
+      .filter((s) => done(a, s, g))
       .map((s) => s.student),
   );
   complete.add(score.student);
   if (g.members.every((m) => complete.has(m.id))) tx.update(work, { completedAt: Date.now() });
 }
-module.exports = { change, completion };
+module.exports = { change, completion, creditedTasks };

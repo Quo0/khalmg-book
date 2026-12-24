@@ -10,6 +10,7 @@ const handlers = createRequire(import.meta.url)('../functions/index.cjs');
 
 test('functions use the project runtime identity and pilot scaling limits', () => {
   assert(handlers.registerProfile);
+  assert(handlers.writtenWork);
   assert(handlers.cleanCardReviews);
   for (const [name, handler] of Object.entries(handlers)) {
     const config = handler.__endpoint;
