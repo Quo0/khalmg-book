@@ -60,7 +60,7 @@
           <p>
             Все слова зачтены.
             @if (score.tasks.length < a.tasks.length) {
-              Осталось выполнить
+              {{ a.written ? 'Осталось выполнить' : 'Осталось отметить' }}
               {{ quantity(a.tasks.length - score.tasks.length, 'пункт', 'пункта', 'пунктов') }}.
             }
           </p>

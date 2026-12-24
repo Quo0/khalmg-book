@@ -84,3 +84,20 @@ it('повторяет запрос с тем же ключом после по�
   expect(service.submission()).toEqual(sent);
   drafts.close();
 });
+it('при повторном открытии после потери ответа удаляет только принятый черновик', async () => {
+  const drafts = new DexieWrittenDrafts();
+  const place = { ...target, assignment: 'recovery' };
+  const remote = {
+    get: vi.fn().mockResolvedValue({ ...sent, ...place, submitId: 'received' }),
+    submit: vi.fn(),
+    comment: vi.fn(),
+  };
+  const service = new WrittenWorkService(remote, drafts);
+  await drafts.save({ ...partial, ...place, requestId: 'received' });
+  await service.open(place, false, true);
+  expect(await drafts.load(place)).toBeNull();
+  await drafts.save({ ...partial, ...place, requestId: 'later' });
+  await service.open(place, false, true);
+  expect((await drafts.load(place))?.requestId).toBe('later');
+  drafts.close();
+});

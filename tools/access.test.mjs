@@ -459,7 +459,7 @@ async function checkWrittenWork(admin) {
   await adminAction(admin, { action: 'transfer', group, id: next.id });
   await denied(work(teacher, read));
   await denied(work(next, { ...read, teacher: next.id, teacherEpoch: 1 }));
-  assert.deepEqual(await work(student, read), reviewed);
+  assert.deepEqual(await work(student, read), { ...reviewed, submitId: submit.requestId });
   await adminAction(admin, { action: 'transfer', group, id: teacher.id });
   await denied(work(teacher, { ...read, teacherEpoch: 2 }));
   await adminAction(teacher, { action: 'remove', group, id: student.id });

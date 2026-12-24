@@ -33,6 +33,7 @@ export interface WriteRequest extends WorkTarget {
   lines: WorkLine[];
 }
 export interface Submission extends WorkTarget {
+  submitId?: string;
   answers: WorkLine[];
   comments: WorkLine[];
   submittedAt: number;

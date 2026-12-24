@@ -85,12 +85,28 @@ export class WrittenWork {
         review: !!review,
       };
     },
-    { equal: (a, b) => JSON.stringify(a) === JSON.stringify(b) },
+    // A deadline or order change keeps all prompts and their IDs. Preserve unsent text
+    // while still invalidating requests on an enrolment or teacher change.
+    {
+      equal: (a, b) =>
+        a === b ||
+        (!!a &&
+          !!b &&
+          a.target.group === b.target.group &&
+          a.target.assignment === b.target.assignment &&
+          a.target.student === b.target.student &&
+          a.target.joinedAt === b.target.joinedAt &&
+          a.target.teacher === b.target.teacher &&
+          a.target.teacherEpoch === b.target.teacherEpoch &&
+          a.submitted === b.submitted &&
+          a.feedback === b.feedback &&
+          a.review === b.review),
+    },
   );
   constructor() {
     watchDraft(() => this.form.dirty());
     let shown = '';
-    effect(() => {
+    effect((cleanup) => {
       const el = this.feedback()[0]?.nativeElement;
       const work = this.form.submission();
       if (!el || !this.visible() || this.preview() || this.review() || !work?.commentedAt) return;
@@ -100,14 +116,32 @@ export class WrittenWork {
           (n) =>
             n.a.id === work.assignment && n.a.group === work.group && n.at === work.commentedAt,
         );
-      if (!notice || shown === notice.key) return;
-      shown = notice.key;
-      if (this.route.snapshot.queryParamMap.get('feedback') === String(notice.at)) {
+      if (!notice) return;
+      if (
+        shown !== notice.key &&
+        this.route.snapshot.queryParamMap.get('feedback') === String(notice.at)
+      ) {
+        shown = notice.key;
         el.focus({ preventScroll: true });
         el.scrollIntoView({ block: 'center' });
       }
-      if (notice.unread)
-        untracked(() => void this.study.run(() => this.study.put(notice.key, '1')));
+      if (!notice.unread) return;
+      const observer = new IntersectionObserver(
+        (entries) => {
+          if (
+            document.hidden ||
+            this.form.submission() !== work ||
+            this.study.user()?.id !== work.student ||
+            !entries.some((e) => e.isIntersecting && e.intersectionRect.height > 0)
+          )
+            return;
+          observer.disconnect();
+          void this.study.run(() => this.study.put(notice.key, '1'));
+        },
+        { rootMargin: '-70px 0px -72px 0px' },
+      );
+      for (const note of this.feedback()) observer.observe(note.nativeElement);
+      cleanup(() => observer.disconnect());
     });
     effect((cleanup) => {
       const context = this.context();
@@ -145,6 +179,6 @@ export class WrittenWork {
         this.form.changedTeacher.set(false);
       }
     }
-    if (await this.form.send()) await this.study.sync();
+    if (await this.form.send(this.a().revision)) await this.study.sync();
   }
 }

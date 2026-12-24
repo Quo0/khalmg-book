@@ -67,7 +67,12 @@ module.exports = ({ db, transaction, requireAccess, key, hash, byId }) =>
     const old = (await tx.get(ref)).data();
     const epoch = g.teacherEpoch ?? 0;
     if (teacher && old) requireAccess(old.teacher === p.id && old.teacherEpoch === epoch);
-    if (d.action === 'get') return view(old);
+    if (d.action === 'get') {
+      const result = view(old);
+      // A learner can retire the exact local draft after losing the submit response.
+      if (result && !teacher) result.submitId = old.submitId;
+      return result;
+    }
 
     const submit = d.action === 'submit';
     requireAccess(!g.archivedAt && (submit ? !teacher : d.action === 'comment' && teacher));

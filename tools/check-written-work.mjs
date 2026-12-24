@@ -104,15 +104,27 @@ export async function checkWrittenWork({ account, browser, db, url }) {
   await expect(teacher.getByText('Личный черновик')).toHaveCount(0);
   const feedback = 'Здесь нужны слова «на уроке».';
   await teacher.getByLabel('Личный комментарий 2', { exact: true }).fill(feedback);
+  await issued.ref.update({ deadline: '2099-01-16', revision: 2 });
+  await teacher.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await expect(teacher.getByText(/До 16.01.2099/)).toBeVisible();
+  await expect(teacher.getByLabel('Личный комментарий 2', { exact: true })).toHaveValue(feedback);
   await teacher.setViewportSize({ width: 320, height: 800 });
   await assertFits(teacher);
   await button(teacher, 'Отправить комментарии').click();
   await expect(teacher.getByText(feedback, { exact: true })).toBeVisible();
   const another = await browser(first);
   const notice = 'Преподаватель оставил комментарий';
+  await student.setViewportSize({ width: 390, height: 390 });
+  await student.goto(link);
+  await expect(student.locator('.feedback')).toBeAttached();
+  await expect(student.locator('.feedback')).not.toBeInViewport();
+  await expect(student.locator('.bell')).toHaveAccessibleName(/непрочитанных 1/);
   await another.goto(url + '/questions');
   await other.goto(url + '/questions');
   await expect(another.getByText(notice)).toHaveCount(1);
+  await expect(another.locator('a.notice').filter({ hasText: notice }).locator('.new')).toHaveCount(
+    1,
+  );
   await expect(other.getByText(notice)).toHaveCount(0);
   await another.getByText(notice).click();
   await expect(another.getByTestId('answer-2')).toContainText(feedback);

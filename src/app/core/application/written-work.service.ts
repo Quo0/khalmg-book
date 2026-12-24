@@ -44,6 +44,8 @@ export class WrittenWorkService {
     try {
       if (submitted || teacher) {
         const row = await this.remote.get(target);
+        if (!teacher && row?.submitId)
+          await this.drafts.remove(target, row.submitId).catch(() => undefined);
         if (target !== this.target) return;
         this.submission.set(row);
         if (!row) this.message.set('Работа недоступна.');
@@ -111,10 +113,10 @@ export class WrittenWorkService {
       });
     return this.saving;
   }
-  async send(): Promise<boolean> {
+  async send(revision?: number): Promise<boolean> {
     const target = this.target;
     if (!target || this.busy() || this.changedTeacher()) return false;
-    const request = this.request(target);
+    const request = this.request({ ...target, revision: revision ?? target.revision });
     const teacher = this.teacher;
     this.busy.set(true);
     this.message.set('');
