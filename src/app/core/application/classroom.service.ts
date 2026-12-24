@@ -11,6 +11,7 @@ import {
   ManagementAction,
 } from '../domain/cloud';
 import { workStatus } from '../domain/journal';
+import { currentScore } from '../domain/written-work';
 import { StudyService } from './study.service';
 import { Workspace } from './workspace';
 
@@ -87,9 +88,18 @@ export class ClassroomService {
     );
   }
   score(a: Assignment, student: string) {
-    return this.study
-      .classroom()
-      .scores.find((s) => s.group === a.group && s.assignment === a.id && s.student === student);
+    const data = this.study.classroom();
+    const member = data.groups.find((g) => g.id === a.group)?.members.find((m) => m.id === student);
+    return (
+      member &&
+      currentScore(
+        a,
+        member,
+        data.scores.find(
+          (s) => s.group === a.group && s.assignment === a.id && s.student === student,
+        ),
+      )
+    );
   }
   results(g: Group, student: string) {
     return this.study

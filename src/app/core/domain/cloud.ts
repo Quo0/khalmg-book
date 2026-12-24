@@ -76,6 +76,7 @@ export function taskKey(assignment: Assignment, index: number) {
 }
 export type AssignmentAction = 'edit' | 'delete' | 'restore' | 'archive' | 'reopen';
 export interface AssignmentProgress {
+  written?: { joinedAt: number; submittedAt: number; commentedAt?: number };
   pending?: boolean;
   revision?: number;
   updatedAt?: number;

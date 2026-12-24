@@ -66,6 +66,12 @@ import {
 } from '../core/domain/cloud';
 import { Change } from '../modules/training/domain/study';
 import {
+  Submission,
+  WrittenWorkRepository,
+  WorkTarget,
+  WriteRequest,
+} from '../core/domain/written-work';
+import {
   Discussion,
   OutgoingQuestion,
   QuestionsRepository,
@@ -93,6 +99,17 @@ export function firebaseProviders(config: {
   }
   const call = async <T>(name: string, data: object) =>
     (await httpsCallable<object, T>(fn, name)(data)).data;
+  class FirebaseWrittenWork implements WrittenWorkRepository {
+    get(target: WorkTarget) {
+      return call<Submission | null>('writtenWork', { ...target, action: 'get' });
+    }
+    submit(request: WriteRequest) {
+      return call<Submission>('writtenWork', { ...request, action: 'submit' });
+    }
+    comment(request: WriteRequest) {
+      return call<Submission>('writtenWork', { ...request, action: 'comment' });
+    }
+  }
   class FirebaseAuthRepository implements AuthRepository {
     async current(onSessionEnd: () => void) {
       await auth.authStateReady();
@@ -512,6 +529,7 @@ export function firebaseProviders(config: {
   }
   return [
     { provide: CardReviewsRepository, useClass: FirebaseCardReviews },
+    { provide: WrittenWorkRepository, useClass: FirebaseWrittenWork },
     { provide: InvitationsRepository, useClass: FirebaseInvitations },
     { provide: AdministrationRepository, useClass: FirebaseAdmin },
     { provide: ProgressRepository, useClass: FirebaseProgress },

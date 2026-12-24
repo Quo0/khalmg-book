@@ -7,6 +7,7 @@ import {
   emptyClass,
 } from './cloud';
 import type { QuestionThread } from './questions';
+import { currentScore } from './written-work';
 
 export function workStatus(a: Assignment, score: Summary | undefined, now: number) {
   if (!a.words.length && !a.tasks.length) return 'Без содержимого';
@@ -94,7 +95,7 @@ export function groupJournal(group: Group, data: Classroom, now: number) {
     .map((a) => {
       let done = 0;
       const results = rows.map((row) => {
-        const score = scores.get(a.id)?.get(row.member.id);
+        const score = currentScore(a, row.member, scores.get(a.id)?.get(row.member.id));
         const result: JournalResult = {
           a,
           member: row.member,

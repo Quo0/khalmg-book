@@ -16,6 +16,27 @@ const work: Assignment = {
 };
 const score = { group: 'a', assignment: 'w', student: 's', count: 1, tasks: [0] };
 const now = new Date(2026, 11, 17, 15).getTime();
+it('письменная работа учитывается только для текущего вступления', () => {
+  const a = {
+    ...work,
+    taskIds: ['x'],
+    written: { instruction: 'Ответьте', taskIds: ['x'] },
+    revision: 1,
+  };
+  const received = {
+    ...score,
+    revision: 1,
+    written: { submittedAt: 1, joinedAt: 0, commentedAt: 2 },
+  };
+  const data = { ...emptyClass(), work: [a], scores: [received] };
+  expect(groupJournal(group, data, now).rows[0].done).toBe(1);
+  const again = { ...group, members: [{ ...group.members[0], joinedAt: 3 }] };
+  expect(groupJournal(again, data, now).rows[0].done).toBe(0);
+  expect(
+    studentPlan([{ ...a, words: [] }], () => ({ ...received, count: 0 }), now).completed,
+  ).toHaveLength(1);
+  expect(workStatus({ ...a, tasks: ['А', 'Б'] }, received, now)).not.toBe('Выполнено');
+});
 
 it('обзор разделяет одинаковые задания, сводит учеников и учитывает только актуальные просрочки', () => {
   const b = { ...group, id: 'b', title: 'Б' };

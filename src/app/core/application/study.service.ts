@@ -23,6 +23,8 @@ import {
   parseBackup,
 } from '../../modules/training/domain/study';
 import { Entry, catalog } from '../../modules/books/domain/book';
+import { isWritten } from '../domain/assignments';
+import { currentScore } from '../domain/written-work';
 
 const id = () => crypto.randomUUID();
 export function parse<T>(v: string | undefined, fallback: T): T {
@@ -247,12 +249,29 @@ export class StudyService {
     return buildQueue(ids, this.state(), this.now(), this.limit(), direction, free);
   }
   progress(a: Assignment): Summary {
+    const student = this.user()!.id;
+    const data = this.classroom();
+    const member =
+      a.written && data.groups.find((g) => g.id === a.group)?.members.find((m) => m.id === student);
+    const score =
+      member &&
+      currentScore(
+        a,
+        member,
+        data.scores.find(
+          (s) => s.student === student && s.assignment === a.id && s.group === a.group,
+        ),
+      );
+    const written = score?.written;
     return {
       assignment: a.id,
       revision: a.revision ?? 0,
-      student: this.user()!.id,
+      student,
+      ...(written && { written }),
       count: a.words.filter((w) => assignmentCredit(this.state(), a, w)).length,
-      tasks: a.tasks.map((_, i) => i).filter((i) => this.fields()[taskKey(a, i)] === '1'),
+      tasks: a.tasks
+        .map((_, i) => i)
+        .filter((i) => (isWritten(a, i) ? !!written : this.fields()[taskKey(a, i)] === '1')),
     };
   }
   async sync() {
