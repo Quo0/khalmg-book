@@ -79,11 +79,20 @@ export class TourHint {
   });
 
   constructor() {
-    // При переходе в редактор Angular сначала восстанавливает прокрутку страницы.
+    // Angular сбрасывает прокрутку в том же событии Scroll, после подписчиков маршрута.
     inject(Router)
       .events.pipe(takeUntilDestroyed())
       .subscribe((event) => {
-        if (event instanceof Scroll && !event.position && !event.anchor) this.revealEditor();
+        if (
+          event instanceof Scroll &&
+          !event.position &&
+          !event.anchor &&
+          this.tour.step() === 'assignment'
+        ) {
+          queueMicrotask(() => {
+            if (this.heading()?.nativeElement === document.activeElement) this.revealEditor();
+          });
+        }
       });
     afterRenderEffect(() => {
       const heading = this.heading()?.nativeElement;

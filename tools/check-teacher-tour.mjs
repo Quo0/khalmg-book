@@ -87,6 +87,16 @@ export async function checkTourDraft(page) {
   await expect(card).toContainText('3 из 5');
   await expect(card).toContainText('автоматически');
   await expect(page.getByPlaceholder('Название задания')).not.toHaveCSS('box-shadow', 'none');
+  await expect
+    .poll(() =>
+      page.getByPlaceholder('Название задания').evaluate((input) => {
+        const rect = input.getBoundingClientRect();
+        return (
+          document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2) === input
+        );
+      }),
+    )
+    .toBe(true);
   await button(card, 'Далее').click();
   await expect(card).toContainText('Глазами ученика');
   await button(card, 'Далее').click();
