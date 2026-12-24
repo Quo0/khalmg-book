@@ -2,6 +2,38 @@ import { expect } from '@playwright/test';
 
 const help = (page) => page.getByRole('dialog', { name: 'Помощь преподавателю' });
 
+export async function checkReaderHelp(teacher) {
+  const page = await teacher.context().newPage();
+  try {
+    const url = new URL('/read/26', teacher.url()).href;
+    const settings = page.getByRole('dialog', { name: 'Настройки' });
+    const guide = settings.getByRole('button', { name: 'Помощь преподавателю' });
+    const openSettings = async () => {
+      await page.goto(url);
+      await expect(page.getByText('ПККЯ · Часть I')).toBeVisible({ timeout: 15000 });
+      await page.getByRole('button', { name: 'Настройки', exact: true }).click();
+      await expect(guide).toBeVisible();
+    };
+    await openSettings();
+    await guide.click();
+    await help(page).getByRole('button', { name: 'Первое занятие' }).click();
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('Escape');
+    await expect(guide).toBeFocused();
+    await expect(page).toHaveURL(url);
+
+    // Первый запрос справки может не дойти до сервера до подготовки автономной копии.
+    await openSettings();
+    await page.route('**/*.js', (route) => route.abort());
+    await guide.click();
+    const error = page.getByRole('dialog', { name: 'Не удалось открыть справку' });
+    await error.getByRole('button', { name: 'Закрыть' }).click({ timeout: 5000 });
+    await expect(guide).toBeFocused();
+  } finally {
+    await page.close();
+  }
+}
+
 export async function checkTeacherHelp(page) {
   const open = page.getByRole('button', { name: 'Помощь преподавателю', exact: true });
   const original = page.url();

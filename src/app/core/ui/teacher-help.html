@@ -2,6 +2,7 @@
   #panel
   class="kb-guide"
   aria-labelledby="guide-title"
+  (keydown)="$event.stopPropagation()"
   (close)="help.close()"
   (click)="$event.target === panel && panel.close()"
 >

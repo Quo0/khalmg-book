@@ -32,6 +32,9 @@ describe('Справочник преподавателя', () => {
   ])('ищет «%s»', (query, expected) => {
     expect(searchGuide(articles, query)[0]?.id).toBe(expected);
   });
+  it('объясняет, где найти просрочки', () => {
+    expect(searchGuide(articles, 'просрочки')[0]?.markdown).toContain('С просрочками');
+  });
   it('не находит произвольные слова и различает калмыцкие буквы', () => {
     expect(searchGuide(articles, 'несуществующая фраза')).toHaveLength(0);
     const example = readGuide('## Урок {#start}\n\nӘ Ө Ү Һ Җ Ң');

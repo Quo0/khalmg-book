@@ -41,9 +41,16 @@
   }
 } @error {
   @if (help.request()) {
-    <div class="toast" role="alert">
-      Не удалось загрузить справку. Проверьте подключение.
-      <button type="button" (click)="help.close()">Закрыть</button>
-    </div>
+    <dialog
+      #helpError
+      class="box"
+      aria-labelledby="help-error-title"
+      (keydown)="$event.stopPropagation()"
+      (close)="help.close()"
+    >
+      <h2 id="help-error-title">Не удалось открыть справку</h2>
+      <p>Сохраните изменения. Когда появится сеть, обновите страницу и снова откройте справку.</p>
+      <button type="button" class="primary" (click)="helpError.close()">Закрыть</button>
+    </dialog>
   }
 }

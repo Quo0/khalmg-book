@@ -5,7 +5,7 @@ import { Settings } from './modules/settings/ui/settings';
 import { Access, invitationToken } from './modules/groups/ui/access';
 import { Workspace } from './core/application/workspace';
 import { Player } from './modules/materials/application/player';
-import { Component, effect, inject } from '@angular/core';
+import { Component, effect, ElementRef, inject, viewChild } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { StudyService } from './core/application/study.service';
 import { AppHeader } from './core/ui/app-header';
@@ -18,6 +18,7 @@ import { AudioPanel } from './modules/materials/ui/audio';
 })
 export class App {
   readonly help = inject(TeacherHelp);
+  private readonly helpError = viewChild<ElementRef<HTMLDialogElement>>('helpError');
   study = inject(StudyService);
   theme = localStorage.getItem('kb-theme') || 'system';
   settings = false;
@@ -31,6 +32,7 @@ export class App {
   constructor() {
     const workspace = inject(Workspace);
     const player = inject(Player);
+    effect(() => this.helpError()?.nativeElement.showModal());
     effect(() => {
       workspace.mode();
       player.stop();

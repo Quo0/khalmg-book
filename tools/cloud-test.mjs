@@ -7,7 +7,7 @@ import { checkBookAudio } from './check-book-audio.mjs';
 import { checkCardReviews, checkTeacherPreview } from './check-card-reviews.mjs';
 import { checkWordAudio } from './check-word-audio.mjs';
 import { checkQuestions } from './check-questions.mjs';
-import { checkTeacherHelp, checkHelpArticle } from './check-teacher-help.mjs';
+import { checkTeacherHelp, checkHelpArticle, checkReaderHelp } from './check-teacher-help.mjs';
 import { checkGroupOverview, checkGroupTasks } from './check-student-groups.mjs';
 import { createRequire } from 'node:module';
 import { chromium, expect } from '@playwright/test';
@@ -206,6 +206,7 @@ try {
   expect(teacher).toMatchObject({ teacher: true, admin: false, invitedBy: { id: owner.id } });
   await checkGroupControls(t, 'teacher');
   await checkTeacherHelp(t);
+  await checkReaderHelp(t);
   const titleField = t.getByPlaceholder('Название группы');
   const createGroup = t.getByRole('button', { name: 'Создать группу', exact: true });
   const calls = [];
@@ -218,6 +219,9 @@ try {
     await route.continue();
   });
   await titleField.fill('Группа A');
+  await checkHelpArticle(t, 'Как создать группу', /Создать группу/);
+  await expect(titleField).toHaveValue('Группа A');
+  expect(calls).toHaveLength(0);
   // Two clicks in the same event loop, before the next change detection pass.
   await createGroup.evaluate((button) => {
     button.click();
