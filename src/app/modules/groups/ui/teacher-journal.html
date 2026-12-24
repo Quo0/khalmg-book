@@ -333,9 +333,6 @@
               </button>
             </div>
           }
-          @if (!c.empty) {
-            <b class="good">Выполнили {{ c.done }} из {{ data.rows.length }}</b>
-          }
         </div>
         <small
           >{{ lessonLabel(a) }}
@@ -346,28 +343,40 @@
             · Пунктов {{ a.tasks.length }}
           }
         </small>
-        <details>
-          <summary class="link">Состав задания</summary>
-          <kb-assignment-info [assignment]="a" />
-          @if (a.tasks.length) {
-            <ol>
-              @for (task of a.tasks; track $index) {
-                <li>{{ task }}</li>
-              }
-            </ol>
-          }
-        </details>
       </div>
-      @if (!c.empty) {
-        @for (r of c.results; track r.member.id; let i = $index) {
-          <div class="member">
-            <ng-container *ngTemplateOutlet="name; context: { $implicit: r.member, index: i }" />
-            <button [kbResult]="r" (click)="details(r.member, a.id)"></button>
-          </div>
-        } @empty {
-          <ng-container *ngTemplateOutlet="noMembers" />
-        }
+      @if (mode() === 'teach') {
+        <kb-teacher-review [assignment]="a" [results]="results" />
+      } @else {
+        <ng-container *ngTemplateOutlet="results" />
       }
+      <ng-template #results>
+        <div class="section">
+          @if (!c.empty) {
+            <b class="good">Выполнили {{ c.done }} из {{ data.rows.length }}</b>
+          }
+          <details>
+            <summary class="link">Состав задания</summary>
+            <kb-assignment-info [assignment]="a" />
+            @if (a.tasks.length) {
+              <ol>
+                @for (task of a.tasks; track $index) {
+                  <li>{{ task }}</li>
+                }
+              </ol>
+            }
+          </details>
+        </div>
+        @if (!c.empty) {
+          @for (r of c.results; track r.member.id; let i = $index) {
+            <div class="member">
+              <ng-container *ngTemplateOutlet="name; context: { $implicit: r.member, index: i }" />
+              <button [kbResult]="r" (click)="details(r.member, a.id)"></button>
+            </div>
+          } @empty {
+            <ng-container *ngTemplateOutlet="noMembers" />
+          }
+        }
+      </ng-template>
     </section>
   }
 </ng-template>

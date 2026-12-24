@@ -73,7 +73,13 @@
       }
       @if (t.status !== 'working') {
         <button class="outline" (click)="decide.emit({ action: 'working' })">
-          {{ t.status === 'question' ? 'Вернуть в работу' : 'Взять в работу' }}
+          {{
+            t.status === 'approved'
+              ? 'Отозвать утверждение'
+              : t.status === 'question'
+                ? 'Вернуть в работу'
+                : 'Взять в работу'
+          }}
         </button>
       }
     </div>

@@ -1,5 +1,15 @@
 import { lessonLabel } from '../../../core/domain/assignments';
-import { Component, computed, inject, effect, untracked } from '@angular/core';
+import {
+  Component,
+  computed,
+  inject,
+  effect,
+  untracked,
+  input,
+  output,
+  linkedSignal,
+} from '@angular/core';
+import { previewCredit } from '../../review/ui/review-progress';
 import { fromEvent, map } from 'rxjs';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -12,11 +22,30 @@ import { assignmentCredit } from '../../training/domain/study';
 import { AssignmentLinks, directionNames } from './assignment-info';
 
 @Component({
+  selector: 'kb-student-assignment',
   imports: [RouterLink, AssignmentLinks],
   templateUrl: './student-assignment.html',
   styleUrl: './student-assignment.scss',
 })
 export class StudentAssignment {
+  readonly preview = input<Assignment>();
+  readonly answers = input(new Set<string>());
+  readonly practice = output<void>();
+  readonly reportTask = output<number>();
+  private readonly checked = linkedSignal({
+    source: this.preview,
+    computation: (): number[] => [],
+  });
+  score(a: Assignment) {
+    return this.preview()
+      ? {
+          assignment: a.id,
+          student: '',
+          count: this.words().filter((w) => w.done).length,
+          tasks: this.checked(),
+        }
+      : this.study.progress(a);
+  }
   readonly lessonLabel = lessonLabel;
   readonly study = inject(StudyService);
   private readonly workspace = inject(Workspace);
@@ -25,17 +54,21 @@ export class StudentAssignment {
   readonly group = computed(() =>
     this.workspace.groups().find((g) => g.id === this.params().get('group')),
   );
-  readonly assignment = computed(() =>
-    this.study
-      .myWork()
-      .find((a) => a.group === this.params().get('group') && a.id === this.params().get('id')),
+  readonly assignment = computed(
+    () =>
+      this.preview() ??
+      this.study
+        .myWork()
+        .find((a) => a.group === this.params().get('group') && a.id === this.params().get('id')),
   );
   readonly announcement = computed(() =>
-    this.workspace
-      .notices()
-      .find(
-        (row) => row.a.id === this.assignment()?.id && row.a.group === this.assignment()?.group,
-      ),
+    this.preview()
+      ? undefined
+      : this.workspace
+          .notices()
+          .find(
+            (row) => row.a.id === this.assignment()?.id && row.a.group === this.assignment()?.group,
+          ),
   );
   private readonly visible = toSignal(
     fromEvent(document, 'visibilitychange').pipe(map(() => !document.hidden)),
@@ -61,7 +94,9 @@ export class StudentAssignment {
       .filter((w) => ids.has(w.id))
       .map((w) => ({
         word: w.word || '№' + w.number,
-        done: assignmentCredit(this.study.state(), a, w.id),
+        done: this.preview()
+          ? previewCredit(this.answers(), w.id, a.direction)
+          : assignmentCredit(this.study.state(), a, w.id),
       }))
       .sort((left, right) => Number(left.done) - Number(right.done));
   });
@@ -72,6 +107,10 @@ export class StudentAssignment {
   readonly workStatus = workStatus;
 
   check(a: Assignment, i: number, checked: boolean) {
+    if (this.preview()) {
+      this.checked.update((items) => (checked ? [...items, i] : items.filter((n) => n !== i)));
+      return;
+    }
     void this.study.run(() => this.study.put(taskKey(a, i), checked ? '1' : ''));
   }
   remove(a: Assignment) {

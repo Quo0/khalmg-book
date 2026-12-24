@@ -3,6 +3,65 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { expect } from '@playwright/test';
 
+export async function checkTeacherPreview(teacher, admin, student, url) {
+  const button = (scope, name) => scope.getByRole('button', { name, exact: true });
+  const deck = teacher.locator('kb-review-deck');
+  await student.goto(url + '/lesson/2');
+  await expect(button(student, 'Проверить урок')).toHaveCount(0);
+  await teacher.goto(url + '/lesson/2');
+  await button(teacher, 'Проверить урок').click();
+  await expect(deck.locator('article')).toHaveCount(45);
+  await button(deck, 'Всё верно').first().click();
+  await expect(deck).toContainText('Проверено 1 из 45');
+  await teacher.reload();
+  await button(teacher, 'Проверить урок').click();
+  await expect(deck).toContainText('Проверено 1 из 45');
+  await button(deck, 'Проверено').click();
+  await expect(deck.locator('article')).toHaveCount(1);
+  await button(deck, 'Не проверено').click();
+  await expect(deck.locator('article')).toHaveCount(44);
+  await button(teacher, 'Глазами ученика').click();
+  const preview = teacher.locator('kb-student-preview');
+  await button(preview, 'Перевод → слово').click();
+  await button(preview, 'Показать ответ').click();
+  await button(preview, 'Хорошо').click();
+  await button(preview, 'Завершить').click();
+  await button(preview, 'Пары').click();
+  await button(preview, 'Завершить').click();
+  await button(preview, 'Выбор ответа').click();
+  const choices = preview.locator('.choice-text');
+  await expect(choices).toHaveCount(4);
+  const options = await choices.allTextContents();
+  await choices.first().click();
+  const correct = await preview
+    .locator('.quiz-option')
+    .evaluateAll((rows) => rows.findIndex((row) => row.classList.contains('correct')) + 1);
+  await button(preview, 'Оставить замечание').click();
+  const form = preview.getByRole('dialog');
+  await expect(form).toContainText('Правильный ответ по ключу · ' + correct);
+  await form.getByLabel('Комментарий').fill('Проверить варианты в тесте');
+  await form.getByLabel('Предложить свой вариант').fill('Уточнить второй вариант');
+  await button(form, 'Отправить администратору').click();
+  await expect(button(form, 'Готово')).toBeVisible({ timeout: 15000 });
+  await button(form, 'Готово').click();
+  await button(teacher, 'Карточки').click();
+  await button(deck, 'С замечаниями').click();
+  await expect(deck.locator('article')).toHaveCount(1);
+  await admin.goto(url + '/admin?tab=5');
+  await admin.getByText('Проверка уроков', { exact: true }).click();
+  await expect(admin.locator('kb-lesson-coverage tbody tr').nth(1)).toContainText('/ 45');
+  await admin.getByLabel('Поиск по обращениям').fill('Уточнить второй вариант');
+  await admin.locator('button.row').click();
+  const detail = admin.locator('kb-review-queue article');
+  for (const [i, option] of options.entries())
+    await expect(detail).toContainText(i + 1 + '. ' + option.trim());
+  await expect(detail).toContainText('Правильный ответ по ключу · ' + correct);
+  await expect(detail).toContainText('Выбрано · 1');
+  await button(detail, 'Утвердить правку для учебника').click();
+  await expect(detail.locator('.badge')).toContainText('Правка утверждена для учебника');
+  console.log('Проверка урока, предпросмотр и утверждение варианта прошли');
+}
+
 export async function checkWordActions(teacher, student, url) {
   const reviews = (page) => page.getByRole('link', { name: /Замечания и озвучка/ });
   const remark = (page) => page.getByRole('button', { name: /Оставить замечание/ });

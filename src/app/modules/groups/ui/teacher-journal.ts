@@ -12,6 +12,7 @@ import { AssignmentRecall } from './assignment-recall';
 import { AssignmentLibrary } from '../../../core/application/assignment-library';
 import { lessonLabel } from '../../../core/domain/assignments';
 import { AssignmentInfo } from './assignment-info';
+import { TeacherReview } from './teacher-review';
 import { JournalCell } from './journal-cell';
 
 @Component({
@@ -22,6 +23,7 @@ import { JournalCell } from './journal-cell';
     DatePipe,
     NgTemplateOutlet,
     AssignmentInfo,
+    TeacherReview,
     JournalCell,
   ],
   templateUrl: './teacher-journal.html',

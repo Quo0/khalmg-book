@@ -28,6 +28,7 @@ import {
   ReviewComparison,
 } from '../../../core/domain/card-reviews';
 import { RemarkDecision } from './remark-decision';
+import { LessonCoverage } from './lesson-coverage';
 import { ReviewMedia } from './review-media';
 import { StudyService } from '../../../core/application/study.service';
 import { CardPhotos } from '../../training/application/card-photos';
@@ -56,6 +57,7 @@ const tabs = [
     ReviewMedia,
     ReviewTransfer,
     RemarkDecision,
+    LessonCoverage,
   ],
   templateUrl: './review-queue.html',
   styleUrl: './review-queue.scss',

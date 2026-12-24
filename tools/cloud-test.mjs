@@ -3,7 +3,7 @@ import { checkGroupArchive, checkGroupListEdges } from './check-group-archive.mj
 import { checkMaterials } from './check-materials.mjs';
 import { checkTeacherJournal } from './check-teacher-journal.mjs';
 import { checkBookAudio } from './check-book-audio.mjs';
-import { checkCardReviews } from './check-card-reviews.mjs';
+import { checkCardReviews, checkTeacherPreview } from './check-card-reviews.mjs';
 import { checkWordAudio } from './check-word-audio.mjs';
 import { checkQuestions } from './check-questions.mjs';
 import { checkGroupOverview, checkGroupTasks } from './check-student-groups.mjs';
@@ -234,9 +234,31 @@ try {
     .click();
   await t.getByRole('button', { name: 'Новое задание', exact: true }).click();
   await t.getByPlaceholder('Название задания').fill('К пятнице');
+  await t.getByText('Добавить пункт', { exact: false }).click();
+  await t.getByLabel('Пункт 1', { exact: true }).fill('Прочитать диалог');
+  await t.getByRole('button', { name: 'Проверить задание' }).click();
+  const preview = t.locator('kb-student-preview');
+  await expect(
+    t.locator('kb-teacher-review').getByRole('button', { name: 'Карточки' }),
+  ).toHaveCount(0);
+  await preview.getByLabel('Прочитать диалог').check();
+  await preview.getByRole('button', { name: 'Замечание к пункту 1' }).click();
+  await expect(preview.getByRole('dialog')).toContainText('Пункт 1 · Прочитать диалог');
+  await t.keyboard.press('Escape');
+  await t.getByRole('button', { name: 'К редактированию' }).click();
+  await t.getByRole('button', { name: 'Проверить задание' }).click();
+  await expect(preview.getByLabel('Прочитать диалог')).not.toBeChecked();
+  await t.getByRole('button', { name: 'К редактированию' }).click();
+  await t.getByRole('button', { name: 'Удалить пункт 1' }).click();
   await t.getByRole('button', { name: 'эн', exact: true }).click();
   await t.getByText('Добавить урок', { exact: false }).click();
   await t.getByRole('button', { name: 'Выбрать все · 45' }).click();
+  await expect(t.getByText('Всего слов · 46')).toBeVisible();
+  await t.getByRole('button', { name: 'Проверить задание' }).click();
+  await expect(t.locator('kb-teacher-review')).toContainText('Проверено 0 из 46');
+  await t.getByRole('button', { name: 'Глазами ученика' }).click();
+  await expect(t.locator('kb-student-assignment')).toContainText('К пятнице');
+  await t.getByRole('button', { name: 'К редактированию' }).click();
   await expect(t.getByText('Всего слов · 46')).toBeVisible();
   await t.getByRole('button', { name: 'Снять выбор · 45' }).click();
   await expect(t.locator('kb-teacher-editor [role=status]')).toHaveText('Черновик сохранён');
@@ -268,6 +290,11 @@ try {
   await expect(t.getByRole('button', { name: 'Черновики · 0' })).toBeVisible();
   await t.reload();
   await expect(t.getByRole('heading', { name: 'К пятнице' })).toBeVisible();
+  await t.getByRole('button', { name: 'Карточки', exact: true }).click();
+  await expect(t.locator('kb-teacher-review')).toContainText('Проверено 0 из 1');
+  await t.getByRole('button', { name: 'Глазами ученика' }).click();
+  await expect(t.locator('kb-student-assignment')).toContainText('К пятнице');
+  await t.getByRole('button', { name: 'Результаты', exact: true }).click();
   await expect(t.getByRole('button', { name: 'Черновики · 0' })).toBeVisible();
   await s.getByText('Обновить', { exact: true }).click();
   await expect(s.getByRole('link', { name: /К пятнице/ })).toBeVisible();
@@ -496,7 +523,7 @@ try {
   }
   const rows = await events.get();
   for (const event of rows.docs) expect(event.data().receivedAt).toBeDefined();
-  async function snapshot(p) {
+  async function snapshot(p, profileId = student.id) {
     return p.evaluate(async (id) => {
       const db = await new Promise((ok, fail) => {
         const req = indexedDB.open('khalmg-v1');
@@ -516,7 +543,7 @@ try {
       } finally {
         db.close();
       }
-    }, student.id);
+    }, profileId);
   }
   const state = await snapshot(s);
   expect(state.reviews).toHaveLength(3);
@@ -536,6 +563,9 @@ try {
   await checkCardReviews(t, admin, s, url);
   await checkWordAudio(t, s, url, a.ref, b.ref);
   await checkBookAudio(t, admin, s, url);
+  const teacherState = await snapshot(t, teacher.id);
+  await checkTeacherPreview(t, admin, s, url);
+  expect(await snapshot(t, teacher.id)).toEqual(teacherState);
   const w = (await a.ref.collection('work').get()).docs[0];
   await w.ref.update({ tasks: ['Пункт A'] });
   // Это же слово уже оценено в первом задании, срок личного повторения ещё не наступил.

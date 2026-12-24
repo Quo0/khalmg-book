@@ -30,6 +30,8 @@ export class ChoiceQuiz implements OnInit {
   private images = inject(QuizImages);
   plan = input.required<QuizPlan>();
   assignment = input<Assignment>();
+  preview = input(false);
+  trialAnswer = output<string>();
   closed = output<void>();
   round = signal<Question[]>([]);
   index = signal(0);
@@ -70,13 +72,14 @@ export class ChoiceQuiz implements OnInit {
     this.mistakes.set([]);
     this.selected.set(null);
 
-    window.scrollTo(0, 0);
+    if (!this.preview()) window.scrollTo(0, 0);
   }
   choose(option: Entry) {
     const q = this.question();
     if (!q || this.selected()) return;
     this.selected.set(option);
     if (option.id !== q.target.id) this.mistakes.update((items) => [...items, q]);
+    else if (this.preview()) this.trialAnswer.emit(q.target.id + ':' + q.side);
     else if (this.assignment())
       void this.study.run(() => this.study.correctChoice(this.assignment()!, q.target.id, q.side));
   }
@@ -84,6 +87,6 @@ export class ChoiceQuiz implements OnInit {
     if (!this.selected()) return;
     this.selected.set(null);
     this.index.update((i) => i + 1);
-    window.scrollTo(0, 0);
+    if (!this.preview()) window.scrollTo(0, 0);
   }
 }

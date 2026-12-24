@@ -1,6 +1,8 @@
 import { Workspace } from '../../../core/application/workspace';
 import { RouteTabs, routeTabs } from '../../../core/ui/route-tabs';
-import { Component, computed, inject } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
+import { Assignment } from '../../../core/domain/cloud';
+import { TeacherReview } from '../../groups/ui/teacher-review';
 import { RouterLink, ActivatedRoute } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { StudyService } from '../../../core/application/study.service';
@@ -124,7 +126,7 @@ export class Library {
   ];
 }
 @Component({
-  imports: [RouterLink, LessonMaterials],
+  imports: [RouterLink, LessonMaterials, TeacherReview],
   template: ` <a class="link" routerLink="/book">← Учебник</a>
     <div class="heading">
       <div>
@@ -172,7 +174,15 @@ export class Library {
             ><i class="pi pi-list-check"></i> Выбор ответа</a
           >
         } @else if (workspace.teacher()) {
-          <a class="primary" routerLink="/train" [queryParams]="{ lesson }">Карточки урока</a>
+          <button
+            class="primary"
+            [attr.aria-expanded]="checking()"
+            (click)="checking.set(!checking())"
+          >
+            <i class="pi pi-check-square" aria-hidden="true"></i>
+            {{ checking() ? 'Закрыть проверку' : 'Проверить урок' }}
+          </button>
+          <a class="outline" routerLink="/train" [queryParams]="{ lesson }">Карточки урока</a>
         }
         <a class="outline" routerLink="/words" [queryParams]="{ lesson }">
           @if (workspace.teacher()) {
@@ -189,6 +199,9 @@ export class Library {
         }
       </div>
     </section>
+    @if (checking() && workspace.teacher()) {
+      <kb-teacher-review [assignment]="review" [lessonOnly]="true" />
+    }
     @if (workspace.groups().length) {
       <kb-lesson-materials [lesson]="lesson" />
     }
@@ -249,6 +262,18 @@ export class Lesson {
   s = lessons.find((x) => x.lesson === Number(this.route.snapshot.params['id'])) ?? lessons[0];
   lesson = this.s.lesson!;
   words = this.study.words().filter((w) => w.lesson === this.lesson);
+  readonly checking = signal(false);
+  readonly review: Assignment = {
+    id: 'lesson-' + this.lesson,
+    group: this.route.snapshot.queryParamMap.get('group') ?? '',
+    lesson: this.lesson,
+    title: this.s.title,
+    direction: 'both',
+    deadline: '',
+    createdAt: 0,
+    words: this.words.map((w) => w.id),
+    tasks: [],
+  };
   enabled = computed(() => this.study.fields()['learn:' + this.lesson] === '1');
   count = computed(
     () =>

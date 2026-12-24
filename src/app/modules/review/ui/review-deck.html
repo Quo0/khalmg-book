@@ -1,0 +1,95 @@
+@let summary = progress();
+@let marks = coverage.checked;
+@if (marks.hasValue() && !reviews.error()) {
+  <div>
+    <div class="bar wrap">
+      <b>Проверено {{ summary.reviewed }} из {{ summary.rows.length }}</b>
+      <span>Замечания · {{ summary.issues }}</span>
+    </div>
+    <progress
+      aria-label="Проверено карточек"
+      [value]="summary.reviewed"
+      [max]="summary.rows.length"
+    ></progress>
+    <small
+      >Ваши отметки видны во всех подборках с этими словами. Карточки с замечаниями входят в число
+      просмотренных.</small
+    >
+  </div>
+  <div class="filters" role="group" aria-label="Отбор карточек">
+    @for (f of filters; track f.id) {
+      <button class="outline" [attr.aria-pressed]="filter() === f.id" (click)="filter.set(f.id)">
+        {{ f.label }}
+      </button>
+    }
+  </div>
+} @else if (!study.online()) {
+  <p role="status">Для проверки и отправки замечаний подключитесь к сети.</p>
+} @else if (marks.error() || reviews.error()) {
+  <p role="alert">
+    Не удалось загрузить отметки.
+    <button class="link" (click)="marks.reload(); reviews.refresh()">Обновить</button>
+  </p>
+} @else {
+  <small role="status">Загружаем отметки…</small>
+}
+@if (coverage.error()) {
+  <p role="alert">{{ coverage.error() }}</p>
+}
+@for (row of rows(); track row.word.id) {
+  @let w = row.word;
+  <article class="box" [class.flagged]="row.state === 'issue'">
+    @defer (on viewport) {
+      <kb-card-photo [id]="w.id" />
+    } @placeholder {
+      <div class="placeholder" aria-hidden="true"></div>
+    }
+    <div class="info">
+      <small>№ {{ row.number }} · Урок {{ w.lesson }} · стр. {{ w.page }}</small>
+      <h3 lang="xal">{{ w.word }}</h3>
+      <small>{{ w.ipa ? '[' + w.ipa + '] ' : '' }}{{ w.pos }}</small>
+      <p>{{ w.ru }}</p>
+      @for (take of recordings().get(w.id); track path(take)) {
+        <button class="link" (click)="listen(take)">
+          <i
+            aria-hidden="true"
+            [class]="
+              player.key() === path(take) && player.playing() ? 'pi pi-pause' : 'pi pi-volume-up'
+            "
+          ></i>
+          {{ take.source === 'book' ? 'Запись учебника' : 'Запись преподавателя' }}
+        </button>
+      }
+    </div>
+    <div class="actions">
+      @if (row.state === 'issue') {
+        <b>Открытые замечания · {{ row.count }}</b>
+      } @else {
+        <button
+          class="outline"
+          [attr.aria-pressed]="row.state === 'ok'"
+          [disabled]="!!coverage.pending() || !marks.hasValue() || !!reviews.error()"
+          (click)="coverage.toggle(w.id)"
+        >
+          <i class="pi pi-check" aria-hidden="true"></i>
+          {{
+            coverage.pending() === w.id
+              ? 'Сохраняем…'
+              : row.state === 'ok'
+                ? 'Проверено · Отменить'
+                : 'Всё верно'
+          }}
+        </button>
+      }
+      <button
+        class="outline"
+        (click)="remark.show(w, 'Проверка карточек · ' + assignment().title, 'Слово или перевод')"
+      >
+        <i class="pi pi-flag" aria-hidden="true"></i> Оставить замечание
+      </button>
+    </div>
+  </article>
+} @empty {
+  <p>По этому фильтру карточек нет.</p>
+}
+<kb-remark #remark />

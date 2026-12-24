@@ -1,11 +1,13 @@
-<a class="link back" routerLink="/group" [queryParams]="{ mode: 'learn', group: group()?.id }">
-  ← {{ study.user()?.local ? 'Личный план' : group()?.title || 'Мои группы' }}
-</a>
+@if (!preview()) {
+  <a class="link back" routerLink="/group" [queryParams]="{ mode: 'learn', group: group()?.id }">
+    ← {{ study.user()?.local ? 'Личный план' : group()?.title || 'Мои группы' }}
+  </a>
+}
 @if (assignment(); as a) {
-  @let score = study.progress(a);
-  @let status = workStatus(a, score, study.now());
+  @let score = this.score(a);
+  @let status = a.deadline ? workStatus(a, score, study.now()) : 'Без срока';
   @let learned = score.count === a.words.length;
-  @if (inArchive(a, study.now())) {
+  @if (a.deadline && inArchive(a, study.now())) {
     <p class="box">Задание в архиве. Можно продолжать занятия в своём темпе.</p>
   }
   <header>
@@ -19,10 +21,12 @@
           }
           {{ status === 'Просрочено' ? 'Срок прошёл' : status }}
         </b>
-        <time [attr.datetime]="a.deadline"
-          >{{ status === 'Просрочено' ? '' : 'Срок · '
-          }}{{ deadlineDate(a.deadline, study.now()) }}</time
-        >
+        @if (a.deadline) {
+          <time [attr.datetime]="a.deadline"
+            >{{ status === 'Просрочено' ? '' : 'Срок · '
+            }}{{ deadlineDate(a.deadline, study.now()) }}</time
+          >
+        }
       </div>
     </div>
   </header>
@@ -67,20 +71,27 @@
             }}</small
           >
         }
-        <a
-          [class]="learned ? 'outline' : 'action'"
-          routerLink="/train"
-          [queryParams]="{ group: a.group, assignment: a.id }"
-        >
-          @if (learned) {
-            Повторить слова
-          } @else if (score.count) {
-            Продолжить · {{ quantity(a.words.length - score.count, 'слово', 'слова', 'слов') }}
-          } @else {
-            Учить слова
-          }
-          <i class="pi pi-arrow-right" aria-hidden="true"></i>
-        </a>
+        @if (preview()) {
+          <button class="action" (click)="practice.emit()">
+            {{ learned ? 'Повторить слова' : 'Учить слова' }}
+            <i class="pi pi-arrow-right" aria-hidden="true"></i>
+          </button>
+        } @else {
+          <a
+            [class]="learned ? 'outline' : 'action'"
+            routerLink="/train"
+            [queryParams]="{ group: a.group, assignment: a.id }"
+          >
+            @if (learned) {
+              Повторить слова
+            } @else if (score.count) {
+              Продолжить · {{ quantity(a.words.length - score.count, 'слово', 'слова', 'слов') }}
+            } @else {
+              Учить слова
+            }
+            <i class="pi pi-arrow-right" aria-hidden="true"></i>
+          </a>
+        }
         <details>
           <summary>Список слов · {{ a.words.length }}</summary>
           <ul>
@@ -119,6 +130,11 @@
               />
               <span>{{ task }}</span>
             </label>
+            @if (preview()) {
+              <button class="link" (click)="reportTask.emit(i)">
+                Замечание к пункту {{ i + 1 }}
+              </button>
+            }
           }
         </div>
       </section>

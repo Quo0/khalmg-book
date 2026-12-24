@@ -1,11 +1,26 @@
 @if (missing) {
   <p class="box">Задание недоступно для редактирования.</p>
+} @else if (review() && workspace.teacher()) {
+  <div class="bar wrap">
+    <button class="link" (click)="review.set(false)">← К редактированию</button>
+    <b>{{ a.title || 'Черновик' }}</b>
+  </div>
+  <kb-teacher-review [assignment]="a" />
 } @else {
   <div class="bar wrap">
     <h2>
       {{ original ? (dueOnly ? 'Изменить срок' : 'Редактировать задание') : 'Подготовка задания' }}
     </h2>
     <small role="status">{{ message() }}</small>
+    @if (!dueOnly && workspace.teacher()) {
+      <button
+        class="outline"
+        [disabled]="saving() || !(a.words.length || a.tasks.length || a.materialIds?.length)"
+        (click)="review.set(true)"
+      >
+        <i class="pi pi-eye" aria-hidden="true"></i> Проверить задание
+      </button>
+    }
   </div>
   <fieldset class="stack" [disabled]="saving()">
     @if (original) {

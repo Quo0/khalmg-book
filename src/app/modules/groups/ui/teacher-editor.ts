@@ -9,15 +9,17 @@ import { groupJournal } from '../../../core/domain/journal';
 import { editSummary, lessonNumbers, ready, toggleLesson } from '../../../core/domain/assignments';
 import { catalog, lessons } from '../../books/domain/book';
 import { AssignmentPublisher } from './assignment-publisher';
+import { TeacherReview } from './teacher-review';
 
 @Component({
   selector: 'kb-teacher-editor',
-  imports: [FormsModule, RouterLink, AssignmentPublisher],
+  imports: [FormsModule, RouterLink, AssignmentPublisher, TeacherReview],
   templateUrl: './teacher-editor.html',
   styleUrl: './teacher-editor.scss',
   host: { class: 'stack' },
 })
 export class TeacherEditor implements OnInit {
+  readonly review = signal(false);
   readonly group = input('');
   readonly study = inject(StudyService);
   readonly workspace = inject(Workspace);

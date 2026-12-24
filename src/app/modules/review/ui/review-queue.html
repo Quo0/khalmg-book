@@ -1,4 +1,6 @@
-@if (!admin()) {
+@if (admin()) {
+  <kb-lesson-coverage />
+} @else {
   <header class="bar">
     <h1>Мои обращения</h1>
     <button

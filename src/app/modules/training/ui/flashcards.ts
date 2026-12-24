@@ -52,7 +52,11 @@ export class Flashcards implements OnDestroy {
   readonly audio = inject(CardAudio);
   plan = input.required<CardPlan>();
   assignment = input<Assignment>();
-  private readonly recordings = computed(() => this.audio.recordings(this.assignment()?.group));
+  preview = input(false);
+  trialAnswer = output<string>();
+  private readonly recordings = computed(() =>
+    this.audio.recordings(this.assignment()?.group || (this.preview() ? 'book' : undefined)),
+  );
   readonly takes = computed(() => this.recordings().get(this.current()?.id ?? '') ?? []);
   readonly personal = computed(() => this.audio.personal(this.assignment()?.group));
   readonly label = (take: WordAudio) =>
@@ -134,7 +138,7 @@ export class Flashcards implements OnDestroy {
   reveal() {
     const at = Date.now();
     const key = this.key();
-    if (!this.plan().free)
+    if (!this.plan().free && !this.preview())
       this.times = this.labels.map((_, i) =>
         interval(
           this.study.scheduler.next(
@@ -150,6 +154,11 @@ export class Flashcards implements OnDestroy {
   }
   async rate(grade: number) {
     if (this.busy() || !this.revealed() || this.plan().free) return;
+    if (this.preview()) {
+      if (grade >= 3) this.trialAnswer.emit(this.key());
+      this.next();
+      return;
+    }
     this.busy.set(true);
     try {
       this.last.set(await this.study.grade(this.key(), grade, Date.now(), this.assignment()));
