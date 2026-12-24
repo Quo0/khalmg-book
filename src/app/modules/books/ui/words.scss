@@ -1,9 +1,41 @@
+.word {
+  display: flex;
+  align-items: center;
+  gap: clamp(10px, 2vw, 18px);
+  overflow-wrap: anywhere;
+}
+.word .muted {
+  display: inline-block;
+  max-width: 100%;
+}
+.thumb {
+  flex: none;
+  width: clamp(72px, 19vw, 102px);
+  aspect-ratio: 3 / 2;
+  border-radius: 10px;
+}
+span.thumb {
+  background: var(--soft);
+}
+.details {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+}
+.details kb-card-photo {
+  align-self: flex-start;
+  width: min(100%, 420px);
+  aspect-ratio: 3 / 2;
+  border-radius: 14px;
+}
+.details .stack {
+  flex-basis: 280px;
+}
 .teacher-row {
   flex-wrap: wrap;
 }
-.teacher-row .grow {
-  flex-basis: 220px;
-  overflow-wrap: anywhere;
+.teacher-row .word {
+  flex-basis: 260px;
 }
 .word-actions {
   display: flex;

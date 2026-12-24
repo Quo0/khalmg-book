@@ -8,12 +8,13 @@ import { CardPhotos } from '../application/card-photos';
 })
 export class CardPhoto {
   id = input.required<string>();
+  readonly thumbnail = input(false);
   private photos = inject(CardPhotos);
   failed = signal('');
   scene = resource({
     params: () => this.id(),
     loader: ({ params }) => {
-      this.photos.lastShown = params;
+      if (!this.thumbnail()) this.photos.lastShown = params;
       return this.photos.load(params);
     },
   });

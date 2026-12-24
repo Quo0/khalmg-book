@@ -50,7 +50,7 @@
         [style.width.%]="p[2]"
         [style.height.%]="p[3]"
       ></span>
-    } @else if (art.parts) {
+    } @else if (art.parts && !thumbnail()) {
       <span class="example">
         @for (part of art.parts; track $index) {
           @if ($odd) {
@@ -61,7 +61,7 @@
         }
       </span>
     }
-    @if (art.note && !art.point) {
+    @if (art.note && !art.point && !thumbnail()) {
       <span class="example">{{ art.note }}</span>
     }
     @if (art.keys.includes('d62')) {

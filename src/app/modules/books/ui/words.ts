@@ -7,10 +7,12 @@ import { StudyService } from '../../../core/application/study.service';
 import { lessons, specialLetters, Entry } from '../domain/book';
 import { Scan } from './scan';
 import { Remark } from '../../review/ui/remark';
+import { CardPhoto } from '../../training/ui/card-photo';
+import { cardIllustration } from '../../training/ui/illustrations';
 import { WordAudioComposer } from '../../training/ui/word-audio-composer';
 
 @Component({
-  imports: [FormsModule, RouterLink, Scan, NgTemplateOutlet, Remark, WordAudioComposer],
+  imports: [FormsModule, RouterLink, Scan, NgTemplateOutlet, Remark, WordAudioComposer, CardPhoto],
   styleUrl: './words.scss',
   template: `
     <div class="heading">
@@ -128,12 +130,25 @@ import { WordAudioComposer } from '../../training/ui/word-audio-composer';
       </div>
       <div class="box list">
         @for (w of words(); track w.id) {
+          @let photo = cardIllustration(w);
           <div class="row" [class.teacher-row]="workspace.teacher()">
-            <button class="grow left" (click)="open = open === w.id ? '' : w.id">
-              <b class="term">{{ w.word }}</b>
-              <span class="muted">{{ w.ipa ? '[' + w.ipa + ']' : '' }}</span><small>{{
-                w.ru
-              }}</small>
+            <button
+              class="grow left word"
+              [attr.aria-expanded]="open === w.id"
+              (click)="open = open === w.id ? '' : w.id"
+            >
+              @if (photo) {
+                @defer (on viewport) {
+                  <kb-card-photo class="thumb" aria-hidden="true" [thumbnail]="true" [id]="photo" />
+                } @placeholder {
+                  <span class="thumb" aria-hidden="true"></span>
+                }
+              }
+              <span class="grow">
+                <b class="term" lang="xal">{{ w.word }}</b>
+                <span class="muted">{{ w.ipa ? '[' + w.ipa + ']' : '' }}</span>
+                <small>{{ w.ru }}</small>
+              </span>
             </button>
             @if (workspace.student()) {
               @if (study.state().success.has(w.id + ':k')) {
@@ -147,25 +162,31 @@ import { WordAudioComposer } from '../../training/ui/word-audio-composer';
             }
           </div>
           @if (open === w.id) {
-            <div class="stack inset">
-              <span>{{ w.pos }}</span><a class="link" [routerLink]="['/read', w.page]"
-                >Открыть стр. {{ w.page }} →</a
-              >
-              @if (w.crop) {
-                <kb-scan [entry]="w" />
+            <div class="inset details">
+              @if (photo) {
+                <kb-card-photo [id]="photo" />
               }
-              @if (workspace.student()) {
-                <input placeholder="Моя заметка" [(ngModel)]="memo" /><button
-                  class="outline"
-                  (click)="
-                    study.addNote({ page: w.page, word: w.word, text: memo, question: false });
-                    memo = '';
-                    open = ''
-                  "
-                >
-                  Сохранить
-                </button>
-              }
+              <div class="stack grow">
+                @if (w.pos) {
+                  <span>{{ w.pos }}</span>
+                }
+                <a class="link" [routerLink]="['/read', w.page]">Открыть стр. {{ w.page }} →</a>
+                @if (w.crop) {
+                  <kb-scan [entry]="w" />
+                }
+                @if (workspace.student()) {
+                  <input placeholder="Моя заметка" [(ngModel)]="memo" /><button
+                    class="outline"
+                    (click)="
+                      study.addNote({ page: w.page, word: w.word, text: memo, question: false });
+                      memo = '';
+                      open = ''
+                    "
+                  >
+                    Сохранить
+                  </button>
+                }
+              </div>
             </div>
           }
         } @empty {
@@ -176,6 +197,7 @@ import { WordAudioComposer } from '../../training/ui/word-audio-composer';
   `,
 })
 export class Words {
+  readonly cardIllustration = cardIllustration;
   readonly workspace = inject(Workspace);
   readonly remark = viewChild.required(Remark);
   readonly composer = viewChild.required(WordAudioComposer);
