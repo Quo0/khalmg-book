@@ -159,7 +159,7 @@ export async function checkGroupListEdges(page, db, teacher, url) {
   await end.commit();
   await page.reload();
   await expect(page.getByRole('link', { name: 'Активные · 0' })).toBeVisible({ timeout: 15000 });
-  await expect(page.getByRole('button', { name: 'Создать группу' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Создать группу', exact: true })).toBeVisible();
   await page.getByRole('link', { name: 'Архив · 9' }).click();
   await expect(page.locator('kb-teacher-overview tbody tr').first()).toContainText('Поток 8');
   await search.fill('вечерняя');
