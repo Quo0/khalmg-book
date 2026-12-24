@@ -21,6 +21,11 @@ export class QuestionList implements OnInit {
   readonly inbox = input(false);
   readonly section = sectionAt;
   private readonly workspace = inject(Workspace);
+  readonly feedback = computed(() =>
+    this.inbox()
+      ? this.workspace.feedbackNotices().filter((n) => !this.sections.active() || n.unread)
+      : [],
+  );
   readonly notices = computed(() =>
     this.inbox() ? this.workspace.notices().filter((n) => !this.sections.active() || n.unread) : [],
   );

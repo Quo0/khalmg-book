@@ -10,7 +10,8 @@ import { groupJournal } from '../../../core/domain/journal';
 import { AssignmentTable } from './assignment-table';
 import { AssignmentRecall } from './assignment-recall';
 import { AssignmentLibrary } from '../../../core/application/assignment-library';
-import { lessonLabel } from '../../../core/domain/assignments';
+import { isWritten, lessonLabel } from '../../../core/domain/assignments';
+import { WrittenWork } from './written-work';
 import { AssignmentInfo } from './assignment-info';
 import { TeacherReview } from './teacher-review';
 import { JournalCell } from './journal-cell';
@@ -25,6 +26,7 @@ import { JournalCell } from './journal-cell';
     AssignmentInfo,
     TeacherReview,
     JournalCell,
+    WrittenWork,
   ],
   templateUrl: './teacher-journal.html',
   styleUrl: './teacher-journal.scss',
@@ -32,6 +34,7 @@ import { JournalCell } from './journal-cell';
 })
 export class TeacherJournal {
   readonly lessonLabel = lessonLabel;
+  readonly isWritten = isWritten;
   readonly library = inject(AssignmentLibrary);
   readonly drafts = computed(
     () => this.mode() === 'teach' && this.view() === 'assignments' && this.params().has('drafts'),

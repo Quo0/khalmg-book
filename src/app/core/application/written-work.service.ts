@@ -16,6 +16,7 @@ export class WrittenWorkService {
   readonly changedTeacher = signal(false);
   readonly dirty = signal(false);
   private target?: WorkTarget;
+  private draftTarget?: WorkTarget;
   private teacher = false;
   private requestId = '';
   private saving = Promise.resolve();
@@ -26,6 +27,7 @@ export class WrittenWorkService {
 
   close() {
     this.target = undefined;
+    this.draftTarget = undefined;
     this.submission.set(null);
     this.values.set({});
     this.busy.set(false);
@@ -52,6 +54,12 @@ export class WrittenWorkService {
         this.changedTeacher.set(
           draft.teacher !== target.teacher || draft.teacherEpoch !== target.teacherEpoch,
         );
+        if (this.changedTeacher())
+          this.draftTarget = {
+            ...target,
+            teacher: draft.teacher,
+            teacherEpoch: draft.teacherEpoch,
+          };
         this.values.set(Object.fromEntries(draft.lines.map((l) => [l.taskId, l.text])));
         this.requestId = draft.requestId;
         this.message.set('Черновик на этом устройстве');
@@ -84,8 +92,11 @@ export class WrittenWorkService {
     this.requestId = crypto.randomUUID();
     this.message.set('');
     this.dirty.set(true);
-    if (this.teacher || this.changedTeacher()) return;
-    const draft = this.request(target);
+    if (this.teacher) return;
+    // Keep the original recipient until the learner explicitly approves the transfer.
+    const draft = this.request(
+      this.changedTeacher() && this.draftTarget ? this.draftTarget : target,
+    );
     this.saving = this.saving
       .then(() => this.drafts.save(draft))
       .then(() => {

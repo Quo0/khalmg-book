@@ -1,4 +1,19 @@
-import type { Assignment, Group, Membership, Summary } from './cloud';
+import type { Assignment, Group, Membership, Summary, Classroom } from './cloud';
+
+export function feedbackNotices(data: Classroom, student: string, fields: Record<string, string>) {
+  return data.scores
+    .flatMap((s) => {
+      if (s.student !== student || !s.written?.commentedAt) return [];
+      const group = data.groups.find((g) => g.id === s.group);
+      const member = group?.members.find((m) => m.id === student);
+      const a = data.work.find((w) => w.group === s.group && w.id === s.assignment);
+      if (!group || !member || !a?.written || !currentScore(a, member, s)) return [];
+      const at = s.written.commentedAt;
+      const key = ['feedback', group.id, a.id, s.written.joinedAt, at].join(':');
+      return [{ a, group: group.title, at, key, unread: fields[key] !== '1' }];
+    })
+    .sort((l, r) => Number(r.unread) - Number(l.unread) || r.at - l.at);
+}
 
 export interface WorkTarget {
   group: string;

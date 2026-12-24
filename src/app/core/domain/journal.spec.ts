@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { Assignment, Group, emptyClass } from './cloud';
 import { groupJournal, groupPlans, studentPlan, workStatus, teacherOverview } from './journal';
 import { QuestionThread } from './questions';
+import { feedbackNotices } from './written-work';
 
 const group: Group = { id: 'a', title: 'А', teacher: 't', members: [{ id: 's', name: 'Ученик' }] };
 const work: Assignment = {
@@ -16,6 +17,25 @@ const work: Assignment = {
 };
 const score = { group: 'a', assignment: 'w', student: 's', count: 1, tasks: [0] };
 const now = new Date(2026, 11, 17, 15).getTime();
+it('личный комментарий доступен после архивирования только своему ученику', () => {
+  const a = {
+    ...work,
+    archivedAt: 1,
+    written: { instruction: 'Переведите', taskIds: ['x'] },
+    taskIds: ['x'],
+  };
+  const data = {
+    ...emptyClass(),
+    work: [a],
+    groups: [group],
+    scores: [{ ...score, written: { joinedAt: 0, submittedAt: 1, commentedAt: 2 } }],
+  };
+  const [notice] = feedbackNotices(data, 's', {});
+  expect(notice.unread).toBe(true);
+  expect(feedbackNotices(data, 's', { [notice.key]: '1' })[0].unread).toBe(false);
+  expect(feedbackNotices(data, 'other', {})).toHaveLength(0);
+  expect(feedbackNotices({ ...data, work: [] }, 's', {})).toHaveLength(0);
+});
 it('письменная работа учитывается только для текущего вступления', () => {
   const a = {
     ...work,

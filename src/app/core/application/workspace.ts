@@ -2,6 +2,7 @@ import { computed, DestroyRef, effect, inject, Injectable } from '@angular/core'
 import { Router } from '@angular/router';
 import { StudyService } from './study.service';
 import { notifications } from '../domain/assignments';
+import { feedbackNotices } from '../domain/written-work';
 import { groupPlans, studentPlan } from '../domain/journal';
 import { availableModes, groupMode, groupsFor, Mode, preferredMode } from '../domain/workspace';
 
@@ -33,6 +34,12 @@ export class Workspace {
       .filter((g) => g.archivedAt)
       .sort((a, b) => b.archivedAt! - a.archivedAt!),
   );
+  readonly feedbackNotices = computed(() => {
+    const user = this.study.user();
+    return this.student() && user && !user.local
+      ? feedbackNotices(this.study.classroom(), user.id, this.study.fields())
+      : [];
+  });
   readonly notices = computed(() =>
     this.student() && !this.study.user()?.local
       ? notifications(

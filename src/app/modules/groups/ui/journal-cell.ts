@@ -49,6 +49,9 @@ import { JournalResult } from '../../../core/domain/journal';
         <span class="overdue">Просрочено</span>
       }
     }
+    @if (writtenStatus()) {
+      <small>{{ writtenStatus() }}</small>
+    }
   `,
   styles: `
     :host {
@@ -117,12 +120,22 @@ import { JournalResult } from '../../../core/domain/journal';
 })
 export class JournalCell {
   readonly kbResult = input.required<JournalResult>();
+  readonly writtenStatus = computed(() => {
+    const { a, score } = this.kbResult();
+    if (!a.written) return '';
+    return score?.written?.commentedAt
+      ? 'Есть комментарий'
+      : score?.written
+        ? 'Отправлено'
+        : 'Не отправлено';
+  });
   readonly label = computed(() => {
     const { member, a, status, score } = this.kbResult();
     return [
       member.name,
       a.title,
       status,
+      this.writtenStatus(),
       a.words.length ? 'Слова ' + (score?.count || 0) + ' из ' + a.words.length : '',
       a.tasks.length ? 'Пункты ' + (score?.tasks.length || 0) + ' из ' + a.tasks.length : '',
     ]

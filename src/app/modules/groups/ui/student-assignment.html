@@ -109,9 +109,9 @@
     }
     @if (a.tasks.length) {
       <section class="box stack tasks">
-        <div class="bar">
+        <div class="bar wrap">
           <h2>Пункты задания</h2>
-          <b>{{ score.tasks.length }} из {{ a.tasks.length }}</b>
+          <b>{{ a.written ? 'Зачтено ' : '' }}{{ score.tasks.length }} из {{ a.tasks.length }}</b>
         </div>
         <progress
           aria-label="Выполнено пунктов"
@@ -125,6 +125,7 @@
             [preview]="!!preview()"
             [score]="score"
             [checkbox]="checkItem"
+            (reportTask)="reportTask.emit($event)"
           />
         } @else {
           <small>Отметьте каждый пункт после выполнения.</small>

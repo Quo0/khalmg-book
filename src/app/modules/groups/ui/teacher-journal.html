@@ -54,9 +54,27 @@
         @if (r.a.tasks.length) {
           <p>Пункты · {{ r.score?.tasks?.length || 0 }} из {{ r.a.tasks.length }}</p>
           @for (t of r.a.tasks; track $index) {
-            <p [class.good]="r.score?.tasks?.includes($index)">
-              {{ r.score?.tasks?.includes($index) ? '✓' : '○' }} {{ t }}
-            </p>
+            @if (!isWritten(r.a, $index)) {
+              <p [class.good]="r.score?.tasks?.includes($index)">
+                {{ r.score?.tasks?.includes($index) ? '✓' : '○' }} {{ t }}
+              </p>
+            }
+          }
+          @if (r.a.written && mode() === 'teach') {
+            @if (!r.score?.written) {
+              <small>Письменная работа не отправлена</small>
+            } @else if (result()) {
+              <kb-written-work
+                [assignment]="r.a"
+                [group]="group()"
+                [review]="row.member"
+                [score]="r.score"
+              />
+            } @else {
+              <button class="link left" (click)="details(row.member, r.a.id)">
+                Открыть ответы →
+              </button>
+            }
           }
         }
         @if (r.score?.updatedAt) {
@@ -357,10 +375,18 @@
           <details>
             <summary class="link">Состав задания</summary>
             <kb-assignment-info [assignment]="a" />
+            @if (a.written) {
+              <p>{{ a.written.instruction }}</p>
+            }
             @if (a.tasks.length) {
               <ol>
                 @for (task of a.tasks; track $index) {
-                  <li>{{ task }}</li>
+                  <li>
+                    {{ task }}
+                    @if (isWritten(a, $index)) {
+                      <small> · Письменный ответ</small>
+                    }
+                  </li>
                 }
               </ol>
             }

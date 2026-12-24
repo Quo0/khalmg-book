@@ -5,7 +5,11 @@
       <span class="tag new">Ждут ответа · {{ waiting() }}</span>
     }
     <button class="link" [disabled]="questions.busy()" (click)="refresh()">
-      {{ inbox() && study.user() && notices().length ? 'Обновить' : 'Обновить вопросы' }}
+      {{
+        inbox() && study.user() && (notices().length || feedback().length)
+          ? 'Обновить'
+          : 'Обновить вопросы'
+      }}
     </button>
   </div>
   <kb-route-tabs [tabs]="sections" />
@@ -13,6 +17,30 @@
     <small>Без сети. Сообщения из очереди отправятся при подключении.</small>
   } @else if (questions.issue()) {
     <small role="alert">{{ questions.issue() }}</small>
+  }
+  @if (feedback().length) {
+    <h3>Личные комментарии</h3>
+    @for (row of feedback(); track row.key) {
+      <a
+        class="notice"
+        [routerLink]="['/assignment', row.a.group, row.a.id]"
+        [queryParams]="{ feedback: row.at }"
+      >
+        <div class="bar wrap">
+          <span class="tag" [class.new]="row.unread">
+            @if (row.unread) {
+              <span class="sr-only">Не прочитано</span>
+            }
+            Преподаватель оставил комментарий</span
+          >
+          <small>{{ row.at | date: 'dd.MM.yyyy HH:mm' }}</small>
+        </div>
+        <strong>{{ row.a.title }}</strong>
+        <div class="bar wrap">
+          <small>{{ row.group }}</small><span class="link">Открыть →</span>
+        </div>
+      </a>
+    }
   }
   @if (notices().length) {
     <h3>Задания</h3>
@@ -111,7 +139,13 @@
       </div>
     </a>
   } @empty {
-    @if (study.online() && !questions.issue() && !queue().length && !notices().length) {
+    @if (
+      study.online() &&
+      !questions.issue() &&
+      !queue().length &&
+      !notices().length &&
+      !feedback().length
+    ) {
       @if (!questions.loaded()) {
         <small role="status">Обновляем вопросы…</small>
       } @else if (!group() && !inbox() && !sections.active()) {

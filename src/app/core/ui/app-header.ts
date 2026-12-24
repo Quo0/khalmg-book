@@ -58,6 +58,7 @@ export class AppHeader {
   readonly unread = computed(
     () =>
       this.questions.unread()[this.workspace.mode()] +
+      this.workspace.feedbackNotices().filter((n) => n.unread).length +
       this.workspace.notices().filter((n) => n.unread).length,
   );
   readonly nav = computed(() => ({ student, teacher, admin })[this.workspace.mode()]);

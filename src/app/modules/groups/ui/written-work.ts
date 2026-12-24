@@ -1,4 +1,7 @@
 import { DatePipe, NgTemplateOutlet } from '@angular/common';
+import { ActivatedRoute } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { fromEvent, map } from 'rxjs';
 import {
   Component,
   computed,
@@ -6,13 +9,14 @@ import {
   ElementRef,
   inject,
   input,
+  output,
   signal,
   TemplateRef,
   untracked,
   viewChildren,
 } from '@angular/core';
 import { StudyService } from '../../../core/application/study.service';
-import { watchDraft } from '../../../core/application/workspace';
+import { watchDraft, Workspace } from '../../../core/application/workspace';
 import { WrittenWorkService } from '../../../core/application/written-work.service';
 import { Assignment, Group, Membership, Summary } from '../../../core/domain/cloud';
 import { isWritten } from '../../../core/domain/assignments';
@@ -36,10 +40,18 @@ export class WrittenWork {
   readonly review = input<Membership>();
   readonly score = input<Summary>();
   readonly preview = input(false);
+  readonly reportTask = output<number>();
   readonly checkbox = input<TemplateRef<{ $implicit: number }>>();
   readonly study = inject(StudyService);
   readonly form = new WrittenWorkService(inject(WrittenWorkRepository), inject(WrittenDrafts));
   readonly fields = viewChildren<ElementRef<HTMLTextAreaElement>>('field');
+  private readonly feedback = viewChildren<ElementRef<HTMLElement>>('feedback');
+  private readonly workspace = inject(Workspace);
+  private readonly route = inject(ActivatedRoute);
+  private readonly visible = toSignal(
+    fromEvent(document, 'visibilitychange').pipe(map(() => !document.hidden)),
+    { initialValue: !document.hidden },
+  );
   readonly letters = specialLetters;
   readonly active = signal('');
   readonly missing = signal('');
@@ -77,6 +89,26 @@ export class WrittenWork {
   );
   constructor() {
     watchDraft(() => this.form.dirty());
+    let shown = '';
+    effect(() => {
+      const el = this.feedback()[0]?.nativeElement;
+      const work = this.form.submission();
+      if (!el || !this.visible() || this.preview() || this.review() || !work?.commentedAt) return;
+      const notice = this.workspace
+        .feedbackNotices()
+        .find(
+          (n) =>
+            n.a.id === work.assignment && n.a.group === work.group && n.at === work.commentedAt,
+        );
+      if (!notice || shown === notice.key) return;
+      shown = notice.key;
+      if (this.route.snapshot.queryParamMap.get('feedback') === String(notice.at)) {
+        el.focus({ preventScroll: true });
+        el.scrollIntoView({ block: 'center' });
+      }
+      if (notice.unread)
+        untracked(() => void this.study.run(() => this.study.put(notice.key, '1')));
+    });
     effect((cleanup) => {
       const context = this.context();
       this.retry();

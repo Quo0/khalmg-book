@@ -45,6 +45,7 @@ export async function checkWrittenWork({ account, browser, db, url }) {
   await button(teacher, 'Проверить задание').click();
   await expect(fields(teacher)).toHaveCount(4);
   await fields(teacher).first().fill('Пробный ввод');
+  await expect(button(teacher, 'Замечание к пункту 2')).toBeVisible();
   await expect(button(teacher, 'Отправить ответы')).toHaveCount(0);
   await button(teacher, 'К редактированию').click();
   await button(teacher, 'Проверить задание').click();
@@ -95,6 +96,39 @@ export async function checkWrittenWork({ account, browser, db, url }) {
   await expect(student.getByText('ә ө ү һ җ ң', { exact: true })).toBeVisible();
   await expect(other.getByText('ә ө ү һ җ ң', { exact: true })).toHaveCount(0);
   await expect(fields(other).first()).toHaveValue('Личный черновик');
-  await Promise.all([teacher, student, other].map((p) => p.context().close()));
+  await teacher.setViewportSize({ width: 1280, height: 900 });
+  await teacher.reload();
+  await expect(teacher.getByText('Не отправлено', { exact: true })).toHaveCount(1);
+  await button(teacher, /Мария · Мой день/).click();
+  await expect(teacher.getByText('ә ө ү һ җ ң', { exact: true })).toBeVisible();
+  await expect(teacher.getByText('Личный черновик')).toHaveCount(0);
+  const feedback = 'Здесь нужны слова «на уроке».';
+  await teacher.getByLabel('Личный комментарий 2', { exact: true }).fill(feedback);
+  await teacher.setViewportSize({ width: 320, height: 800 });
+  await assertFits(teacher);
+  await button(teacher, 'Отправить комментарии').click();
+  await expect(teacher.getByText(feedback, { exact: true })).toBeVisible();
+  const another = await browser(first);
+  const notice = 'Преподаватель оставил комментарий';
+  await another.goto(url + '/questions');
+  await other.goto(url + '/questions');
+  await expect(another.getByText(notice)).toHaveCount(1);
+  await expect(other.getByText(notice)).toHaveCount(0);
+  await another.getByText(notice).click();
+  await expect(another.getByTestId('answer-2')).toContainText(feedback);
+  await expect(another.getByTestId('answer-1')).not.toContainText(feedback);
+  await expect(another.locator('.feedback')).toBeInViewport();
+  await expect
+    .poll(async () =>
+      (await db.collection('users').doc(first.id).collection('events').get()).docs.some((d) =>
+        d.get('key').startsWith('feedback:'),
+      ),
+    )
+    .toBe(true);
+  await student.goto(url + '/questions');
+  await button(student, 'Непрочитанные').click();
+  await expect(student.getByText(notice)).toHaveCount(0);
+  expect(JSON.stringify((await issued.ref.get()).data())).not.toContain(feedback);
+  await Promise.all([teacher, student, other, another].map((p) => p.context().close()));
   console.log('Written exercise, preview, drafts and submit OK');
 }

@@ -19,6 +19,21 @@ const partial: WriteRequest = {
   lines: [{ taskId: 'id', text: 'ә ө ү һ җ ң' }],
 };
 const sent: Submission = { ...target, submittedAt: 3, answers: partial.lines, comments: [] };
+it('сохраняет ввод при смене преподавателя, требует подтвердить нового адресата', async () => {
+  const drafts = new DexieWrittenDrafts();
+  await drafts.save({ ...partial, assignment: 'transfer' });
+  const remote = { get: vi.fn(), submit: vi.fn(), comment: vi.fn() };
+  const service = new WrittenWorkService(remote, drafts);
+  const current = { ...target, assignment: 'transfer', teacher: 'new', teacherEpoch: 1 };
+  await service.open(current, false, false);
+  await service.edit('id', 'Продолжение');
+  expect((await drafts.load(current))?.lines[0].text).toBe('Продолжение');
+  await service.open(current, false, false);
+  expect(service.changedTeacher()).toBe(true);
+  await service.send();
+  expect(remote.submit).not.toHaveBeenCalled();
+  drafts.close();
+});
 
 it('восстанавливает только свой черновик и не удаляет более новую версию', async () => {
   const drafts = new DexieWrittenDrafts();
