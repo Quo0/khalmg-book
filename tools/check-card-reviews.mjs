@@ -44,6 +44,7 @@ export async function checkTeacherPreview(teacher, admin, student, url) {
   await form.getByLabel('Предложить свой вариант').fill('Уточнить второй вариант');
   await button(form, 'Отправить администратору').click();
   await expect(button(form, 'Готово')).toBeVisible({ timeout: 15000 });
+  const number = (await form.getByRole('status').innerText()).match(/№ ([a-f0-9]{8})/)[1];
   await button(form, 'Готово').click();
   await button(teacher, 'Карточки').click();
   await button(deck, 'С замечаниями').click();
@@ -52,7 +53,9 @@ export async function checkTeacherPreview(teacher, admin, student, url) {
   await admin.getByText('Проверка уроков', { exact: true }).click();
   await expect(admin.locator('kb-lesson-coverage tbody tr').nth(1)).toContainText('/ 45');
   await admin.getByLabel('Поиск по обращениям').fill('Уточнить второй вариант');
-  await admin.locator('button.row').click();
+  const results = admin.locator('kb-review-queue button.row');
+  await expect(results).toHaveCount(1);
+  await results.filter({ hasText: '№ ' + number }).click();
   const detail = admin.locator('kb-review-queue article');
   for (const [i, option] of options.entries())
     await expect(detail).toContainText(i + 1 + '. ' + option.trim());
@@ -61,7 +64,7 @@ export async function checkTeacherPreview(teacher, admin, student, url) {
   await button(detail, 'Утвердить правку для учебника').click();
   await expect(detail.locator('.badge')).toContainText('Правка утверждена для учебника');
   await button(admin, 'К списку').click();
-  await admin.getByRole('checkbox', { name: /Выбрать замечание/ }).check();
+  await admin.getByRole('checkbox', { name: 'Выбрать замечание ' + number }).check();
   await admin.getByRole('button', { name: /Передать на исправление/ }).click();
   const copy = admin.getByLabel('Передаваемый текст');
   await expect(copy).toHaveValue(/Правильный ответ по ключу · [1-4]/);
