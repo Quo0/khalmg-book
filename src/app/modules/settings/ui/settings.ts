@@ -10,6 +10,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { PhotoCredits } from '../../training/ui/photo-credits';
+import { InstallPrompt } from '../../../core/ui/install-prompt';
 import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
@@ -36,7 +37,7 @@ async function downloadsSize(owner: string, signal: AbortSignal) {
 
 @Component({
   selector: 'kb-settings',
-  imports: [RouterLink, FormsModule, DatePipe, PhotoCredits],
+  imports: [RouterLink, FormsModule, DatePipe, PhotoCredits, InstallPrompt],
   templateUrl: './settings.html',
   styleUrl: './settings.scss',
 })

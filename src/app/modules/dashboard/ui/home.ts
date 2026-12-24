@@ -3,10 +3,11 @@ import { RouterLink } from '@angular/router';
 import { StudyService } from '../../../core/application/study.service';
 import { Workspace } from '../../../core/application/workspace';
 import { TodayWork } from './today-work';
+import { InstallPrompt } from '../../../core/ui/install-prompt';
 import { catalog, sectionAt } from '../../books/domain/book';
 
 @Component({
-  imports: [RouterLink, TodayWork],
+  imports: [RouterLink, TodayWork, InstallPrompt],
   template: `
     <div class="heading today">
       <div>
@@ -25,6 +26,7 @@ import { catalog, sectionAt } from '../../books/domain/book';
         }
       </a>
     </div>
+    <kb-install-prompt placement="home" />
     <kb-today-work />
     <div class="dash">
       <article class="hero">

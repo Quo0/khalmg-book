@@ -25,6 +25,9 @@
   ><i class="pi pi-file-edit"></i> Мои черновики заданий</a
 >
 <ng-content />
+@if (!archived() && (!creating() || !info.active.length)) {
+  <kb-install-prompt placement="home" />
+}
 @if (info.active.length || info.archived.length) {
   <div class="bar wrap">
     <nav aria-label="Список групп">

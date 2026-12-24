@@ -27,6 +27,58 @@ test.before(() => {
   assert.notEqual(mainScript(before), mainScript(after));
 });
 
+test('Установка доступна из настроек после отказа и не раскрывает адрес приглашения', async (t) => {
+  const server = createServer(previewHandler(before)).listen(0, '127.0.0.1');
+  t.after(() => server.close());
+  await once(server, 'listening');
+  const url = 'http://127.0.0.1:' + server.address().port + '/';
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage({
+    viewport: { width: 320, height: 700 },
+    hasTouch: true,
+    isMobile: true,
+    userAgent:
+      'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Safari/604.1',
+  });
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'install', { value: undefined });
+    window.addEventListener('beforeinstallprompt', (e) => {
+      if (e.isTrusted) e.stopImmediatePropagation();
+    });
+  });
+  await page.goto(url + '?private=1#test');
+  const offer = page.getByRole('region', { name: 'Установка на телефон' });
+  await expect(offer).toBeVisible();
+  await button(offer, 'Как установить').click();
+  await expect(offer.getByText(/На экран/)).toBeVisible();
+  await offer.getByLabel('Инструкция для устройства').selectOption('android');
+  await expect(offer.getByText(/Установить и создать ярлык/)).toBeVisible();
+  await expect(offer.getByLabel('Адрес приложения')).toHaveValue(url);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.evaluate(() =>
+    window.dispatchEvent(
+      Object.assign(new Event('beforeinstallprompt'), {
+        prompt: async () => {},
+        userChoice: Promise.resolve({ outcome: 'dismissed' }),
+      }),
+    ),
+  );
+  await expect(button(offer, 'Установить')).toBeVisible();
+  await expect(offer.getByLabel('Инструкция для устройства')).toHaveValue('android');
+  await button(offer, 'Установить').click();
+  await expect(offer).toHaveCount(0);
+  await page.reload();
+  await button(page, 'Настройки').click();
+  const settings = page.getByRole('dialog', { name: 'Настройки' });
+  await button(settings, 'Как установить').click();
+  await expect(settings.getByLabel('Инструкция для устройства')).toBeVisible();
+  await page.evaluate(() => window.dispatchEvent(new Event('appinstalled')));
+  await expect(settings.getByText('Приложение установлено')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(offer).toHaveCount(0);
+});
+
 for (const legacy of [false, true]) {
   test(
     legacy

@@ -1,0 +1,129 @@
+@let home = placement() === 'home';
+@let state = app.state();
+@if (!home || (mobile && app.showOffer())) {
+  <section [class.offer]="home" [attr.aria-label]="home ? 'Установка на телефон' : 'Установка'">
+    <div class="intro">
+      @if (home) {
+        <img src="/192.png" alt="" width="44" height="44" />
+      } @else {
+        <span class="tile mint"><i class="pi pi-mobile" aria-hidden="true"></i></span>
+      }
+      <div class="grow">
+        <b>{{ home ? 'Открывайте Хальмг book с главного экрана' : 'Установка' }}</b>
+        @if (state === 'installed' || state === 'standalone') {
+          <small role="status">{{
+            state === 'standalone' ? 'Открыто как приложение' : 'Приложение установлено'
+          }}</small>
+        } @else {
+          <small>{{
+            mobile
+              ? 'Добавьте значок на телефон, чтобы не искать ссылку перед занятием.'
+              : 'Запускайте Хальмг book в отдельном окне.'
+          }}</small>
+        }
+      </div>
+    </div>
+    @if (state !== 'installed' && state !== 'standalone') {
+      <div class="actions">
+        @if (state === 'ready' || state === 'pending') {
+          <button type="button" class="action" [disabled]="state === 'pending'" (click)="install()">
+            <i class="pi pi-download" aria-hidden="true"></i>Установить
+          </button>
+        }
+        @if (state === 'manual' || expanded() || !home) {
+          <button
+            type="button"
+            [class]="state === 'manual' && !expanded() ? 'action' : 'link'"
+            [attr.aria-expanded]="expanded()"
+            (click)="expanded.set(!expanded())"
+          >
+            {{ expanded() ? 'Свернуть' : 'Как установить' }}
+          </button>
+        }
+        @if (home) {
+          <button type="button" class="later" (click)="app.later()">Позже</button>
+        }
+      </div>
+      @if (expanded()) {
+        <div class="steps">
+          @if (failed()) {
+            <p role="status">Браузер не открыл окно установки. Попробуйте через меню.</p>
+          }
+          <select
+            aria-label="Инструкция для устройства"
+            [value]="platform()"
+            (change)="platform.set($any($event.target).value)"
+          >
+            <option value="android">Android · Chrome</option>
+            <option value="ios">iPhone и iPad · Safari</option>
+            <option value="other">Другой браузер</option>
+          </select>
+          @switch (platform()) {
+            @case ('ios') {
+              <ol>
+                <li>
+                  Откройте сайт в Safari. Нажмите <i class="pi pi-upload" aria-hidden="true"></i>
+                  <b>«Поделиться»</b> на панели или в меню страницы.
+                </li>
+                <li>
+                  Выберите <b>«На экран „Домой“»</b>. Если команды нет, проверьте «Показать больше»
+                  или «Редактировать действия».
+                </li>
+                <li>
+                  Включите «Открыть как веб-приложение», если есть такой пункт. Нажмите
+                  <b>«Добавить»</b>.
+                </li>
+              </ol>
+              <small
+                >Со значка может понадобиться повторный вход. Если занимаетесь без аккаунта, сначала
+                экспортируйте прогресс в настройках.</small
+              >
+            }
+            @case ('android') {
+              <ol>
+                <li>Откройте сайт в Chrome и нажмите <b>⋮</b> рядом с адресом.</li>
+                <li>
+                  Выберите <b>«Установить и создать ярлык»</b> или «Добавить на главный экран».
+                </li>
+                <li>Нажмите <b>«Установить»</b> и откройте Хальмг book со значка на телефоне.</li>
+              </ol>
+            }
+            @default {
+              <p>
+                Поищите «Установить приложение» в меню браузера или значок установки в адресной
+                строке. Если их нет, можно продолжить занятия в браузере.
+              </p>
+            }
+          }
+          <p>
+            Если вы открыли ссылку в мессенджере, выберите «Открыть в браузере» или скопируйте адрес
+            для Chrome или Safari.
+          </p>
+          <div class="bar">
+            <input
+              #address
+              class="grow"
+              aria-label="Адрес приложения"
+              readonly
+              [value]="app.address"
+              (focus)="address.select()"
+            />
+            <button
+              type="button"
+              class="icon"
+              aria-label="Скопировать адрес"
+              title="Скопировать адрес"
+              (click)="copy(address)"
+            >
+              <i class="pi pi-copy" aria-hidden="true"></i>
+            </button>
+          </div>
+          @if (copyStatus()) {
+            <small role="status">{{ copyStatus() }}</small>
+          }
+          <small>Для чтения без сети скачайте учебник отдельно в разделе «Загрузки».</small>
+        </div>
+      }
+    }
+  </section>
+}

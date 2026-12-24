@@ -65,6 +65,7 @@ async function browser(user, link = '', existing = false, newDevice = false) {
   if (link) {
     await p.setViewportSize({ width: 390, height: 844 });
     await email.waitFor();
+    await expect(p.locator('kb-install-prompt')).toHaveCount(0);
     await expect(p.locator('input')).toHaveCount(existing ? 2 : 1);
     await expect(p.getByText(/^Приглашает /)).toBeVisible();
     if (process.env.KB_SHOTS)
@@ -146,6 +147,10 @@ async function browser(user, link = '', existing = false, newDevice = false) {
   return p;
 }
 async function checkGroupControls(page, role) {
+  await page.getByRole('button', { name: 'Настройки', exact: true }).click();
+  const settings = page.getByRole('dialog', { name: 'Настройки' });
+  await expect(settings.getByRole('region', { name: 'Установка' })).toBeVisible();
+  await page.keyboard.press('Escape');
   const picker = page.getByRole('button', { name: /Сменить кабинет/ });
   await expect(picker).toHaveCount(role === 'student' ? 0 : 1);
   if (role !== 'student')
