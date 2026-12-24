@@ -8,6 +8,9 @@ import { Assignment } from '../../../core/domain/cloud';
 import { groupJournal } from '../../../core/domain/journal';
 import {
   editSummary,
+  isWritten,
+  splitPrompts,
+  writtenChanged,
   lessonNumbers,
   previewAssignment,
   ready,
@@ -55,7 +58,24 @@ export class TeacherEditor implements OnInit {
     materialIds: [],
     createdAt: Date.now(),
   };
-  items: { id: string; text: string }[] = [];
+  items: { id: string; text: string; kind: 'check' | 'written' }[] = [];
+  instruction = '';
+  get writtenCount() {
+    return this.items.filter((t) => t.kind === 'written').length;
+  }
+  get requiresCopy() {
+    return !!this.original && writtenChanged(this.original, this.a);
+  }
+  split(i: number) {
+    const lines = splitPrompts(this.items[i].text);
+    if (lines.length < 2) return;
+    this.items.splice(
+      i,
+      1,
+      ...lines.map((text) => ({ id: crypto.randomUUID(), text, kind: 'written' as const })),
+    );
+    this.change();
+  }
   private timer?: ReturnType<typeof setTimeout>;
   private dirty = false;
   private queue = Promise.resolve();
@@ -92,7 +112,8 @@ export class TeacherEditor implements OnInit {
     );
   }
   update() {
-    if (!this.original || !ready(this.a) || !this.a.deadline || this.saving()) return;
+    if (!this.original || this.requiresCopy || !ready(this.a) || !this.a.deadline || this.saving())
+      return;
     if (
       this.changedWork &&
       !confirm(
@@ -164,7 +185,12 @@ export class TeacherEditor implements OnInit {
       this.a = structuredClone(found);
     } else this.a.group = this.group();
     this.lesson = this.a.lesson;
-    this.items = this.a.tasks.map((text, i) => ({ text, id: this.a.taskIds?.[i] ?? String(i) }));
+    this.instruction = this.a.written?.instruction ?? '';
+    this.items = this.a.tasks.map((text, i) => ({
+      text,
+      id: this.a.taskIds?.[i] ?? String(i),
+      kind: isWritten(this.a, i) ? 'written' : 'check',
+    }));
   }
   words() {
     return catalog.filter((w) => w.lesson === this.lesson);
@@ -226,16 +252,24 @@ export class TeacherEditor implements OnInit {
     this.change();
   }
   add() {
-    this.items.push({ id: crypto.randomUUID(), text: '' });
+    this.items.push({
+      id: crypto.randomUUID(),
+      text: '',
+      kind: this.writtenCount ? 'written' : 'check',
+    });
+    if (this.writtenCount) this.change();
   }
   move(i: number, by: number) {
     this.items.splice(i + by, 0, ...this.items.splice(i, 1));
     this.change();
   }
   change() {
-    const tasks = this.items.filter((t) => t.text.trim());
+    const tasks = this.items.filter((t) => t.text.trim() || t.kind === 'written');
     this.a.tasks = tasks.map((t) => t.text.trim());
     this.a.taskIds = tasks.map((t) => t.id);
+    const taskIds = tasks.filter((t) => t.kind === 'written').map((t) => t.id);
+    if (taskIds.length) this.a.written = { instruction: this.instruction.trim(), taskIds };
+    else delete this.a.written;
     this.dirty = true;
     if (this.original) return;
     this.message.set('Сохраняем…');

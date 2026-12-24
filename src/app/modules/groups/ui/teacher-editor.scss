@@ -13,9 +13,32 @@ input {
   max-width: 100%;
 }
 .item {
-  gap: 6px;
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
 }
-.item textarea {
+.number {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  width: 32px;
+  height: 32px;
+  background: var(--mint);
+  color: var(--green);
+  font-weight: 700;
+}
+.item select {
+  width: auto;
+  max-width: calc(100% - 46px);
+  font-size: 16px;
+}
+.controls {
+  display: flex;
+  margin-left: auto;
+}
+.item textarea,
+.instruction textarea {
+  display: block;
+  margin-top: 8px;
   min-height: 84px;
 }
 .file {

@@ -1,0 +1,96 @@
+@let work = form.submission();
+@let teacher = !!review();
+@let closed = !!group()?.archivedAt && !preview();
+@let editing = teacher ? !!work && !work.commentedAt : !submitted();
+<div class="instruction">
+  <div class="bar wrap">
+    <b>Письменная часть</b>
+    @if (work) {
+      <small>Отправлено · {{ work.submittedAt | date: 'dd.MM.yyyy HH:mm' }}</small>
+    } @else if (!submitted() && !teacher) {
+      <small>Заполнено {{ filled() }} из {{ prompts().length }}</small>
+    }
+  </div>
+  <p>{{ a().written?.instruction }}</p>
+</div>
+@for (prompt of a().tasks; track a().taskIds![$index]; let i = $index) {
+  @let id = a().taskIds![i];
+  @if (written(a(), i)) {
+    <section [attr.data-testid]="'answer-' + (i + 1)" class="line">
+      <b [id]="'prompt-' + id">{{ i + 1 }}. {{ prompt }}</b>
+      @if (work) {
+        <p class="answer">{{ answers().get(id) }}</p>
+        @if (comments().get(id); as note) {
+          <div class="feedback" tabindex="-1">
+            <b>{{ teacher ? 'Личный комментарий' : 'Комментарий преподавателя' }}</b>
+            <p>{{ note }}</p>
+          </div>
+        }
+      }
+      @if (editing && !closed && (context() || preview())) {
+        <textarea
+          #field
+          rows="2"
+          maxlength="4000"
+          [attr.aria-label]="(teacher ? 'Личный комментарий ' : 'Ваш ответ ') + (i + 1)"
+          [attr.aria-describedby]="'prompt-' + id"
+          [attr.aria-invalid]="missing() === id"
+          [placeholder]="teacher ? 'Личный комментарий' : 'Ваш ответ'"
+          [disabled]="form.busy()"
+          [value]="form.values()[id] ?? ''"
+          (focus)="active.set(id)"
+          (input)="edit(id, field.value)"
+        ></textarea>
+        @if (missing() === id) {
+          <small role="alert">Напишите ответ на этот пункт.</small>
+        }
+        @if (active() === id) {
+          <div class="letters" role="group" aria-label="Калмыцкие буквы">
+            @for (letter of letters; track letter) {
+              <button
+                type="button"
+                (pointerdown)="$event.preventDefault()"
+                (click)="insert(field, id, letter)"
+              >
+                {{ letter }}
+              </button>
+            }
+          </div>
+        }
+      }
+    </section>
+  } @else if (checkbox()) {
+    <ng-container *ngTemplateOutlet="checkbox()!; context: { $implicit: i }" />
+  }
+}
+@if (!preview()) {
+  @if (form.message()) {
+    <small role="status">{{ form.message() }}</small>
+  }
+  @if (!work && (submitted() || teacher)) {
+    @if (form.busy()) {
+      <small role="status">Открываем работу…</small>
+    } @else {
+      <button class="link left" (click)="retry.set(retry() + 1)">Открыть ещё раз</button>
+    }
+  }
+  @if (editing && !closed && context()) {
+    <div class="submit">
+      <button
+        class="primary"
+        [disabled]="form.busy() || !study.online() || (teacher && !filled())"
+        (click)="send()"
+      >
+        {{ teacher ? 'Отправить комментарии' : 'Отправить ответы' }}
+      </button>
+      <small>{{
+        teacher
+          ? 'Комментарий увидит только этот ученик.'
+          : 'Ответы увидит преподаватель группы. После отправки изменить их нельзя.'
+      }}</small>
+      @if (!study.online()) {
+        <small>Для отправки подключитесь к сети.</small>
+      }
+    </div>
+  }
+}

@@ -112,45 +112,87 @@
           <h3>Пункты задания</h3>
           <button class="link" (click)="add()">＋ Добавить пункт</button>
         </div>
-        @for (item of items; track item.id; let i = $index) {
-          <div class="bar item">
-            <span>{{ i + 1 }}.</span
-            ><textarea
+        @if (writtenCount) {
+          <label class="instruction"
+            >Инструкция для письменной части
+            <textarea
               rows="2"
-              class="grow"
-              placeholder="Например, прочитать диалог на странице 32"
+              maxlength="4000"
+              placeholder="Переведите с русского на калмыцкий."
+              [(ngModel)]="instruction"
+              (ngModelChange)="change()"
+            ></textarea>
+          </label>
+          @if (writtenCount > 40) {
+            <p role="alert">Оставьте не больше 40 письменных пунктов.</p>
+          } @else if (!instruction.trim() || a.tasks.includes('')) {
+            <small>До назначения заполните инструкцию и каждый письменный пункт.</small>
+          } @else {
+            <small
+              >Ученик отправит все письменные ответы вместе. Их увидите только вы и сам
+              ученик.</small
+            >
+          }
+        }
+        @for (item of items; track item.id; let i = $index) {
+          <div class="item">
+            <div class="bar wrap">
+              <span class="number">{{ i + 1 }}</span>
+              <select
+                [attr.aria-label]="'Тип пункта ' + (i + 1)"
+                [(ngModel)]="item.kind"
+                (ngModelChange)="change()"
+              >
+                <option value="check">Отметить галочкой</option>
+                <option value="written">Письменный ответ</option>
+              </select>
+              <div class="controls">
+                <button
+                  class="icon"
+                  [disabled]="$first"
+                  [attr.aria-label]="'Поднять пункт ' + (i + 1)"
+                  (click)="move(i, -1)"
+                >
+                  <i class="pi pi-arrow-up"></i>
+                </button>
+                <button
+                  class="icon"
+                  [disabled]="$last"
+                  [attr.aria-label]="'Опустить пункт ' + (i + 1)"
+                  (click)="move(i, 1)"
+                >
+                  <i class="pi pi-arrow-down"></i>
+                </button>
+                <button
+                  class="icon"
+                  [attr.aria-label]="'Удалить пункт ' + (i + 1)"
+                  (click)="items.splice(i, 1); change()"
+                >
+                  <i class="pi pi-trash"></i>
+                </button>
+              </div>
+            </div>
+            <textarea
+              rows="2"
+              [attr.maxlength]="item.kind === 'written' ? 4000 : null"
+              [placeholder]="
+                item.kind === 'written'
+                  ? 'Введите вопрос или вставьте несколько предложений, каждое с новой строки'
+                  : 'Например, прочитать диалог на странице 32'
+              "
               [attr.aria-label]="'Пункт ' + (i + 1)"
               [(ngModel)]="item.text"
               (ngModelChange)="change()"
             ></textarea>
-            <div>
-              <button
-                class="icon"
-                [disabled]="$first"
-                [attr.aria-label]="'Поднять пункт ' + (i + 1)"
-                (click)="move(i, -1)"
-              >
-                <i class="pi pi-arrow-up"></i>
-              </button>
-              <button
-                class="icon"
-                [disabled]="$last"
-                [attr.aria-label]="'Опустить пункт ' + (i + 1)"
-                (click)="move(i, 1)"
-              >
-                <i class="pi pi-arrow-down"></i>
-              </button>
-            </div>
-            <button
-              class="icon"
-              [attr.aria-label]="'Удалить пункт ' + (i + 1)"
-              (click)="items.splice(i, 1); change()"
-            >
-              <i class="pi pi-trash"></i>
-            </button>
+            @if (item.kind === 'written' && item.text.trim().includes('\n')) {
+              <button class="link" (click)="split(i)">Разделить по строкам</button>
+            }
+            @if (item.kind === 'written' && item.text.length > 4000) {
+              <small role="alert">Сократите пункт до 4000 символов.</small>
+            }
           </div>
         } @empty {
-          <small>Ученики отмечают пункты вручную. Слова засчитываются автоматически.</small>
+          <small>Добавьте пункт с галочкой или письменным ответом.</small>
         }
       </section>
       @if (a.group) {
@@ -172,7 +214,13 @@
       }
     }
   </fieldset>
-  @if (original && changedWork) {
+  @if (requiresCopy) {
+    <div class="box stack" role="status">
+      <b>Изменилась письменная часть</b>
+      <p>Чтобы сохранить уже отправленные переводы, выдайте новую версию отдельно.</p>
+      <button class="link left" (click)="copy()">Сохранить отдельным черновиком</button>
+    </div>
+  } @else if (original && changedWork) {
     <div class="box stack" role="status">
       <b>Меняется состав задания</b>
       <p>
@@ -182,7 +230,7 @@
       <button class="link left" (click)="copy()">Сохранить отдельным черновиком</button>
     </div>
   }
-  @if (original && summary.changes.length) {
+  @if (original && !requiresCopy && summary.changes.length) {
     <section class="box stack">
       <h3>Что изменилось</h3>
       <p>{{ summary.changes.join(' · ') }}</p>
@@ -212,7 +260,12 @@
       <button
         class="primary"
         [disabled]="
-          saving() || !study.online() || !a.deadline || !ready(a) || !summary.changes.length
+          saving() ||
+          requiresCopy ||
+          !study.online() ||
+          !a.deadline ||
+          !ready(a) ||
+          !summary.changes.length
         "
         (click)="update()"
       >

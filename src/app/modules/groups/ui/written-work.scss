@@ -1,0 +1,65 @@
+:host,
+.line {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.instruction,
+.feedback {
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: var(--mint);
+  color: var(--green);
+}
+.instruction p,
+.feedback p {
+  margin-top: 6px;
+}
+p,
+.line > b {
+  white-space: pre-wrap;
+  line-height: 1.5;
+}
+.line,
+.submit {
+  display: grid;
+  gap: 9px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.line + .line {
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+}
+.line textarea {
+  min-height: 82px;
+  scroll-margin-block: 110px;
+}
+textarea[aria-invalid='true'] {
+  border-color: var(--accent);
+}
+[role='alert'] {
+  color: var(--accent);
+}
+.letters {
+  gap: 5px;
+}
+.letters button {
+  padding: 6px 8px;
+  min-height: 40px;
+  flex: 1;
+  max-width: 52px;
+}
+.answer {
+  padding: 0 0 0 12px;
+  border-left: 3px solid var(--line);
+}
+.feedback {
+  scroll-margin-top: 110px;
+}
+.submit {
+  justify-items: start;
+}
+@media (max-width: 480px) {
+  .submit button {
+    width: 100%;
+  }
+}

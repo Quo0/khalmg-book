@@ -1,4 +1,6 @@
-import { lessonLabel } from '../../../core/domain/assignments';
+import { isWritten, lessonLabel } from '../../../core/domain/assignments';
+import { WrittenWork } from './written-work';
+import { NgTemplateOutlet } from '@angular/common';
 import {
   Component,
   computed,
@@ -23,7 +25,7 @@ import { AssignmentLinks, directionNames } from './assignment-info';
 
 @Component({
   selector: 'kb-student-assignment',
-  imports: [RouterLink, AssignmentLinks],
+  imports: [RouterLink, AssignmentLinks, WrittenWork, NgTemplateOutlet],
   templateUrl: './student-assignment.html',
   styleUrl: './student-assignment.scss',
 })
@@ -45,6 +47,7 @@ export class StudentAssignment {
       ? {
           assignment: a.id,
           student: '',
+          written: undefined,
           count: this.words().filter((w) => w.done).length,
           tasks: this.checked(),
         }
@@ -111,6 +114,7 @@ export class StudentAssignment {
   readonly workStatus = workStatus;
 
   check(a: Assignment, i: number, checked: boolean) {
+    if (isWritten(a, i)) return;
     if (this.preview()) {
       this.checked.update((items) => (checked ? [...items, i] : items.filter((n) => n !== i)));
       return;

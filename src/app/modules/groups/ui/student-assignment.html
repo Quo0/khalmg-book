@@ -60,7 +60,7 @@
           <p>
             Все слова зачтены.
             @if (score.tasks.length < a.tasks.length) {
-              Осталось отметить
+              Осталось выполнить
               {{ quantity(a.tasks.length - score.tasks.length, 'пункт', 'пункта', 'пунктов') }}.
             }
           </p>
@@ -118,25 +118,38 @@
           [max]="a.tasks.length"
           [value]="score.tasks.length"
         ></progress>
-        <small>Отметьте каждый пункт после выполнения.</small>
-        <div>
-          @for (task of a.tasks; track $index; let i = $index) {
-            <label>
-              <input
-                #box
-                type="checkbox"
-                [checked]="score.tasks.includes(i)"
-                (change)="check(a, i, box.checked)"
-              />
-              <span>{{ task }}</span>
-            </label>
-            @if (preview()) {
-              <button class="link" (click)="reportTask.emit(i)">
-                Замечание к пункту {{ i + 1 }}
-              </button>
+        @if (a.written) {
+          <kb-written-work
+            [assignment]="a"
+            [group]="group()"
+            [preview]="!!preview()"
+            [score]="score"
+            [checkbox]="checkItem"
+          />
+        } @else {
+          <small>Отметьте каждый пункт после выполнения.</small>
+          <div>
+            @for (task of a.tasks; track $index; let i = $index) {
+              <ng-container *ngTemplateOutlet="checkItem; context: { $implicit: i }" />
             }
+          </div>
+        }
+        <ng-template #checkItem let-i>
+          <label>
+            <input
+              #box
+              type="checkbox"
+              [checked]="score.tasks.includes(i)"
+              (change)="check(a, i, box.checked)"
+            />
+            <span>{{ a.tasks[i] }}</span>
+          </label>
+          @if (preview()) {
+            <button class="link" (click)="reportTask.emit(i)">
+              Замечание к пункту {{ i + 1 }}
+            </button>
           }
-        </div>
+        </ng-template>
       </section>
     }
   </div>

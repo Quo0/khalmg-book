@@ -2,6 +2,7 @@ import { checkWorkspaces } from './check-workspaces.mjs';
 import { checkGroupArchive, checkGroupListEdges } from './check-group-archive.mjs';
 import { checkMaterials } from './check-materials.mjs';
 import { checkTeacherJournal } from './check-teacher-journal.mjs';
+import { checkWrittenWork } from './check-written-work.mjs';
 import { checkBookAudio } from './check-book-audio.mjs';
 import { checkCardReviews, checkTeacherPreview } from './check-card-reviews.mjs';
 import { checkWordAudio } from './check-word-audio.mjs';
@@ -165,6 +166,7 @@ async function checkGroupControls(page, role) {
   }
 }
 try {
+  await checkWrittenWork({ account, browser, db, url });
   const owner = await account(false, true);
   const admin = await browser(owner);
   await admin.setViewportSize({ width: 390, height: 844 });
