@@ -13,6 +13,7 @@
   --mint: #253f38;
   --sand: #513f29;
   --gold: #ffbf65;
+  --tour-ring: #c2a6ff;
 }
 :root {
   color-scheme: light;
@@ -27,6 +28,7 @@
   --mint: #e2eee7;
   --sand: #fbefd5;
   --gold: #9e681b;
+  --tour-ring: #6335e4;
   --radius: 20px;
   --header-height: 72px;
   scrollbar-gutter: stable;
@@ -248,8 +250,27 @@ body:not(:has(dialog[open])) {
     main[data-tour-step='#{$step}'] [data-tour-target='#{$step}']:not(:disabled) {
       box-shadow:
         0 0 0 2px var(--paper),
-        0 0 0 4px var(--green);
+        0 0 0 5px var(--tour-ring),
+        0 0 0 9px color-mix(in srgb, var(--tour-ring) 18%, transparent);
       scroll-margin-block: calc(var(--header-height) + 16px) 140px;
+      &:focus-visible {
+        outline-offset: 6px;
+      }
+      @media (forced-colors: active) {
+        outline: 3px solid Highlight;
+        outline-offset: 2px;
+      }
+    }
+  }
+  // В узкой полосе вкладок внешняя рамка обрезается при прокрутке.
+  @media (max-width: 600px) {
+    main[data-tour-step='journal'] [data-tour-target='journal']:not(:disabled) {
+      background: var(--tour-ring);
+      color: var(--paper);
+      border-color: transparent;
+      border-radius: 8px;
+      padding-inline: 5px;
+      box-shadow: none;
     }
   }
 }
