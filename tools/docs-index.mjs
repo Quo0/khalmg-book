@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 const raw = fs.readFileSync('ROADMAP.md', 'utf8').replaceAll('\r\n', '\n');
 const table = raw.split('\nДля работы по веткам')[0].trim();
 const rows = table.split('\n').filter((l) => l.startsWith('| [P'));
-assert.equal(rows.length, 66);
+assert.equal(rows.length, 67);
 for (const [i, row] of rows.entries()) {
   const id = 'P' + String(i).padStart(2, '0');
   const filename = 'docs/tasks/' + id + '.md';
