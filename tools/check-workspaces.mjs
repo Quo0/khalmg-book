@@ -114,7 +114,7 @@ export async function checkWorkspaces(admin, t, teacher, url, send) {
   const teacherHeader = await checkHeader(admin);
   expect(teacherHeader).toEqual(student);
   await admin.getByPlaceholder('Название группы').fill('Группа коллеги');
-  await admin.getByRole('button', { name: 'Создать группу' }).click();
+  await admin.getByRole('button', { name: 'Создать группу', exact: true }).click();
   await expect(admin.getByRole('heading', { name: 'Группа коллеги' })).toBeVisible();
   await admin.getByRole('button', { name: 'Пригласить', exact: true }).click();
   const link = await send(admin, 'Анна', teacher.email);
