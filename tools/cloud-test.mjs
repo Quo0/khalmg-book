@@ -589,9 +589,10 @@ try {
   await preview.getByRole('button', { name: 'Выбор ответа' }).click();
   await expect(preview.locator('.quiz-option')).toHaveCount(4);
   await preview.getByRole('button', { name: 'Оставить замечание' }).click();
-  const answerNumber = (await preview.getByRole('dialog').innerText()).match(
-    /Правильный ответ по ключу · ([1-4])/,
-  )[1];
+  const contextText = preview.getByRole('dialog').locator('.context p');
+  const keyPattern = /Правильный ответ по ключу · ([1-4])/;
+  await expect(contextText).toHaveText(keyPattern);
+  const answerNumber = (await contextText.textContent()).match(keyPattern)[1];
   await t.keyboard.press('Escape');
   await preview
     .locator('.quiz-option')

@@ -39,6 +39,7 @@ try {
   for (const client of [t, s, o, admin.firestore()]) {
     for (const path of [
       'cardReviews/a',
+      'cardChecks/teacher',
       'cardReviewOps/o',
       'cardReviewGrants/g',
       'questions/q',
