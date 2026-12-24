@@ -51,6 +51,7 @@
   @if (g.archivedAt) {
     <button
       class="outline restore"
+      data-tour-target="groups"
       [disabled]="saving() || !study.online()"
       (click)="changeArchive(false)"
     >
@@ -59,6 +60,7 @@
   } @else if (!compact()) {
     <button
       class="outline invite"
+      data-tour-target="invite"
       aria-label="Пригласить"
       title="Пригласить"
       (click)="openView.emit('invite')"

@@ -10,6 +10,7 @@
     <input
       class="grow"
       placeholder="Название группы"
+      data-tour-target="groups"
       name="title"
       aria-label="Название группы"
       maxlength="100"
@@ -44,8 +45,11 @@
   } @else {
     <div class="bar wrap">
       <h1>Мои черновики</h1>
-      <button class="primary" (click)="open('new')">＋ Новое задание</button>
+      <button class="primary" data-tour-target="assignment" (click)="open('new')">
+        ＋ Новое задание
+      </button>
     </div>
+    <kb-tour-hint screen="drafts" />
     <kb-assignment-table [drafts]="true" />
   }
 } @else if (workspace.teacher() && !current()) {
@@ -223,6 +227,7 @@
       @for (tab of tabs; track tab.key) {
         @if (tab.key !== 'questions' || canReadQuestions()) {
           <button
+            [attr.data-tour-target]="tab.key === 'journal' ? 'journal' : null"
             [attr.aria-current]="
               (view() === 'new' ? 'assignments' : view()) === tab.key ? 'page' : null
             "
@@ -242,7 +247,7 @@
       !compact() &&
       (view() === 'journal' || view() === 'assignments')
     ) {
-      <button class="primary new-work" (click)="open('new')">
+      <button class="primary new-work" data-tour-target="assignment" (click)="open('new')">
         <i class="pi pi-plus" aria-hidden="true"></i>Новое задание
       </button>
     }
@@ -255,6 +260,12 @@
     </a>
   }
   @for (single of [g]; track single.id) {
+    @if (
+      workspace.teacher() &&
+      (view() === 'questions' || view() === 'materials' || view() === 'invite')
+    ) {
+      <kb-tour-hint [screen]="g.archivedAt ? 'closed' : view() === 'invite' ? 'invite' : 'group'" />
+    }
     @switch (view()) {
       @case ('questions') {
         <kb-question-list [group]="single.id" />

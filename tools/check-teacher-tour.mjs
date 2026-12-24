@@ -1,0 +1,103 @@
+import { expect } from '@playwright/test';
+
+const button = (p, name) => p.getByRole('button', { name, exact: true });
+const hint = (p) => p.getByRole('region', { name: 'Первые шаги' });
+const help = (p) => p.getByRole('dialog', { name: 'Помощь преподавателю' });
+const start = 'Показать первые шаги';
+
+async function snapshot(db) {
+  const collections = [
+    'groups',
+    'invites',
+    'work',
+    'events',
+    'scores',
+    'cardReviews',
+    'questions',
+    'writtenWork',
+  ];
+  return Promise.all(
+    collections.map(async (id) => {
+      const result = await db.collectionGroup(id).get();
+      return result.docs.map((doc) => doc.updateTime.toMillis());
+    }),
+  );
+}
+
+export async function checkTeacherTour(page, db) {
+  const title = page.getByPlaceholder('Название группы');
+  const original = page.url();
+  const before = await snapshot(db);
+  const card = hint(page);
+  await expect(button(page, start)).toBeVisible();
+  await button(page, start).press('Enter');
+  await expect(card).toContainText('рабочем кабинете');
+  await expect(title).not.toHaveCSS('box-shadow', 'none');
+  await expect(page.getByRole('region', { name: 'Установка на телефон' })).toHaveCount(0);
+  for (let i = 1; i <= 5; i++) {
+    await expect(card).toContainText(i + ' из 5');
+    await expect(card.getByRole('heading')).toBeFocused();
+    if (i === 3) await expect(card).toContainText('Мои черновики заданий');
+    if (i === 2) await page.keyboard.press('Escape');
+    else await button(card, 'Продолжить позже').click();
+    await expect(card).toHaveCount(0);
+    const resume = button(page, 'Продолжить тур');
+    await expect(resume).toBeFocused();
+    await resume.click();
+    await expect(card).toContainText(i + ' из 5');
+    if (i === 3) {
+      await button(card, 'Подробнее').click();
+      await expect(
+        help(page).getByRole('heading', { name: /Подготовить и назначить/ }),
+      ).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(button(card, 'Подробнее')).toBeFocused();
+      await expect(card).toContainText('3 из 5');
+      await button(card, 'Назад').click();
+      await expect(card).toContainText('2 из 5');
+      await button(card, 'Далее').click();
+    }
+    await button(card, i === 5 ? 'Завершить' : i === 1 ? 'Пропустить шаг' : 'Далее').click();
+  }
+  await expect(button(page, start)).toBeFocused();
+  await expect(title).toHaveCSS('box-shadow', 'none');
+  await expect(title).toHaveValue('Группа A');
+  await expect(page).toHaveURL(original);
+  expect(await snapshot(db)).toEqual(before);
+  await button(page, start).click();
+  await expect(card).toContainText('1 из 5');
+  await button(card, 'Далее').click();
+}
+
+export async function checkTourInvite(page) {
+  await expect(hint(page)).toContainText('Личную ссылку');
+  await expect(page.getByPlaceholder('Имя', { exact: true })).not.toHaveCSS('box-shadow', 'none');
+  await button(hint(page), 'Далее').click();
+}
+
+export async function checkTourDraft(page) {
+  const card = hint(page);
+  // После полной навигации в проверках материалов тур ждёт явного продолжения.
+  await expect(card).toHaveCount(0);
+  await button(page, 'Как составить задание').click();
+  await button(help(page), 'Все разделы').first().click();
+  await button(help(page), 'Первое занятие').click();
+  await button(help(page), 'Продолжить тур').click();
+  await expect(card).toContainText('3 из 5');
+  await expect(card).toContainText('автоматически');
+  await expect(page.getByPlaceholder('Название задания')).not.toHaveCSS('box-shadow', 'none');
+  await button(card, 'Далее').click();
+  await expect(card).toContainText('Глазами ученика');
+  await button(card, 'Далее').click();
+  await button(card, 'Завершить').click();
+  await expect(card).toHaveCount(0);
+}
+
+export async function checkTourArchive(page) {
+  await button(page, 'Помощь по разделу').click();
+  await button(help(page), 'Все разделы').first().click();
+  await button(help(page), 'Первое занятие').click();
+  await button(help(page), start).click();
+  await expect(hint(page)).toContainText('Вернуть в активные');
+  await button(hint(page), 'Продолжить позже').click();
+}

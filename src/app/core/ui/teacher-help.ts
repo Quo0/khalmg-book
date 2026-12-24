@@ -11,6 +11,7 @@ import {
 import { marked } from 'marked';
 import guide from '../../../../docs/teacher/index.md';
 import { TeacherHelp } from '../application/teacher-help';
+import { TourStart } from './tour-hint';
 import { GuideArticle, GuideTopic, readGuide, searchGuide } from '../domain/teacher-guide';
 
 const articles = readGuide(guide);
@@ -31,6 +32,7 @@ const icons: Record<GuideTopic, string> = {
 
 @Component({
   selector: 'kb-teacher-help',
+  imports: [TourStart],
   templateUrl: './teacher-help.html',
   styleUrl: './teacher-help.scss',
   encapsulation: ViewEncapsulation.None,

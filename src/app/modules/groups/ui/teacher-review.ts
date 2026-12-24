@@ -18,7 +18,11 @@ import { HelpLink } from '../../../core/ui/help-link';
       @if (assignment().words.length) {
         <button [attr.aria-pressed]="tab() === 'cards'" (click)="tab.set('cards')">Карточки</button>
       }
-      <button [attr.aria-pressed]="tab() === 'preview'" (click)="tab.set('preview')">
+      <button
+        data-tour-target="preview"
+        [attr.aria-pressed]="tab() === 'preview'"
+        (click)="tab.set('preview')"
+      >
         Глазами ученика
       </button>
     </div>

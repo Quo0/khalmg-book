@@ -1,0 +1,67 @@
+@if (tour.step(); as step) {
+  <section aria-label="Первые шаги" (keydown.escape)="$event.stopPropagation(); stop()">
+    <div class="topline">
+      <span class="count"
+        ><i class="pi pi-compass" aria-hidden="true"></i>{{ index() + 1 }} из
+        {{ steps.length }}</span
+      >
+      <div class="track" aria-hidden="true">
+        @for (key of steps; track key) {
+          <span [class.filled]="$index <= index()"></span>
+        }
+      </div>
+      <button type="button" class="pause" (click)="stop()">
+        <i class="pi pi-pause" aria-hidden="true"></i>Продолжить позже
+      </button>
+    </div>
+    <h2
+      #heading
+      tabindex="-1"
+      aria-live="polite"
+      aria-atomic="true"
+      [attr.aria-label]="'Шаг ' + (index() + 1) + ' из ' + steps.length + '. ' + titles[step]"
+    >
+      {{ titles[step] }}
+    </h2>
+    @if (index() === 0) {
+      <p class="note">
+        Вы в рабочем кабинете. Действия с группой настоящие. Любой шаг можно пропустить.
+      </p>
+    }
+    <p>
+      {{ message() }}
+      <button
+        #article
+        type="button"
+        class="more"
+        aria-haspopup="dialog"
+        (click)="help.open(step, article)"
+      >
+        Подробнее
+      </button>
+    </p>
+    <div class="controls">
+      @if (index() > 0) {
+        <button
+          type="button"
+          class="previous"
+          aria-label="Назад"
+          title="Назад"
+          (click)="tour.back()"
+        >
+          <i class="pi pi-arrow-left" aria-hidden="true"></i>
+        </button>
+      }
+      @if (index() < steps.length - 1) {
+        <button type="button" class="skip" (click)="tour.skip()">Пропустить шаг</button>
+        <button type="button" class="action" (click)="tour.next()">
+          Далее<i class="pi pi-arrow-right" aria-hidden="true"></i>
+        </button>
+      } @else {
+        <button type="button" class="action" (click)="stop(true)">
+          Завершить<i class="pi pi-check" aria-hidden="true"></i>
+        </button>
+      }
+    </div>
+  </section>
+}

@@ -19,12 +19,15 @@
     </button>
   </div>
 }
-<main>
+<main tabindex="-1" [attr.data-tour-step]="tour.step()">
   @if (!study.ready()) {
     <p role="status">Открываем Хальмг book…</p>
   } @else if (token && !study.user()?.local) {
     <kb-access [token]="token" />
   } @else if (study.user()) {
+    @if (tour.step() && !inGroups()) {
+      <kb-tour-hint screen="outside" />
+    }
     <router-outlet /><kb-audio />
   } @else {
     <kb-access token="" />

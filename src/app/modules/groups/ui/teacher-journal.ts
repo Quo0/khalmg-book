@@ -15,6 +15,7 @@ import { WrittenWork } from './written-work';
 import { AssignmentInfo } from './assignment-info';
 import { TeacherReview } from './teacher-review';
 import { JournalCell } from './journal-cell';
+import { TourHint } from '../../../core/ui/tour-hint';
 
 @Component({
   selector: 'kb-teacher-journal',
@@ -26,6 +27,7 @@ import { JournalCell } from './journal-cell';
     AssignmentInfo,
     TeacherReview,
     JournalCell,
+    TourHint,
     WrittenWork,
   ],
   templateUrl: './teacher-journal.html',

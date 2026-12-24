@@ -1,4 +1,10 @@
 @let data = journal();
+@if (mode() === 'teach') {
+  <kb-tour-hint
+    [screen]="group().archivedAt ? 'closed' : view() === 'journal' ? 'journal' : 'group'"
+    [results]="!member() && !detail() && !!data.rows.length && !!columns().length"
+  />
+}
 <kb-assignment-recall #recall [group]="group()" />
 <ng-template #name let-m let-i="index">
   <button class="person" (click)="details(m)">

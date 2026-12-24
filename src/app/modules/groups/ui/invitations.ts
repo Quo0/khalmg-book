@@ -24,6 +24,7 @@ import { InviteRequest } from '../../../core/domain/cloud';
     >
       <input
         placeholder="Имя"
+        data-tour-target="invite"
         aria-label="Имя"
         [(ngModel)]="name"
         name="name"

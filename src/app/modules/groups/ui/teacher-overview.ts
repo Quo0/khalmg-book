@@ -8,14 +8,17 @@ import { QuestionsService } from '../../../core/application/questions.service';
 import { deadlineDate, quantity } from '../../../core/ui/format';
 import { InstallPrompt } from '../../../core/ui/install-prompt';
 import { HelpLink } from '../../../core/ui/help-link';
+import { TourHint, TourStart } from '../../../core/ui/tour-hint';
+import { TeacherTour } from '../../../core/application/teacher-tour';
 
 @Component({
   selector: 'kb-teacher-overview',
-  imports: [RouterLink, FormsModule, DatePipe, InstallPrompt, HelpLink],
+  imports: [RouterLink, FormsModule, DatePipe, InstallPrompt, HelpLink, TourHint, TourStart],
   templateUrl: './teacher-overview.html',
   styleUrl: './teacher-overview.scss',
 })
 export class TeacherOverviewPage {
+  readonly tour = inject(TeacherTour);
   readonly data = input.required<TeacherOverview>();
   readonly last = input<string | null>();
   readonly archived = input(false);

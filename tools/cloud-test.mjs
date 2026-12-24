@@ -8,6 +8,7 @@ import { checkCardReviews, checkTeacherPreview } from './check-card-reviews.mjs'
 import { checkWordAudio } from './check-word-audio.mjs';
 import { checkQuestions } from './check-questions.mjs';
 import { checkTeacherHelp, checkHelpArticle, checkReaderHelp } from './check-teacher-help.mjs';
+import { checkTeacherTour, checkTourInvite, checkTourDraft } from './check-teacher-tour.mjs';
 import { checkGroupOverview, checkGroupTasks } from './check-student-groups.mjs';
 import { createRequire } from 'node:module';
 import { chromium, expect } from '@playwright/test';
@@ -219,6 +220,7 @@ try {
     await route.continue();
   });
   await titleField.fill('Группа A');
+  await checkTeacherTour(t, db);
   await checkHelpArticle(t, 'Как создать группу', /Создать группу/);
   await expect(titleField).toHaveValue('Группа A');
   expect(calls).toHaveLength(0);
@@ -236,6 +238,7 @@ try {
   expect(calls[0].requestId).toBeTruthy();
   const email = randomUUID() + '@example.test';
   await t.getByPlaceholder('Имя', { exact: true }).fill('Мария');
+  await checkTourInvite(t);
   await checkHelpArticle(t, 'Помощь по разделу', /Пригласить ученика/);
   await expect(t.getByPlaceholder('Имя', { exact: true })).toHaveValue('Мария');
   await expect(t.getByLabel('Ссылка на приглашение')).toHaveCount(0);
@@ -283,6 +286,7 @@ try {
   await t.getByRole('button', { name: 'Выбрать все · 45' }).click();
   await expect(t.getByText('Всего слов · 46')).toBeVisible();
   await checkHelpArticle(t, 'Как составить задание', /Подготовить и назначить/);
+  await checkTourDraft(t);
   await expect(t.getByPlaceholder('Название задания')).toHaveValue('К пятнице');
   await expect(t.getByText('Всего слов · 46')).toBeVisible();
   await t.getByRole('button', { name: 'Проверить задание' }).click();

@@ -23,6 +23,7 @@ import { MaterialList } from '../../materials/ui/material-list';
 import { MaterialComposer } from '../../materials/ui/material-composer';
 import { QuestionList } from '../../questions/ui/question-list';
 import { HelpLink } from '../../../core/ui/help-link';
+import { TourHint } from '../../../core/ui/tour-hint';
 import type { GuideTopic } from '../../../core/domain/teacher-guide';
 @Component({
   imports: [
@@ -41,6 +42,7 @@ import type { GuideTopic } from '../../../core/domain/teacher-guide';
     MaterialList,
     QuestionList,
     HelpLink,
+    TourHint,
   ],
   templateUrl: './group.html',
   styleUrl: './group.scss',

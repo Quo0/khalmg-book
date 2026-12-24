@@ -240,6 +240,19 @@ main > router-outlet + * {
   flex-direction: column;
   gap: 20px;
 }
+body:has(dialog[open]) kb-tour-hint {
+  visibility: hidden;
+}
+body:not(:has(dialog[open])) {
+  @each $step in groups, invite, assignment, preview, journal {
+    main[data-tour-step='#{$step}'] [data-tour-target='#{$step}']:not(:disabled) {
+      box-shadow:
+        0 0 0 2px var(--paper),
+        0 0 0 4px var(--green);
+      scroll-margin-block: calc(var(--header-height) + 16px) 140px;
+    }
+  }
+}
 .heading {
   margin-bottom: 4px;
   flex-wrap: wrap;

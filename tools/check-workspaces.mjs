@@ -113,6 +113,16 @@ export async function checkWorkspaces(admin, t, teacher, url, send) {
   await expect(admin.getByPlaceholder('Название группы')).toBeVisible();
   const teacherHeader = await checkHeader(admin);
   expect(teacherHeader).toEqual(student);
+  const hint = admin.getByRole('region', { name: 'Первые шаги' });
+  await admin.getByRole('button', { name: 'Показать первые шаги' }).click();
+  await hint.getByRole('button', { name: 'Далее' }).click();
+  await chooseMode(admin, 'Ученик');
+  await expect(hint).toHaveCount(0);
+  await chooseMode(admin, 'Преподаватель');
+  await expect(hint).toHaveCount(0);
+  await admin.getByRole('button', { name: 'Продолжить тур' }).click();
+  await expect(hint).toContainText('2 из 5');
+  await hint.getByRole('button', { name: 'Продолжить позже' }).click();
   await admin.getByPlaceholder('Название группы').fill('Группа коллеги');
   await admin.getByRole('button', { name: 'Создать группу', exact: true }).click();
   await expect(admin.getByRole('heading', { name: 'Группа коллеги' })).toBeVisible();

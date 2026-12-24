@@ -6,18 +6,28 @@ import { Access, invitationToken } from './modules/groups/ui/access';
 import { Workspace } from './core/application/workspace';
 import { Player } from './modules/materials/application/player';
 import { Component, effect, ElementRef, inject, viewChild } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
+import { Router, RouterOutlet } from '@angular/router';
+import { TourHint } from './core/ui/tour-hint';
+import { TeacherTour } from './core/application/teacher-tour';
 import { StudyService } from './core/application/study.service';
 import { AppHeader } from './core/ui/app-header';
 import { AudioPanel } from './modules/materials/ui/audio';
 @Component({
   selector: 'app-root',
   host: { '(window:hashchange)': 'openInvitation()' },
-  imports: [RouterOutlet, AppHeader, AudioPanel, Access, Settings, TeacherHelpDialog],
+  imports: [RouterOutlet, AppHeader, AudioPanel, Access, Settings, TeacherHelpDialog, TourHint],
   templateUrl: './app.html',
 })
 export class App {
   readonly help = inject(TeacherHelp);
+  readonly tour = inject(TeacherTour);
+  private readonly router = inject(Router);
+  inGroups() {
+    return (
+      this.router.lastSuccessfulNavigation()?.finalUrl?.root.children['primary']?.segments[0]
+        ?.path === 'group'
+    );
+  }
   private readonly helpError = viewChild<ElementRef<HTMLDialogElement>>('helpError');
   study = inject(StudyService);
   theme = localStorage.getItem('kb-theme') || 'system';

@@ -1,4 +1,5 @@
 @if (missing) {
+  <kb-tour-hint screen="missing" />
   <p class="box">Задание недоступно для редактирования.</p>
 } @else if (workspace.teacher() && review(); as preview) {
   <div class="bar wrap">
@@ -8,6 +9,7 @@
   @if (a.group !== preview.group && a.materialIds?.length) {
     <small>Вложения исходной группы не попадут в это задание.</small>
   }
+  <kb-tour-hint screen="review" />
   <kb-teacher-review [assignment]="preview" />
 } @else {
   <div class="bar wrap">
@@ -24,11 +26,13 @@
         class="outline"
         [disabled]="saving() || !(a.words.length || a.tasks.length || a.materialIds?.length)"
         (click)="openReview()"
+        data-tour-target="preview"
       >
         <i class="pi pi-eye" aria-hidden="true"></i> Проверить задание
       </button>
     }
   </div>
+  <kb-tour-hint [screen]="original ? 'edit' : 'editor'" />
   <fieldset class="stack" [disabled]="saving()">
     @if (original) {
       <section class="box stack">
@@ -46,6 +50,7 @@
         <label
           >Название<input
             placeholder="Название задания"
+            data-tour-target="assignment"
             maxlength="160"
             [(ngModel)]="a.title"
             (ngModelChange)="change()"

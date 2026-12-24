@@ -39,6 +39,9 @@
           {{ query() ? 'К результатам поиска' : 'Все разделы' }}
         </button>
         <h3>{{ article.title }}</h3>
+        @if (article.id === 'start') {
+          <kb-tour-start (launched)="panel.close()" />
+        }
         <article [innerHTML]="html()" (click)="follow($event)"></article>
         <button type="button" class="link" (click)="show()">
           {{ query() ? 'К результатам поиска' : 'Все разделы' }}

@@ -1,4 +1,5 @@
 import { expect } from '@playwright/test';
+import { checkTourArchive } from './check-teacher-tour.mjs';
 
 export async function checkGroupArchive(teacher, devices, url, group, work, student) {
   const button = (p, name) => p.getByRole('button', { name, exact: true });
@@ -15,6 +16,7 @@ export async function checkGroupArchive(teacher, devices, url, group, work, stud
   await button(teacher, 'Завершить группу').click();
   await button(dialog, 'Завершить группу').click();
   await expect(button(teacher, 'Вернуть в активные')).toBeVisible({ timeout: 15000 });
+  await checkTourArchive(teacher);
   await expect(button(teacher, 'Новое задание')).toHaveCount(0);
   if (process.env.KB_SHOTS)
     await teacher.screenshot({ path: '.local/p61-archived.png', fullPage: true });

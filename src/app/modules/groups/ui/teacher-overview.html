@@ -16,19 +16,25 @@
     <span>Обновить</span>
   </button>
   @if (!creating()) {
-    <button class="primary" (click)="create.emit()">
+    <button class="primary" data-tour-target="groups" (click)="create.emit()">
       <i class="pi pi-plus" aria-hidden="true"></i>Создать группу
     </button>
   }
 </div>
 <div class="bar wrap">
-  <a class="link left" routerLink="/group" [queryParams]="{ mode: 'teach', view: 'assignments' }"
+  <a
+    class="link left"
+    data-tour-target="assignment"
+    routerLink="/group"
+    [queryParams]="{ mode: 'teach', view: 'assignments' }"
     ><i class="pi pi-file-edit"></i> Мои черновики заданий</a
   >
   <kb-help-link />
+  <kb-tour-start />
 </div>
+<kb-tour-hint [screen]="archived() ? 'archive' : 'overview'" />
 <ng-content />
-@if (!archived() && (!creating() || !info.active.length)) {
+@if (!tour.step() && !archived() && (!creating() || !info.active.length)) {
   <kb-install-prompt placement="home" />
 }
 @if (info.active.length || info.archived.length) {
