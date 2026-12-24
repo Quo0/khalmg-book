@@ -24,7 +24,7 @@
 
 ---
 
-## 1. Один текст и поиск по смыслу запроса
+## 1. Один текст и поиск по словам
 
 **Файлы** — `docs/teacher/index.md`, `angular.json`, `src/markdown.d.ts`, `package.json`, `package-lock.json`. Создать `src/app/core/domain/teacher-guide.ts` и `teacher-guide.spec.ts` рядом.
 
@@ -48,6 +48,8 @@ expect(searchGuide(articles, 'несуществующая фраза')).toHaveL
 ## 2. Помощь без потери места
 
 **Файлы** — создать `src/app/core/ui/teacher-help.{ts,html,scss}` и `src/app/core/application/teacher-help.ts`. В `src/app/` подключить диалог в `app.{ts,html}`, входы в `modules/settings/ui/settings.{ts,html}`, `modules/groups/ui/teacher-overview.{ts,html}`, `group.{ts,html}`, `teacher-editor.{ts,html}`, `assignment-publisher.ts` и `modules/review/ui/review-queue.{ts,html}`. Браузерные тесты — `tools/cloud-test.mjs`, `tools/cloud-build.test.mjs`.
+
+При параллельной подготовке P67 и P68 начать с текста и поиска. Изменения настроек, обзора групп и `tools/cloud-test.mjs` вносить по очереди на общей ревизии с учётом уже подключённых кнопок.
 
 **Контракт** — `TeacherHelp.open(topic: GuideTopic, trigger: HTMLElement): void` и `close(): void`. Диалог получает только ключ статьи и элемент для возврата фокуса. В `group.html` карту разделов строить по текущей вкладке, для `invite` открывать статью о приглашении.
 

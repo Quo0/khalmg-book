@@ -8,7 +8,7 @@
 
 **Стек** — Angular standalone, signals, TypeScript, Vitest, Playwright.
 
-**Спецификация** — [P69](../../tasks/P69) и интерфейс справки из P68.
+**Спецификация** — [P69](../../tasks/P69) и [интерфейс справки из P68](./2026-12-24-teacher-guide).
 
 ## Общие ограничения
 

@@ -5,6 +5,7 @@ export default defineConfig({
   description: 'Практический курс калмыцкого языка',
   themeConfig: {
     nav: [
+      { text: 'Преподавателю', link: '/teacher/' },
       { text: 'Фазы', link: '/tasks/' },
       { text: 'Проверки', link: '/testing/' },
     ],
@@ -13,6 +14,8 @@ export default defineConfig({
         text: 'Приложение',
         items: [
           { text: 'Начало', link: '/' },
+          { text: 'Установка на телефон', link: '/install/' },
+          { text: 'Преподавателю', link: '/teacher/' },
           { text: 'План', link: '/tasks/' },
           { text: 'Архитектура', link: '/architecture/' },
           { text: 'Firebase', link: '/architecture/firebase' },
