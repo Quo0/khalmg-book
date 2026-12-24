@@ -14,12 +14,12 @@
   #panel
   aria-labelledby="remark-title"
   (cancel)="saving() ? $event.preventDefault() : null"
-  (close)="word.set(undefined)"
+  (close)="word.set(undefined); exercise.set(undefined)"
 >
-  @if (word(); as w) {
+  @if (word() || exercise()) {
     <div class="stack">
       <header class="bar">
-        <h2 id="remark-title">Замечание к карточке</h2>
+        <h2 id="remark-title">{{ word() ? 'Замечание к карточке' : 'Замечание к упражнению' }}</h2>
         <button
           type="button"
           class="icon"
@@ -42,32 +42,40 @@
       } @else {
         <div class="fields stack">
           <div class="context">
-            <small>Урок {{ w.lesson }} · стр. {{ w.page }}</small>
-            <div>
-              <strong lang="xal">{{ w.word }}</strong> · {{ w.ru }}
-            </div>
-            @if (scene.hasValue()) {
-              @let art = scene.value();
-              @if (art.caption) {
-                <small>Подпись · {{ art.caption.replaceAll('[', '').replaceAll(']', '') }}</small>
-              }
-              <div class="frames">
-                @if (art.frames.length > 1) {
-                  <button class="outline" [attr.aria-pressed]="frame === -1" (click)="frame = -1">
-                    Вся сцена
-                  </button>
-                }
-                @for (f of art.frames; track $index) {
-                  <button
-                    [disabled]="saving()"
-                    [attr.aria-label]="'Кадр ' + ($index + 1)"
-                    [attr.aria-pressed]="$index === frame"
-                    (click)="frame = $index"
-                  >
-                    <img [src]="f.photo.src" alt="" />
-                  </button>
-                }
+            @if (context) {
+              <small>Администратор увидит</small>
+              <p style="white-space: pre-line">{{ context }}</p>
+            }
+            @if (word(); as w) {
+              <small>Урок {{ w.lesson }} · стр. {{ w.page }}</small>
+              <div>
+                <strong lang="xal">{{ w.word }}</strong> · {{ w.ru }}
               </div>
+              @if (scene.hasValue()) {
+                @let art = scene.value();
+                @if (art.caption) {
+                  <small>Подпись · {{ art.caption.replaceAll('[', '').replaceAll(']', '') }}</small>
+                }
+                <div class="frames">
+                  @if (art.frames.length > 1) {
+                    <button class="outline" [attr.aria-pressed]="frame === -1" (click)="frame = -1">
+                      Вся сцена
+                    </button>
+                  }
+                  @for (f of art.frames; track $index) {
+                    <button
+                      [disabled]="saving()"
+                      [attr.aria-label]="'Кадр ' + ($index + 1)"
+                      [attr.aria-pressed]="$index === frame"
+                      (click)="frame = $index"
+                    >
+                      <img [src]="f.photo.src" alt="" />
+                    </button>
+                  }
+                </div>
+              }
+            } @else {
+              <small>Урок {{ exercise() }}</small>
             }
           </div>
           <fieldset class="stack" [disabled]="saving()">
@@ -78,7 +86,7 @@
                 }
               </select></label
             >
-            @if (category === 'Произношение') {
+            @if (category === 'Произношение' && word(); as w) {
               @if (audioId) {
                 <kb-review-media
                   [path]="'bookAudio/' + w.id + '/' + audioId"
@@ -93,7 +101,7 @@
                 [(ngModel)]="text"
                 rows="3"
                 maxlength="3000"
-                placeholder="Что не так с карточкой?"
+                placeholder="Опишите проблему"
                 required
               ></textarea>
             </label>

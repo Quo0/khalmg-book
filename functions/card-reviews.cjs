@@ -1,5 +1,6 @@
 const { onCall, HttpsError } = require('firebase-functions/v2/https');
 const { randomUUID } = require('node:crypto');
+const { FieldValue } = require('firebase-admin/firestore');
 const { check, uuid, prepare, file } = require('./review-media.cjs');
 const counts = [
   38, 45, 46, 45, 53, 53, 50, 52, 53, 47, 53, 50, 54, 46, 51, 42, 53, 51, 51, 48, 46, 51, 42, 47,
@@ -11,17 +12,26 @@ const categories = [
   'Слово или перевод',
   'Транскрипция',
   'Произношение',
+  'Неверный перевод',
+  'Неверный правильный ответ',
+  'Несколько допустимых ответов',
+  'Некорректные варианты ответа',
+  'Непонятная формулировка',
+  'Ошибка в упражнении',
   'Другое',
 ];
-function snapshot(c, field) {
-  const word = field(c?.id);
+function wordLesson(word) {
   const match = /^p1-([1-9]|1\d|2[0-5])-(extra-)?([1-9]\d?)$/.exec(word);
   check(
     match &&
       (!match[2] || match[1] === '21') &&
       +match[3] <= (match[2] ? 7 : counts[+match[1] - 1]),
   );
-  const lesson = +match[1];
+  return +match[1];
+}
+function snapshot(c, field) {
+  const word = field(c?.id);
+  const lesson = wordLesson(word);
   check(Number.isInteger(c.page) && c.page > 0 && c.page <= 329);
   check(
     Array.isArray(c.keys) &&
@@ -43,19 +53,38 @@ function snapshot(c, field) {
     version: field(c.version, 100),
   };
 }
+function exerciseSnapshot(id, context) {
+  const match = /^exercise-([1-9]|1\d|2[0-5])$/.exec(id);
+  check(match && context);
+  return {
+    edition: 'pkkya-1',
+    id,
+    lesson: +match[1],
+    page: 0,
+    word: 'Упражнение',
+    translation: 'Урок ' + match[1],
+    ipa: '',
+    keys: [],
+    frame: -1,
+    caption: '',
+    version: 'exercise',
+  };
+}
 const { sweep, deleteAfter, closedRemarks } = require('./review-cleanup.cjs');
 const transitions = {
-  new: ['working', 'question', 'ready', ...closedRemarks],
-  revision: ['working', 'question', 'ready', ...closedRemarks],
-  working: ['question', 'ready', ...closedRemarks],
+  new: ['working', 'approved', 'question', 'ready', ...closedRemarks],
+  revision: ['working', 'approved', 'question', 'ready', ...closedRemarks],
+  working: ['approved', 'question', 'ready', ...closedRemarks],
+  approved: ['working', 'question', 'ready', ...closedRemarks],
   ready: ['working', 'confirm', 'revision', ...closedRemarks],
-  question: ['new', 'working', 'ready', ...closedRemarks],
+  question: ['new', 'working', 'approved', 'ready', ...closedRemarks],
   fixed: ['working'],
   declined: ['working'],
   closed: ['working'],
 };
 const authorActions = ['new', 'confirm', 'revision'];
 const decisions = {
+  approved: 'Правка утверждена для учебника',
   closed: 'Закрыто',
   fixed: 'Сделано',
   declined: 'Не буду делать',
@@ -68,6 +97,7 @@ const decisions = {
 
 function decideRemark(t, d, event) {
   check(transitions[t.status]?.includes(d.status), 'Недопустимое изменение статуса.');
+  if (d.status === 'approved') check(t.suggestion, 'Нет предложенного варианта.');
   if (closedRemarks.includes(d.status))
     check(t.allowDirectClose !== false, 'Нужно подтверждение автора. Отправьте ему решение.');
   if (['declined', 'question', 'new', 'fixed', 'ready', 'revision'].includes(d.status))
@@ -97,6 +127,7 @@ function conflict(ok) {
 }
 module.exports = ({ transfers, db, actor, requireAccess: allow, key, field, log, hash }) => {
   const tickets = db.collection('cardReviews');
+  const checks = db.collection('cardChecks');
   const audio = require('./review-audio.cjs')({ db, allow, key, log, conflict });
   const requireRole = (p) => allow(p.teacher || p.admin);
   const authorize = (p, t) => allow(t && (p.admin || t.author === p.id));
@@ -105,6 +136,30 @@ module.exports = ({ transfers, db, actor, requireAccess: allow, key, field, log,
     if (['grant', 'grants', 'revoke'].includes(d.action)) return transfers.manage(req);
     const p = await db.runTransaction((tx) => actor(tx, req));
     requireRole(p);
+    if (d.action === 'coverage') {
+      if (d.admin !== true) return (await checks.doc(p.id).get()).get('words') ?? [];
+      allow(p.admin);
+      const rows = await checks.select('words').get();
+      return [...new Set(rows.docs.flatMap((row) => row.get('words')))];
+    }
+    if (d.action === 'check') {
+      const word = field(d.word);
+      wordLesson(word);
+      check(typeof d.checked === 'boolean');
+      await db.runTransaction(async (tx) => {
+        const current = await actor(tx, req);
+        requireRole(current);
+        allow(current.id === p.id);
+        tx.set(
+          checks.doc(current.id),
+          {
+            words: d.checked ? FieldValue.arrayUnion(word) : FieldValue.arrayRemove(word),
+          },
+          { merge: true },
+        );
+      });
+      return true;
+    }
     if (d.action === 'list') {
       const all = d.admin === true;
       if (all) {
@@ -178,11 +233,15 @@ module.exports = ({ transfers, db, actor, requireAccess: allow, key, field, log,
     check(creating || d.action === 'change');
     const text = d.text ? field(d.text, 3000) : '';
     const suggestion = d.suggestion ? field(d.suggestion, 1200) : '';
+    const context = d.context ? field(d.context, 6000) : '';
     const proposal = creating && d.category === 'Озвучка';
     let source;
     let card;
     if (creating) {
-      card = snapshot(d.card, field);
+      card =
+        !proposal && typeof d.card?.id === 'string' && d.card.id.startsWith('exercise-')
+          ? exerciseSnapshot(d.card.id, context)
+          : snapshot(d.card, field);
       if (proposal) {
         check(
           d.consent === true && Array.isArray(inputs) && inputs.length === (d.source ? 0 : 1),
@@ -220,7 +279,7 @@ module.exports = ({ transfers, db, actor, requireAccess: allow, key, field, log,
         status: creating ? (proposal ? 'pending' : 'new') : d.status,
       };
       if (creating) {
-        const extra = proposal ? {} : { allowDirectClose: d.allowDirectClose !== false };
+        const extra = proposal ? {} : { allowDirectClose: d.allowDirectClose !== false, context };
         if (proposal) {
           if (source) {
             await audio.groupSource(tx, current, card.id, d.source);

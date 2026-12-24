@@ -61,6 +61,11 @@
         : 'Преподаватель хочет проверить решение. Закрыть обращение сможет только он.'
     }}</small>
     <div class="actions">
+      @if (t.suggestion && t.status !== 'approved') {
+        <button class="outline" (click)="decide.emit({ action: 'approved' })">
+          Утвердить правку для учебника
+        </button>
+      }
       @if (direct) {
         <button class="action" (click)="decide.emit({ action: 'closed' })">
           <i class="pi pi-inbox" aria-hidden="true"></i> Закрыть обращение

@@ -4,6 +4,12 @@ export const categories = [
   'Слово или перевод',
   'Транскрипция',
   'Произношение',
+  'Неверный перевод',
+  'Неверный правильный ответ',
+  'Несколько допустимых ответов',
+  'Некорректные варианты ответа',
+  'Непонятная формулировка',
+  'Ошибка в упражнении',
   'Другое',
 ];
 export const statuses = {
@@ -13,6 +19,7 @@ export const statuses = {
   replaced: 'Заменено',
   new: 'Новое',
   working: 'В работе',
+  approved: 'Правка утверждена для учебника',
   question: 'Нужно уточнение',
   ready: 'Ждёт подтверждения',
   revision: 'На доработке',
@@ -77,6 +84,7 @@ export interface CardReview {
   category: string;
   card: CardSnapshot;
   suggestion: string;
+  context?: string;
   status: ReviewStatus;
   updated: number;
   unread: boolean;
@@ -98,8 +106,9 @@ export interface ReviewDraft {
   expectedAudio?: string;
   text?: string;
   suggestion?: string;
+  context?: string;
   category?: string;
-  card?: CardSnapshot;
+  card?: CardSnapshot | { id: `exercise-${number}` };
   id?: string;
   version?: number;
   allowDirectClose?: boolean;
@@ -127,6 +136,8 @@ export interface Transfer {
   items: string[];
 }
 export abstract class CardReviewsRepository {
+  abstract coverage(admin: boolean): Promise<string[]>;
+  abstract check(word: string, checked: boolean): Promise<void>;
   abstract issue(items: TransferItem[]): Promise<Transfer & { token: string }>;
   abstract transfers(): Promise<Transfer[]>;
   abstract revoke(id: string): Promise<void>;

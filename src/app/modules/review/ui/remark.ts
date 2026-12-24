@@ -21,6 +21,8 @@ import { cardSnapshot } from './snapshot';
 export class Remark {
   readonly card = input<Entry>();
   readonly word = signal<Entry | undefined>(undefined);
+  readonly exercise = signal<number | undefined>(undefined);
+  context = '';
   private readonly panel = viewChild.required<ElementRef<HTMLDialogElement>>('panel');
   private readonly files = viewChild(ReviewFiles);
   private readonly reviews = inject(CardReviewsService);
@@ -45,35 +47,50 @@ export class Remark {
   constructor() {
     watchDraft(
       () =>
-        !!this.word() &&
+        !!(this.word() || this.exercise()) &&
         !this.sent() &&
         !!(this.text || this.suggestion || this.files()?.files().length),
     );
   }
-  show(word: Entry) {
+  show(word: Entry, context = '', category = categories[0]) {
+    this.word.set(word);
+    this.exercise.set(undefined);
+    this.open(context, category);
+  }
+  showExercise(lesson: number, context: string) {
+    this.word.set(undefined);
+    this.exercise.set(lesson);
+    this.open(context, 'Ошибка в упражнении');
+  }
+  private open(context: string, category: string) {
     this.player.stop();
     this.sent.set('');
     this.error.set('');
-    this.audioId = this.study.classroom().bookAudio?.find((t) => t.word === word.id)?.id ?? '';
-    this.category = categories[0];
+    this.audioId =
+      this.study.classroom().bookAudio?.find((t) => t.word === this.word()?.id)?.id ?? '';
+    this.context = context;
+    this.category = category;
     this.frame = -1;
     this.text = this.suggestion = '';
     this.allowDirectClose = true;
     this.requestId = crypto.randomUUID();
-    this.word.set(word);
     this.panel().nativeElement.showModal();
   }
   async submit() {
     const word = this.word();
-    if (!word || !this.text.trim() || this.saving()) return;
+    const lesson = this.exercise();
+    if ((!word && !lesson) || !this.text.trim() || this.saving()) return;
     this.saving.set(true);
     this.error.set('');
     try {
-      const card = await cardSnapshot(word, this.photos, this.frame);
+      const card = word
+        ? await cardSnapshot(word, this.photos, this.frame)
+        : { id: `exercise-${lesson!}` as const };
       const id = await this.reviews.send(
         {
           requestId: this.requestId,
           card,
+          context: this.context,
           text: this.text,
           suggestion: this.suggestion,
           category: this.category,

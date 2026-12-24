@@ -323,6 +323,12 @@ export function firebaseProviders(config: {
   }
   const files = new FirebaseFiles();
   class FirebaseCardReviews implements CardReviewsRepository {
+    coverage(admin: boolean) {
+      return call<string[]>('cardReviews', { action: 'coverage', admin });
+    }
+    check(word: string, checked: boolean) {
+      return call<void>('cardReviews', { action: 'check', word, checked });
+    }
     purgeAudio(id: string, version: number) {
       return call<void>('cardReviews', { action: 'purgeAudio', id, version });
     }

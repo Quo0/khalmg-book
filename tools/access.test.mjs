@@ -60,6 +60,67 @@ async function invoke(user, name, data) {
   return json.result;
 }
 const denied = (promise) => assert.rejects(promise, /PERMISSION_DENIED/);
+async function checkTeacherPreview(a, b, student, admin) {
+  const call = (u, d) => invoke(u, 'cardReviews', d);
+  const check = { action: 'check', word: 'p1-1-1', checked: true };
+  const coverage = (u, all = false) => call(u, { action: 'coverage', admin: all });
+  await denied(call(student, check));
+  await denied(coverage(student));
+  await denied(coverage(a, true));
+  await call(a, check);
+  await call(a, check);
+  await assert.rejects(call(a, { ...check, word: 'p1-1-39' }), /INVALID_ARGUMENT/);
+  assert.deepEqual(await coverage(a), [check.word]);
+  assert.deepEqual(await coverage(b), []);
+  await call(b, check);
+  assert.deepEqual(await coverage(admin, true), [check.word]);
+  await call(a, { ...check, checked: false });
+  assert.deepEqual(await coverage(a), []);
+  assert.deepEqual(await coverage(admin, true), [check.word]);
+  await call(b, { ...check, checked: false });
+  const context = 'Пункт 1 · Найдите слово';
+  const draft = {
+    action: 'create',
+    category: 'Ошибка в упражнении',
+    context,
+    card: { id: 'exercise-2' },
+    text: 'Уточнить задание',
+    suggestion: 'Переведите слово',
+    requestId: randomUUID(),
+    allowDirectClose: false,
+  };
+  await assert.rejects(call(a, { ...draft, context: '' }), /INVALID_ARGUMENT/);
+  await assert.rejects(call(a, { ...draft, category: 'Озвучка' }), /INVALID_ARGUMENT/);
+  const id = await call(a, draft);
+  const approve = { id, requestId: randomUUID(), action: 'change', version: 1, status: 'approved' };
+  await denied(call(a, approve));
+  await call(admin, approve);
+  const item = (await call(a, { action: 'list' })).find((x) => x.id === id);
+  assert.equal(item.card.lesson, 2);
+  assert.equal(item.status, 'approved');
+  assert.equal(item.context, context);
+  assert.equal(item.suggestion, draft.suggestion);
+  assert.equal(item.deleteAfter, null);
+  await assert.rejects(
+    call(admin, {
+      ...approve,
+      requestId: randomUUID(),
+      version: 2,
+      text: 'Исправлено',
+      status: 'fixed',
+    }),
+    /INVALID_ARGUMENT/,
+  );
+  await call(admin, {
+    ...approve,
+    requestId: randomUUID(),
+    version: 2,
+    text: 'Выпущено',
+    status: 'ready',
+  });
+  await db.doc('cardReviews/' + id).delete();
+  console.log('Проверка материалов, границы доступа и утверждение общей правки · OK');
+}
 async function checkPrivateReviews(a, b, student, admin) {
   const call = (u, d) => invoke(u, 'cardReviews', d);
   const card = {
@@ -332,6 +393,7 @@ try {
   await denied(adminAction(a, { action: 'list' }));
   await denied(invite(a, s));
   await checkGroupCreation(a, b, s, owner);
+  await checkTeacherPreview(a, b, s, owner);
   await checkPrivateReviews(a, b, s, owner);
   const group = await invoke(a, 'createGroup', { title: 'Проверка' });
   const other = await invoke(b, 'createGroup', { title: 'Другая группа' });

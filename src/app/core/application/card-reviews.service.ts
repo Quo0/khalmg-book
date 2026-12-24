@@ -1,4 +1,4 @@
-import { computed, effect, inject, Injectable, signal, untracked } from '@angular/core';
+import { computed, effect, inject, Injectable, resource, signal, untracked } from '@angular/core';
 import {
   CardReviewsRepository,
   CardReview,
@@ -8,6 +8,43 @@ import {
 import { StudyService } from './study.service';
 import { Workspace } from './workspace';
 import { canTeach } from '../domain/cloud';
+
+// Scope to the open review screen. No background reads for students or other pages.
+@Injectable()
+export class ReviewCoverage {
+  private readonly repository = inject(CardReviewsRepository);
+  private readonly study = inject(StudyService);
+  private readonly workspace = inject(Workspace);
+  readonly pending = signal('');
+  readonly error = signal('');
+  readonly checked = resource({
+    params: () =>
+      this.study.online() && (this.workspace.admin() || this.workspace.teacher())
+        ? { user: this.study.user()?.id, admin: this.workspace.admin() }
+        : undefined,
+    loader: async ({ params }) => new Set(await this.repository.coverage(params.admin)),
+  });
+  async toggle(id: string) {
+    if (this.pending() || !this.checked.hasValue() || !this.workspace.teacher()) return;
+    const user = this.study.user()?.id;
+    const checked = !this.checked.value().has(id);
+    this.error.set('');
+    this.pending.set(id);
+    try {
+      await this.repository.check(id, checked);
+      if (this.study.user()?.id === user && this.checked.hasValue()) {
+        const next = new Set(this.checked.value());
+        if (checked) next.add(id);
+        else next.delete(id);
+        this.checked.set(next);
+      }
+    } catch {
+      this.error.set('Не удалось сохранить отметку. Повторите попытку.');
+    } finally {
+      this.pending.set('');
+    }
+  }
+}
 
 @Injectable({ providedIn: 'root' })
 export class CardReviewsService {

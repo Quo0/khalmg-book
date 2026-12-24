@@ -132,6 +132,7 @@ export class ReviewQueue {
             t.card.translation,
             t.name,
             t.category,
+            t.context,
             t.suggestion,
             ...t.history.map((h) => h.text),
           ]

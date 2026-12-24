@@ -125,6 +125,15 @@
           label(t.status, t.kind)
         }}</span>
       </div>
+      @if (t.context) {
+        <p style="white-space: pre-line; overflow-wrap: anywhere">{{ t.context }}</p>
+      }
+      @if (t.suggestion) {
+        <p><b>Предложение</b> · {{ t.suggestion }}</p>
+        @if (t.status === 'approved') {
+          <small>Правка появится у всех после выпуска обновления учебника.</small>
+        }
+      }
       @if (t.kind === 'remark' && group(t.status) === 'open') {
         <kb-remark-decision
           [ticket]="t"
@@ -160,34 +169,38 @@
         }
       }
       <div class="context">
-        <strong>{{ t.card.word }}</strong> [{{ t.card.ipa }}] · {{ t.card.translation }}
-        <div>
-          <a [routerLink]="['/read', t.card.page]" class="link"
-            >Урок {{ t.card.lesson }} · стр. {{ t.card.page }} ↗</a
-          >
-          ·
-          <a routerLink="/train" [queryParams]="{ lesson: t.card.lesson }" class="link"
-            >Карточки урока</a
-          >
-        </div>
-        @if (t.card.caption) {
-          <p>Подпись · {{ t.card.caption }}</p>
-        }
-        @if (t.card.frame >= 0) {
-          <small>Кадр {{ t.card.frame + 1 }} · {{ t.card.keys[t.card.frame] }}</small>
-        }
-        @if (current.hasValue()) {
-          @if (current.value(); as c) {
-            @if (c.version !== t.card.version) {
-              <p>
-                Содержимое изменилось. В обращении были кадры {{ t.card.keys.join(', ') }}. Сейчас в
-                учебнике
-              </p>
-              <b>{{ c.word }} · {{ c.translation }}</b>
+        @if (t.card.id.startsWith('exercise-')) {
+          <a [routerLink]="['/lesson', t.card.lesson]" class="link">Урок {{ t.card.lesson }} ↗</a>
+        } @else {
+          <strong>{{ t.card.word }}</strong> [{{ t.card.ipa }}] · {{ t.card.translation }}
+          <div>
+            <a [routerLink]="['/read', t.card.page]" class="link"
+              >Урок {{ t.card.lesson }} · стр. {{ t.card.page }} ↗</a
+            >
+            ·
+            <a routerLink="/train" [queryParams]="{ lesson: t.card.lesson }" class="link"
+              >Карточки урока</a
+            >
+          </div>
+          @if (t.card.caption) {
+            <p>Подпись · {{ t.card.caption }}</p>
+          }
+          @if (t.card.frame >= 0) {
+            <small>Кадр {{ t.card.frame + 1 }} · {{ t.card.keys[t.card.frame] }}</small>
+          }
+          @if (current.hasValue()) {
+            @if (current.value(); as c) {
+              @if (c.version !== t.card.version) {
+                <p>
+                  Содержимое изменилось. В обращении были кадры {{ t.card.keys.join(', ') }}. Сейчас
+                  в учебнике
+                </p>
+                <b>{{ c.word }} · {{ c.translation }}</b>
+              }
+              <kb-card-photo [id]="t.card.id" />
+            } @else {
+              <small>Исходная карточка недоступна</small>
             }
-            <kb-card-photo [id]="t.card.id" />
-          } @else {
-            <small>Исходная карточка недоступна</small>
           }
         }
       </div>
@@ -231,9 +244,6 @@
           </small>
           @if (event.text) {
             <p>{{ event.text }}</p>
-          }
-          @if ($first && t.suggestion) {
-            <p><b>Предложение</b> · {{ t.suggestion }}</p>
           }
           @if (t.removedAt && event.files.length) {
             <small>Аудиофайл удалён.</small>
