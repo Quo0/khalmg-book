@@ -24,6 +24,7 @@ import {
 } from './core/domain/cloud';
 import { Journal, StudyScheduler } from './modules/training/domain/study';
 import { UpdateDriver } from './core/domain/pwa';
+import { InstallationDriver } from './core/domain/installation';
 import { AngularUpdates } from './infrastructure/updates';
 import { AngularOfflineShell } from './modules/books/infrastructure/offline';
 import { BookRepository, DocumentRenderer, OfflineShell } from './modules/books/domain/book';
@@ -37,7 +38,7 @@ import { WrittenDrafts } from './core/domain/written-work';
 import { DexieWrittenDrafts } from './infrastructure/written-drafts';
 import { CachedBookRepository, PdfRenderer } from './modules/books/infrastructure/pdf';
 import { LocalProfile, DisabledCloud } from './infrastructure/standalone';
-export async function appConfig(): Promise<ApplicationConfig> {
+export async function appConfig(installation: InstallationDriver): Promise<ApplicationConfig> {
   const response = await fetch('/config.json');
   if (!response.ok) throw Error('Отсутствует config.json');
   const config = await response.json();
@@ -81,6 +82,7 @@ export async function appConfig(): Promise<ApplicationConfig> {
       { provide: WrittenDrafts, useFactory: () => new DexieWrittenDrafts() },
       { provide: BookRepository, useClass: CachedBookRepository },
       { provide: UpdateDriver, useClass: AngularUpdates },
+      { provide: InstallationDriver, useValue: installation },
       { provide: OfflineShell, useClass: AngularOfflineShell },
       provideAppInitializer(() => {
         const shell = inject(OfflineShell);

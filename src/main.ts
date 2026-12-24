@@ -2,9 +2,10 @@ import { bootstrapApplication } from '@angular/platform-browser';
 import { appConfig } from './app/app.config';
 import { App } from './app/app';
 import { prepareStartup } from './app/infrastructure/updates';
+import { BrowserInstallation } from './app/infrastructure/browser-installation';
 
 if (prepareStartup()) {
-  appConfig()
+  appConfig(new BrowserInstallation())
     .then((c) => bootstrapApplication(App, c))
     .catch((error) => {
       console.error(error);
