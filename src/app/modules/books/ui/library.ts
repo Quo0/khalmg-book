@@ -174,7 +174,14 @@ export class Library {
         } @else if (workspace.teacher()) {
           <a class="primary" routerLink="/train" [queryParams]="{ lesson }">Карточки урока</a>
         }
-        <a class="outline" routerLink="/words" [queryParams]="{ lesson }">Все слова</a>
+        <a class="outline" routerLink="/words" [queryParams]="{ lesson }">
+          @if (workspace.teacher()) {
+            <i class="pi pi-flag" aria-hidden="true"></i>
+            <span>Все слова<small>Замечания и озвучка</small></span>
+          } @else {
+            Все слова
+          }
+        </a>
         @if (workspace.student() && lesson !== 1) {
           <button class="link" (click)="study.put('learn:' + lesson, enabled() ? '' : '1')">
             {{ enabled() ? 'Убрать из ежедневных' : 'Добавить в ежедневные' }}

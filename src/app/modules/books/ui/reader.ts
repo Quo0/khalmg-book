@@ -53,6 +53,15 @@ import { DocumentRenderer, sectionAt } from '../domain/book';
             <i [class]="open ? 'pi pi-times' : action.icon"></i>
           </button>
         }
+      } @else if (workspace.teacher() && section()?.lesson) {
+        <a
+          class="icon mint"
+          routerLink="/words"
+          [queryParams]="{ lesson: section()?.lesson }"
+          aria-label="Замечания и озвучка слов урока"
+          title="Замечания и озвучка слов урока"
+          ><i class="pi pi-flag" aria-hidden="true"></i
+        ></a>
       }
       <button
         class="icon fullscreen"

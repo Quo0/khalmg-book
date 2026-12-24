@@ -36,7 +36,8 @@ export class WordAudioComposer implements OnDestroy {
     watchDraft(() => !!(this.recorder.busy() || this.file()));
   }
 
-  readonly word = input.required<Entry>();
+  readonly card = input<Entry>();
+  readonly word = signal<Entry | undefined>(undefined);
   readonly study = inject(StudyService);
   readonly recorder = inject(VoiceRecorder);
   private readonly audio = inject(CardAudio);
@@ -49,7 +50,7 @@ export class WordAudioComposer implements OnDestroy {
     this.study
       .classroom()
       .wordAudio?.some(
-        (take) => take.word === this.word().id && this.selected().includes(take.group),
+        (take) => take.word === this.word()?.id && this.selected().includes(take.group),
       ),
   );
   readonly saving = signal(false);
@@ -77,7 +78,7 @@ export class WordAudioComposer implements OnDestroy {
         .classroom()
         .wordAudio?.filter(
           (t) =>
-            t.word === this.word().id &&
+            t.word === this.word()?.id &&
             t.author === this.study.user()?.id &&
             this.groups().some((g) => g.id === t.group),
         ) ?? [],
@@ -98,8 +99,9 @@ export class WordAudioComposer implements OnDestroy {
     this.requestId = crypto.randomUUID();
     this.existing.set(take);
   }
-  show(take?: WordAudio) {
+  show(word: Entry, take?: WordAudio) {
     this.player.stop();
+    this.word.set(word);
     // Keep recipients fixed while a draft is open, even when another group arrives during sync.
     this.groups.set(
       [...this.audio.teaching()].sort((a, b) => a.title.localeCompare(b.title, 'ru')),
@@ -141,11 +143,11 @@ export class WordAudioComposer implements OnDestroy {
   }
   async publish() {
     const word = this.word();
+    if (!word?.lesson) return;
     const file = this.file();
     if (this.book()) {
       const source = this.existing();
       if (
-        !word.lesson ||
         (!source && (!file || !this.playable())) ||
         this.saving() ||
         this.recorder.busy() ||
@@ -178,7 +180,6 @@ export class WordAudioComposer implements OnDestroy {
     }
     const ids = this.selected();
     if (
-      !word.lesson ||
       !file ||
       !ids.length ||
       this.saving() ||
@@ -222,6 +223,7 @@ export class WordAudioComposer implements OnDestroy {
     this.clear();
   }
   clear() {
+    this.word.set(undefined);
     this.recorder.cancel();
     this.existing.set(undefined);
     this.proposed.set('');

@@ -1,20 +1,22 @@
-<button
-  class="remark"
-  aria-label="Оставить замечание"
-  title="Оставить замечание"
-  aria-haspopup="dialog"
-  (click)="show()"
->
-  <i class="pi pi-flag" aria-hidden="true"></i
-  ><span><span class="wide">Оставить </span>замечание</span>
-</button>
+@if (card(); as w) {
+  <button
+    class="remark"
+    aria-label="Оставить замечание"
+    title="Оставить замечание"
+    aria-haspopup="dialog"
+    (click)="show(w)"
+  >
+    <i class="pi pi-flag" aria-hidden="true"></i
+    ><span><span class="wide">Оставить </span>замечание</span>
+  </button>
+}
 <dialog
   #panel
   aria-labelledby="remark-title"
   (cancel)="saving() ? $event.preventDefault() : null"
-  (close)="opened.set(false)"
+  (close)="word.set(undefined)"
 >
-  @if (opened()) {
+  @if (word(); as w) {
     <div class="stack">
       <header class="bar">
         <h2 id="remark-title">Замечание к карточке</h2>
@@ -40,9 +42,9 @@
       } @else {
         <div class="fields stack">
           <div class="context">
-            <small>Урок {{ word().lesson }} · стр. {{ word().page }}</small>
+            <small>Урок {{ w.lesson }} · стр. {{ w.page }}</small>
             <div>
-              <strong lang="xal">{{ word().word }}</strong> · {{ word().ru }}
+              <strong lang="xal">{{ w.word }}</strong> · {{ w.ru }}
             </div>
             @if (scene.hasValue()) {
               @let art = scene.value();
@@ -79,7 +81,7 @@
             @if (category === 'Произношение') {
               @if (audioId) {
                 <kb-review-media
-                  [path]="'bookAudio/' + word().id + '/' + audioId"
+                  [path]="'bookAudio/' + w.id + '/' + audioId"
                   name="Запись учебника"
                 />
               } @else {

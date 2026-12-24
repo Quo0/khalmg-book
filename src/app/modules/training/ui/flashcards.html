@@ -44,7 +44,7 @@
         take.author === study.user()?.id &&
         canPropose(take)
       ) {
-        <button class="link" (click)="composer()?.show(take)">
+        <button class="link" (click)="composer()?.show(w, take)">
           <i class="pi pi-book" aria-hidden="true"></i> Предложить в учебник
         </button>
       }
@@ -81,8 +81,8 @@
             </button>
             <input #upload type="file" accept="audio/*" hidden (change)="attach($event, w)" />
           } @else if (w.lesson && !assignment() && audio.workspace.teacher()) {
-            <kb-remark [word]="w" />
-            <kb-word-audio-composer [word]="w" />
+            <kb-remark [card]="w" />
+            <kb-word-audio-composer [card]="w" />
           }
         }
         @if (audio.workspace.student()) {

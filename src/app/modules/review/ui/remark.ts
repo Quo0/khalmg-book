@@ -19,7 +19,8 @@ import { cardSnapshot } from './snapshot';
   styleUrl: './remark.scss',
 })
 export class Remark {
-  readonly word = input.required<Entry>();
+  readonly card = input<Entry>();
+  readonly word = signal<Entry | undefined>(undefined);
   private readonly panel = viewChild.required<ElementRef<HTMLDialogElement>>('panel');
   private readonly files = viewChild(ReviewFiles);
   private readonly reviews = inject(CardReviewsService);
@@ -28,9 +29,8 @@ export class Remark {
   readonly study = inject(StudyService);
   readonly categories = categories;
   audioId = '';
-  readonly opened = signal(false);
   readonly scene = resource({
-    params: () => (this.opened() ? this.word().id : undefined),
+    params: () => this.word()?.id,
     loader: ({ params }) => this.photos.load(params),
   });
   readonly error = signal('');
@@ -45,31 +45,31 @@ export class Remark {
   constructor() {
     watchDraft(
       () =>
-        this.opened() &&
+        !!this.word() &&
         !this.sent() &&
         !!(this.text || this.suggestion || this.files()?.files().length),
     );
   }
-  show() {
+  show(word: Entry) {
     this.player.stop();
     this.sent.set('');
     this.error.set('');
-    this.audioId =
-      this.study.classroom().bookAudio?.find((t) => t.word === this.word().id)?.id ?? '';
+    this.audioId = this.study.classroom().bookAudio?.find((t) => t.word === word.id)?.id ?? '';
     this.category = categories[0];
     this.frame = -1;
     this.text = this.suggestion = '';
     this.allowDirectClose = true;
     this.requestId = crypto.randomUUID();
-    this.opened.set(true);
+    this.word.set(word);
     this.panel().nativeElement.showModal();
   }
   async submit() {
-    if (!this.text.trim() || this.saving()) return;
+    const word = this.word();
+    if (!word || !this.text.trim() || this.saving()) return;
     this.saving.set(true);
     this.error.set('');
     try {
-      const card = await cardSnapshot(this.word(), this.photos, this.frame);
+      const card = await cardSnapshot(word, this.photos, this.frame);
       const id = await this.reviews.send(
         {
           requestId: this.requestId,

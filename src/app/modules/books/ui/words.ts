@@ -1,13 +1,17 @@
 import { Workspace, watchDraft } from '../../../core/application/workspace';
-import { Component, inject, computed, signal } from '@angular/core';
+import { Component, inject, computed, signal, viewChild } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink, ActivatedRoute } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { StudyService } from '../../../core/application/study.service';
 import { lessons, specialLetters, Entry } from '../domain/book';
 import { Scan } from './scan';
+import { Remark } from '../../review/ui/remark';
+import { WordAudioComposer } from '../../training/ui/word-audio-composer';
 
 @Component({
-  imports: [FormsModule, RouterLink, Scan],
+  imports: [FormsModule, RouterLink, Scan, NgTemplateOutlet, Remark, WordAudioComposer],
+  styleUrl: './words.scss',
   template: `
     <div class="heading">
       <h1>Словарь</h1>
@@ -54,6 +58,30 @@ import { Scan } from './scan';
         >
       }
     </div>
+    @if (workspace.teacher()) {
+      <kb-remark />
+      <kb-word-audio-composer />
+    }
+    <ng-template #actions let-w>
+      <div class="word-actions">
+        <button
+          class="mint"
+          aria-haspopup="dialog"
+          [attr.aria-label]="'Оставить замечание · ' + w.word + ' · Урок ' + w.lesson"
+          (click)="remark().show(w)"
+        >
+          <i class="pi pi-flag" aria-hidden="true"></i>Замечание
+        </button>
+        <button
+          aria-haspopup="dialog"
+          [attr.aria-label]="'Добавить произношение · ' + w.word + ' · Урок ' + w.lesson"
+          [disabled]="study.syncing() && !study.classroom().wordAudio"
+          (click)="composer().show(w)"
+        >
+          <i class="pi pi-microphone" aria-hidden="true"></i>Произношение
+        </button>
+      </div>
+    </ng-template>
     @if (scans()) {
       @if (words()[idx()]; as w) {
         <div class="box stack">
@@ -66,6 +94,9 @@ import { Scan } from './scan';
             }
           </div>
           <kb-scan [entry]="w" />
+          @if (workspace.teacher()) {
+            <ng-container *ngTemplateOutlet="actions; context: { $implicit: w }" />
+          }
           <div class="bar">
             <button class="outline" [disabled]="idx() === 0" (click)="idx.set(idx() - 1)">←</button
             ><a class="link" [routerLink]="['/read', w.page]">Стр. {{ w.page }}</a
@@ -97,7 +128,7 @@ import { Scan } from './scan';
       </div>
       <div class="box list">
         @for (w of words(); track w.id) {
-          <div class="row">
+          <div class="row" [class.teacher-row]="workspace.teacher()">
             <button class="grow left" (click)="open = open === w.id ? '' : w.id">
               <b class="term">{{ w.word }}</b>
               <span class="muted">{{ w.ipa ? '[' + w.ipa + ']' : '' }}</span><small>{{
@@ -111,6 +142,8 @@ import { Scan } from './scan';
               <button class="icon" aria-label="Избранное" (click)="study.toggle(w.id)">
                 <i [class]="star(w)"></i>
               </button>
+            } @else if (workspace.teacher()) {
+              <ng-container *ngTemplateOutlet="actions; context: { $implicit: w }" />
             }
           </div>
           @if (open === w.id) {
@@ -144,6 +177,8 @@ import { Scan } from './scan';
 })
 export class Words {
   readonly workspace = inject(Workspace);
+  readonly remark = viewChild.required(Remark);
+  readonly composer = viewChild.required(WordAudioComposer);
   constructor() {
     watchDraft(
       () =>

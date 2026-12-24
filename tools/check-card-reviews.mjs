@@ -3,7 +3,45 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { expect } from '@playwright/test';
 
+export async function checkWordActions(teacher, student, url) {
+  const reviews = (page) => page.getByRole('link', { name: /Замечания и озвучка/ });
+  const remark = (page) => page.getByRole('button', { name: /Оставить замечание/ });
+  const audio = (page) => page.getByRole('button', { name: /Добавить произношение/ });
+  await teacher.goto(url + '/lesson/2');
+  await expect(reviews(teacher)).toBeVisible();
+  await reviews(teacher).click();
+  await expect(teacher.getByLabel('Урок', { exact: true })).toHaveValue('2');
+  const search = teacher.getByRole('searchbox', { name: 'Поиск' });
+  await search.fill('махн');
+  await expect(remark(teacher).first()).toBeInViewport({ ratio: 1 });
+  await remark(teacher).first().click();
+  const form = teacher.getByRole('dialog', { name: 'Замечание к карточке' });
+  await expect(form).toContainText('махн');
+  await expect(form).toContainText('Урок 2');
+  await teacher.keyboard.press('Escape');
+  await expect(search).toHaveValue('махн');
+  await search.fill('дедушка');
+  await audio(teacher).first().click();
+  await expect(teacher.getByRole('dialog', { name: 'Добавить произношение' })).toContainText('аав');
+  await teacher.keyboard.press('Escape');
+
+  await teacher.goto(url + '/read/24');
+  await reviews(teacher).click();
+  await expect(teacher.getByLabel('Урок', { exact: true })).toHaveValue('1');
+  await expect(remark(teacher).first()).toBeVisible();
+  await expect(audio(teacher).first()).toBeVisible();
+
+  await student.goto(url + '/lesson/2');
+  await expect(student.getByRole('link', { name: 'Все слова' })).toBeVisible();
+  await expect(reviews(student)).toHaveCount(0);
+  await student.getByRole('link', { name: 'Все слова' }).click();
+  await expect(student.getByRole('button', { name: /дедушка/ }).first()).toBeVisible();
+  await expect(remark(student)).toHaveCount(0);
+  await expect(audio(student)).toHaveCount(0);
+}
+
 export async function checkCardReviews(teacher, admin, student, url) {
+  await checkWordActions(teacher, student, url);
   const open = async (page) => {
     await page.goto(url + '/train?lesson=1');
     await page.getByRole('button', { name: /Слово → перевод/ }).click();

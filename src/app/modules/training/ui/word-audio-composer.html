@@ -1,14 +1,16 @@
-<button
-  type="button"
-  class="icon"
-  aria-label="Добавить произношение"
-  title="Добавить произношение"
-  aria-haspopup="dialog"
-  [disabled]="study.syncing() && !study.classroom().wordAudio"
-  (click)="show()"
->
-  <i aria-hidden="true" class="pi pi-microphone"></i>
-</button>
+@if (card(); as w) {
+  <button
+    type="button"
+    class="icon"
+    aria-label="Добавить произношение"
+    title="Добавить произношение"
+    aria-haspopup="dialog"
+    [disabled]="study.syncing() && !study.classroom().wordAudio"
+    (click)="show(w)"
+  >
+    <i aria-hidden="true" class="pi pi-microphone"></i>
+  </button>
+}
 <dialog
   #panel
   aria-labelledby="word-audio-title"
@@ -22,8 +24,8 @@
       </button>
     </header>
     <div class="word">
-      <b lang="xal">{{ word().word }}</b>
-      <small>{{ word().ru }}</small>
+      <b lang="xal">{{ word()?.word }}</b>
+      <small>{{ word()?.ru }}</small>
     </div>
     @if (proposed(); as id) {
       <p role="status">
