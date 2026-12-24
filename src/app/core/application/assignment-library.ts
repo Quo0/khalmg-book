@@ -1,7 +1,7 @@
 import { computed, inject, Injectable } from '@angular/core';
 import { StudyService, parse } from './study.service';
 import { Assignment } from '../domain/cloud';
-import { issue, lessonNumbers } from '../domain/assignments';
+import { isWritten, issue, lessonNumbers } from '../domain/assignments';
 
 function draftValue(a: Assignment) {
   return JSON.stringify({ ...a, deadline: '' });
@@ -50,6 +50,8 @@ export class AssignmentLibrary {
         JSON.stringify(lessonNumbers(d)) === JSON.stringify(lessonNumbers(a)) &&
         JSON.stringify(d.words) === JSON.stringify(a.words) &&
         JSON.stringify(d.tasks) === JSON.stringify(a.tasks) &&
+        d.written?.instruction === a.written?.instruction &&
+        d.tasks.every((_, i) => isWritten(d, i) === isWritten(a, i)) &&
         JSON.stringify(d.materialIds ?? []) === JSON.stringify(a.materialIds ?? []),
     );
     await this.study.groups.recall(a, same?.id);

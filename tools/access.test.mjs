@@ -579,6 +579,35 @@ try {
     await manage(a, 'delete', await current());
     await trash.update({ deletedAt: Date.now() - 31 * 86400000 });
     await assert.rejects(manage(a, 'restore', [(await trash.get()).data()]), /FAILED_PRECONDITION/);
+    const written = {
+      ...issue,
+      id: randomUUID(),
+      words: [],
+      tasks: ['А', 'Б'],
+      taskIds: ['a', 'b'],
+      written: { instruction: 'Переведите', taskIds: ['b'] },
+    };
+    const invalid = (items) => assert.rejects(manage(a, 'publish', items), /INVALID_ARGUMENT/);
+    for (const taskIds of [['a', 'a'], ['unknown'], []])
+      await invalid([{ ...written, written: { ...written.written, taskIds } }]);
+    await manage(a, 'publish', [written]);
+    const shuffled = { ...written, revision: 1, tasks: ['Б', 'А'], taskIds: ['b', 'a'] };
+    await assert.rejects(
+      manage(a, 'edit', [{ ...shuffled, written: null }]),
+      /FAILED_PRECONDITION/,
+    );
+    await assert.rejects(
+      manage(a, 'edit', [{ ...shuffled, tasks: ['В', 'А'] }]),
+      /FAILED_PRECONDITION/,
+    );
+    await manage(a, 'edit', [shuffled]);
+    await manage(a, 'recall', [{ ...shuffled, revision: 2 }]);
+    const writtenDrafts = await db.collection('users').doc(a.id).collection('events').get();
+    const recalled = writtenDrafts.docs
+      .map((d) => JSON.parse(d.get('value')))
+      .find((d) => d.written);
+    assert.deepEqual(recalled.written.taskIds, [recalled.taskIds[0]]);
+    assert.notEqual(recalled.taskIds[0], 'b');
   }
   const members = (await doc.get()).get('members');
   assert.equal(members.find((m) => m.id === s.id).invitedBy.id, a.id);

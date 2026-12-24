@@ -39,6 +39,23 @@ it('каждая выдача независима от черновика и з
   expect(draft.deadline).toBe('');
   expect(draft.words).toHaveLength(2);
 });
+it('письменные пункты получают ключи своей выдачи даже при совпадении текста', () => {
+  expect(plan.splitPrompts('Утро. Вечер.\r\n  \nЧай.')).toEqual(['Утро. Вечер.', 'Чай.']);
+  expect(plan.isWritten(draft, 0)).toBe(false);
+  const mixed = {
+    ...draft,
+    tasks: ['Читать', 'Я дома.', 'Я дома.'],
+    taskIds: ['x', 'y', 'z'],
+    written: { instruction: 'Переведите', taskIds: ['y', 'z'] },
+  };
+  const copy = plan.issue(mixed, 'b', '2027-01-02');
+  expect(copy.written?.taskIds).toEqual(copy.taskIds!.slice(1));
+  expect(copy.written?.taskIds).not.toContain('y');
+  expect(plan.isWritten(copy, 1)).toBe(true);
+  expect(plan.writtenChanged(mixed, { ...mixed, taskIds: ['x', 'z', 'y'] })).toBe(false);
+  expect(plan.writtenChanged(mixed, { ...mixed, written: undefined })).toBe(true);
+  expect(plan.ready({ ...mixed, written: { ...mixed.written, instruction: ' ' } })).toBe(false);
+});
 it('сохраняет прежние номера уроков и выбор слов при добавлении другого урока', () => {
   expect(plan.lessonLabel({ ...draft, lessons: undefined })).toBe('Урок 1');
   expect(plan.lessonLabel(draft)).toBe('Уроки 1, 3');

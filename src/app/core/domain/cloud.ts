@@ -59,6 +59,7 @@ export interface Assignment {
   lessons?: number[];
   materialIds?: string[];
   taskIds?: string[];
+  written?: { instruction: string; taskIds: string[] };
   revision?: number;
   archivedAt?: number;
   completedAt?: number;

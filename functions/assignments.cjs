@@ -36,7 +36,24 @@ function content(a) {
       (a.words.length || a.tasks.length) &&
       list(materialIds, key),
   );
+  let written;
+  if (a.written != null) {
+    const { instruction, taskIds } = a.written;
+    valid(
+      text(instruction) &&
+        instruction.length <= 4000 &&
+        list(
+          taskIds,
+          (id) =>
+            key(id) && a.taskIds.includes(id) && a.tasks[a.taskIds.indexOf(id)].length <= 4000,
+        ) &&
+        taskIds.length > 0 &&
+        taskIds.length <= 40,
+    );
+    written = { instruction: instruction.trim(), taskIds };
+  }
   return {
+    ...(written && { written }),
     title: a.title.trim(),
     lesson: a.lesson,
     lessons,
@@ -67,8 +84,22 @@ function remap(old, a, s) {
     revision: a.revision,
   };
 }
+function writtenPrompts(a) {
+  if (!a.written) return null;
+  return [
+    a.written.instruction,
+    new Map(a.written.taskIds.map((id) => [id, a.tasks[a.taskIds.indexOf(id)]])),
+  ];
+}
 function draftContent(a) {
   return {
+    ...(a.written && {
+      written: {
+        instruction: a.written.instruction,
+        // Compare positions, since a kept draft has different IDs.
+        taskIds: a.taskIds.flatMap((id, i) => (a.written.taskIds.includes(id) ? [i] : [])),
+      },
+    }),
     title: a.title.trim(),
     lesson: a.lesson,
     lessons: a.lessons ?? [a.lesson],
@@ -112,6 +143,7 @@ async function saveRecalledDraft(tx, group, owner, work, at, candidate) {
     taskIds: data.tasks.map(() => randomUUID()),
     createdAt: at,
   };
+  if (data.written) draft.written.taskIds = data.written.taskIds.map((i) => draft.taskIds[i]);
   const event = events.doc();
   tx.create(event, {
     id: event.id,
@@ -180,6 +212,11 @@ async function change(tx, snap, items, action, key, teacher, message, draftId) {
       );
     } else {
       const data = content(a);
+      if (old && !isDeepStrictEqual(writtenPrompts(old), writtenPrompts(data)))
+        throw new HttpsError(
+          'failed-precondition',
+          'Измените письменную часть в отдельном черновике.',
+        );
       for (const file of data.materialIds) {
         const material = (await tx.get(group.collection('materials').doc(file))).data();
         valid(material?.group === group.id && data.lessons.includes(material.lesson));

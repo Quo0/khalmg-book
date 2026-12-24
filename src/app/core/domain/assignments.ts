@@ -24,8 +24,31 @@ export function previewAssignment(a: Assignment, group: string): Assignment {
   return { ...a, group, materialIds: materialsFor(a, group) };
 }
 
+export function splitPrompts(text: string): string[] {
+  return text
+    .split(/\r\n?|\n/)
+    .map((line) => line.trim())
+    .filter(Boolean);
+}
+export function isWritten(a: Assignment, i: number): boolean {
+  return !!a.written?.taskIds.includes(a.taskIds?.[i] ?? String(i));
+}
+export function writtenChanged(before: Assignment, after: Assignment): boolean {
+  if (!before.written || !after.written) return !!before.written !== !!after.written;
+  return (
+    before.written.instruction !== after.written.instruction ||
+    before.written.taskIds.length !== after.written.taskIds.length ||
+    before.written.taskIds.some(
+      (id) =>
+        !after.written!.taskIds.includes(id) ||
+        before.tasks[before.taskIds!.indexOf(id)] !== after.tasks[after.taskIds!.indexOf(id)],
+    )
+  );
+}
+
 // Whitelist content. The new group must never inherit history or another group's file references.
 export function issue(a: Assignment, group: string, deadline: string): Assignment {
+  const taskIds = a.tasks.map(() => crypto.randomUUID());
   return {
     id: crypto.randomUUID(),
     group,
@@ -36,13 +59,31 @@ export function issue(a: Assignment, group: string, deadline: string): Assignmen
     direction: a.direction,
     words: [...a.words],
     tasks: [...a.tasks],
-    taskIds: a.tasks.map(() => crypto.randomUUID()),
+    taskIds,
+    ...(a.written && {
+      written: {
+        instruction: a.written.instruction.trim(),
+        taskIds: taskIds.filter((_, i) => isWritten(a, i)),
+      },
+    }),
     materialIds: materialsFor(a, group),
     createdAt: Date.now(),
   };
 }
 export function ready(a: Assignment) {
-  return !!a.title.trim() && !!(a.words.length || a.tasks.length);
+  return (
+    !!a.title.trim() &&
+    !!(a.words.length || a.tasks.length) &&
+    (!a.written ||
+      (!!a.written.instruction.trim() &&
+        a.written.instruction.length <= 4000 &&
+        a.written.taskIds.length > 0 &&
+        a.written.taskIds.length <= 40 &&
+        a.written.taskIds.every((id) => {
+          const text = a.tasks[a.taskIds?.indexOf(id) ?? -1];
+          return text?.trim() && text.length <= 4000;
+        })))
+  );
 }
 export function editSummary(before: Assignment, after: Assignment, now: number, started: boolean) {
   const changes: string[] = [];
@@ -62,6 +103,7 @@ export function editSummary(before: Assignment, after: Assignment, now: number, 
   const prev = keys(before),
     next = keys(after);
   difference('Упражнения', prev, next);
+  if (writtenChanged(before, after)) changes.push('Изменена письменная часть');
   if (before.deadline !== after.deadline)
     changes.push('Новый срок — ' + after.deadline.split('-').reverse().join('.'));
   if (after.direction !== before.direction) changes.push('Изменено направление тренировки');
