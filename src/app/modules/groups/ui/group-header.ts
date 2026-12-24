@@ -24,6 +24,7 @@ export class GroupHeader {
       : [],
   );
   readonly compact = input(false);
+  readonly inviting = input(false);
   readonly refresh = output<void>();
   readonly openView = output<string>();
   readonly switchGroup = output<string>();

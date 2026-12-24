@@ -207,6 +207,7 @@
     <kb-group-header
       [group]="group"
       [compact]="compact()"
+      [inviting]="view() === 'invite'"
       (openView)="open($event)"
       (switchGroup)="switchGroup($event)"
       (refresh)="reload()"

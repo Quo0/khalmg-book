@@ -1,7 +1,15 @@
 @let data = journal();
 @if (mode() === 'teach') {
   <kb-tour-hint
-    [screen]="group().archivedAt ? 'closed' : view() === 'journal' ? 'journal' : 'group'"
+    [screen]="
+      group().archivedAt
+        ? 'closed'
+        : member()
+          ? 'member'
+          : view() === 'journal'
+            ? 'journal'
+            : 'group'
+    "
     [results]="!member() && !detail() && !!data.rows.length && !!columns().length"
   />
 }

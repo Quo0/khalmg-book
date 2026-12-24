@@ -23,9 +23,9 @@ export class TeacherHelp {
     if (this.workspace.teacher()) this.active.set({ topic, trigger });
   }
 
-  close() {
+  close(restoreFocus = true) {
     const trigger = this.active()?.trigger;
     this.active.set(null);
-    if (trigger?.isConnected) trigger.focus({ preventScroll: true });
+    if (restoreFocus && trigger?.isConnected) trigger.focus({ preventScroll: true });
   }
 }

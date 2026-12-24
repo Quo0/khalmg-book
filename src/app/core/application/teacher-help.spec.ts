@@ -20,6 +20,10 @@ it('закрывает справку при смене кабинета, про
   const button = { focus, isConnected: true } as unknown as HTMLElement;
   help.open('groups', button);
   expect(help.request()?.topic).toBe('groups');
+  help.close(false);
+  expect(help.request()).toBeNull();
+  expect(focus).not.toHaveBeenCalled();
+  help.open('groups', button);
   teacher.set(false);
   expect(help.request()).toBeNull();
   help.open('invite', button);

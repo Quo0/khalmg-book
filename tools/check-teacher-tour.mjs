@@ -71,6 +71,7 @@ export async function checkTeacherTour(page, db) {
 
 export async function checkTourInvite(page) {
   await expect(hint(page)).toContainText('Личную ссылку');
+  await expect(button(page, 'Пригласить')).toHaveCSS('box-shadow', 'none');
   await expect(page.getByPlaceholder('Имя', { exact: true })).not.toHaveCSS('box-shadow', 'none');
   await button(hint(page), 'Далее').click();
 }
@@ -93,11 +94,31 @@ export async function checkTourDraft(page) {
   await expect(card).toHaveCount(0);
 }
 
-export async function checkTourArchive(page) {
+async function startFromSection(page) {
   await button(page, 'Помощь по разделу').click();
   await button(help(page), 'Все разделы').first().click();
   await button(help(page), 'Первое занятие').click();
-  await button(help(page), start).click();
+  await help(page)
+    .getByRole('button', { name: /^(Показать первые шаги|Продолжить тур)$/ })
+    .press('Enter');
+  await expect(help(page)).toHaveCount(0);
+  await expect(hint(page).getByRole('heading')).toBeFocused();
+}
+
+export async function checkTourJournal(page, db) {
+  const before = await snapshot(db);
+  const original = page.url();
+  await startFromSection(page);
+  for (let i = 1; i < 5; i++) await button(hint(page), 'Далее').click();
+  await expect(hint(page)).toContainText('ячейку');
+  await button(hint(page), 'Завершить').click();
+  await expect(page).toHaveURL(original);
+  expect(await snapshot(db)).toEqual(before);
+}
+
+export async function checkTourArchive(page) {
+  await startFromSection(page);
   await expect(hint(page)).toContainText('Вернуть в активные');
-  await button(hint(page), 'Продолжить позже').click();
+  await page.keyboard.press('Escape');
+  await expect(hint(page)).toHaveCount(0);
 }

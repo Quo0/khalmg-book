@@ -50,7 +50,7 @@
         <label
           >Название<input
             placeholder="Название задания"
-            data-tour-target="assignment"
+            [attr.data-tour-target]="original ? null : 'assignment'"
             maxlength="160"
             [(ngModel)]="a.title"
             (ngModelChange)="change()"

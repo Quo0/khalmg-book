@@ -1,4 +1,5 @@
 import { chooseMode } from './check-workspaces.mjs';
+import { checkTourJournal } from './check-teacher-tour.mjs';
 import { expect } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 
@@ -77,6 +78,7 @@ export async function checkTeacherJournal(t, db, teacher, url) {
   await expect(t.getByRole('heading', { name: 'Вечерняя группа' })).toBeVisible({ timeout: 15000 });
   await expect(table.getByRole('row')).toHaveCount(6);
   await expect(table.getByRole('columnheader')).toHaveCount(4);
+  await checkTourJournal(t, db);
   await expect(button(/Аюка Б. · Первый день · Просрочено/)).toContainText('35/38');
   await expect(button(/Саяна Д. · Первый день · Выполнено/)).toContainText('Готово');
   await fits();

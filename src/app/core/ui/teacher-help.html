@@ -3,7 +3,7 @@
   class="kb-guide"
   aria-labelledby="guide-title"
   (keydown)="$event.stopPropagation()"
-  (close)="help.close()"
+  (close)="help.close(panel.returnValue !== 'tour')"
   (click)="$event.target === panel && panel.close()"
 >
   <div class="guide-frame">
@@ -40,7 +40,7 @@
         </button>
         <h3>{{ article.title }}</h3>
         @if (article.id === 'start') {
-          <kb-tour-start (launched)="panel.close()" />
+          <kb-tour-start (launched)="panel.close('tour')" />
         }
         <article [innerHTML]="html()" (click)="follow($event)"></article>
         <button type="button" class="link" (click)="show()">

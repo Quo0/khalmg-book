@@ -10,6 +10,8 @@ import {
   output,
   viewChild,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Router, Scroll } from '@angular/router';
 import { TeacherHelp } from '../application/teacher-help';
 import { TeacherTour } from '../application/teacher-tour';
 import { Workspace } from '../application/workspace';
@@ -77,12 +79,29 @@ export class TourHint {
   });
 
   constructor() {
+    // При переходе в редактор Angular сначала восстанавливает прокрутку страницы.
+    inject(Router)
+      .events.pipe(takeUntilDestroyed())
+      .subscribe((event) => {
+        if (event instanceof Scroll && !event.position && !event.anchor) this.revealEditor();
+      });
     afterRenderEffect(() => {
       const heading = this.heading()?.nativeElement;
       if (!this.tour.step() || !heading || document.querySelector('dialog[open]')) return;
       heading.focus({ preventScroll: true });
-      heading.closest('section')?.scrollIntoView({ block: 'nearest' });
+      if (!this.revealEditor()) heading.closest('section')?.scrollIntoView({ block: 'nearest' });
     });
+  }
+
+  private revealEditor() {
+    if (
+      this.tour.step() !== 'assignment' ||
+      this.screen() !== 'editor' ||
+      document.querySelector('dialog[open]')
+    )
+      return false;
+    this.heading()?.nativeElement.closest('section')?.scrollIntoView({ block: 'start' });
+    return true;
   }
 
   stop(finish = false) {

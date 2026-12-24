@@ -18,6 +18,9 @@ describe('Первое занятие', () => {
     expect(tourMessage('invite', { screen: 'overview' })).toContain('активная группа');
     expect(tourMessage('groups', { screen: 'archive' })).toContain('Вернуть в активные');
     expect(tourMessage('invite', { screen: 'closed' })).toContain('Вернуть в активные');
+    expect(tourMessage('invite', { screen: 'member' })).toContain('Действия группы');
+    expect(tourMessage('journal', { screen: 'member' })).toContain('истори');
+    expect(tourMessage('invite', { screen: 'editor' })).toContain('активная группа');
     expect(tourMessage('journal', { screen: 'journal' })).toContain('появятся');
     expect(tourMessage('journal', { screen: 'journal', results: true })).toContain('ячейку');
     expect(tourMessage('assignment', { screen: 'editor' })).toContain('автоматически');

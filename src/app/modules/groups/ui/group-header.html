@@ -60,7 +60,7 @@
   } @else if (!compact()) {
     <button
       class="outline invite"
-      data-tour-target="invite"
+      [attr.data-tour-target]="inviting() ? null : 'invite'"
       aria-label="Пригласить"
       title="Пригласить"
       (click)="openView.emit('invite')"
@@ -71,6 +71,7 @@
   <button
     #more
     class="icon more"
+    [attr.data-tour-target]="compact() && !g.archivedAt ? 'invite' : null"
     aria-label="Действия группы"
     aria-haspopup="dialog"
     (click)="show(more, menu, true)"
