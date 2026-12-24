@@ -2,7 +2,12 @@ import { Component, computed, ElementRef, inject, input, signal, viewChild } fro
 import { Assignment } from '../../../core/domain/cloud';
 import { catalog } from '../../books/domain/book';
 import { Remark } from '../../review/ui/remark';
-import { quizContext } from '../../review/ui/review-progress';
+import {
+  quizContext,
+  previewFormats,
+  reviewWords,
+  listeningCategory,
+} from '../../review/ui/review-progress';
 import { CardAudio } from '../../training/application/card-audio';
 import { quizTargets } from '../../training/domain/quiz';
 import { Direction } from '../../training/domain/study';
@@ -84,10 +89,17 @@ export class StudentPreview {
   readonly round = signal<Round | null>(null);
   readonly menu = signal(false);
   readonly directions = directionNames;
-  readonly words = computed(() => {
-    const ids = new Set(this.assignment().words);
-    return catalog.filter((w) => ids.has(w.id));
-  });
+  readonly formats = computed(() => previewFormats(this.assignment().direction, this.lessonOnly()));
+  readonly labels = {
+    k: 'Слово → перевод',
+    r: 'Перевод → слово',
+    both: 'В обе стороны',
+    quiz: 'Выбор ответа',
+    pairs: 'Пары',
+    audio: 'Аудирование',
+  };
+  readonly selection = computed(() => reviewWords(this.assignment().words));
+  readonly words = computed(() => this.selection().words);
   readonly listening = computed(() => {
     const recordings = this.audio.recordings(this.assignment().group || 'book');
     return this.words().filter((w) => recordings.has(w.id));
@@ -130,7 +142,7 @@ export class StudentPreview {
         plan: {
           keys,
           title: a.title || 'Черновик',
-          free: format === 'audio',
+          free: format === 'audio' && this.lessonOnly(),
           listening: format === 'audio',
         },
       });
@@ -157,11 +169,11 @@ export class StudentPreview {
       const kind = cards.plan().listening
         ? 'Аудирование'
         : directionNames[cards.forward() ? 'k' : 'r'];
-      remark.show(
-        word,
-        title + kind,
-        cards.plan().listening ? 'Произношение' : 'Слово или перевод',
-      );
+      const category =
+        cards.plan().listening || cards.lastTake
+          ? listeningCategory(cards.takes(), cards.lastTake?.id)
+          : 'Слово или перевод';
+      remark.show(word, title + kind, category);
     } else if (pairs && pairs.active().length) {
       const first = pairs.active().find((w) => w.id === pairs.first()?.id);
       const context =

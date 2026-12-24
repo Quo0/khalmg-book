@@ -17,6 +17,13 @@ export function toggleLesson(selected: string[], ids: string[]) {
   return [...picked];
 }
 
+function materialsFor(a: Assignment, group: string) {
+  return group === a.group ? [...(a.materialIds ?? [])] : [];
+}
+export function previewAssignment(a: Assignment, group: string): Assignment {
+  return { ...a, group, materialIds: materialsFor(a, group) };
+}
+
 // Whitelist content. The new group must never inherit history or another group's file references.
 export function issue(a: Assignment, group: string, deadline: string): Assignment {
   return {
@@ -30,7 +37,7 @@ export function issue(a: Assignment, group: string, deadline: string): Assignmen
     words: [...a.words],
     tasks: [...a.tasks],
     taskIds: a.tasks.map(() => crypto.randomUUID()),
-    materialIds: group === a.group ? [...(a.materialIds ?? [])] : [],
+    materialIds: materialsFor(a, group),
     createdAt: Date.now(),
   };
 }

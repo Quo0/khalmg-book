@@ -86,6 +86,9 @@
                 }
               </select></label
             >
+            @if (category === 'Произношение в группе') {
+              <small>Запись группы не будет передана. Опишите, что в ней нужно исправить.</small>
+            }
             @if (category === 'Произношение' && word(); as w) {
               @if (audioId) {
                 <kb-review-media

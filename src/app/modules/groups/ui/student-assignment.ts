@@ -29,11 +29,15 @@ import { AssignmentLinks, directionNames } from './assignment-info';
 })
 export class StudentAssignment {
   readonly preview = input<Assignment>();
+  readonly canPractice = input(true);
   readonly answers = input(new Set<string>());
   readonly practice = output<void>();
   readonly reportTask = output<number>();
   private readonly checked = linkedSignal({
-    source: this.preview,
+    source: computed(() => {
+      const a = this.preview();
+      return a && JSON.stringify([a.group, a.id, a.tasks]);
+    }),
     computation: (): number[] => [],
   });
   score(a: Assignment) {

@@ -100,8 +100,10 @@ export class Flashcards implements OnDestroy {
   canPropose(take: WordAudio) {
     return this.audio.teaching().some((g) => g.id === take.group);
   }
+  lastTake?: WordAudio;
   listenTeacher(take: WordAudio) {
     if (!this.takes().includes(take)) return;
+    this.lastTake = take;
     void this.study.run(() => this.player.pronunciation(this.path(take), this.label(take)));
   }
   attach(event: Event, w: Entry) {
@@ -131,6 +133,7 @@ export class Flashcards implements OnDestroy {
     this.closed.emit();
   }
   next() {
+    this.lastTake = undefined;
     this.stopAudio();
     this.index.update((i) => i + 1);
     this.revealed.set(false);

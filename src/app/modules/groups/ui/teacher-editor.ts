@@ -6,7 +6,13 @@ import { StudyService } from '../../../core/application/study.service';
 import { watchDraft, Workspace } from '../../../core/application/workspace';
 import { Assignment } from '../../../core/domain/cloud';
 import { groupJournal } from '../../../core/domain/journal';
-import { editSummary, lessonNumbers, ready, toggleLesson } from '../../../core/domain/assignments';
+import {
+  editSummary,
+  lessonNumbers,
+  previewAssignment,
+  ready,
+  toggleLesson,
+} from '../../../core/domain/assignments';
 import { catalog, lessons } from '../../books/domain/book';
 import { AssignmentPublisher } from './assignment-publisher';
 import { TeacherReview } from './teacher-review';
@@ -19,7 +25,11 @@ import { TeacherReview } from './teacher-review';
   host: { class: 'stack' },
 })
 export class TeacherEditor implements OnInit {
-  readonly review = signal(false);
+  readonly review = signal<Assignment | null>(null);
+  openReview() {
+    const group = this.group() || this.workspace.activeGroups()[0]?.id || '';
+    this.review.set(previewAssignment(this.a, group));
+  }
   readonly group = input('');
   readonly study = inject(StudyService);
   readonly workspace = inject(Workspace);

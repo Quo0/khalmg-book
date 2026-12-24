@@ -2,13 +2,12 @@ import { Component, computed, inject, input, OnDestroy, signal } from '@angular/
 import { CardReviewsService, ReviewCoverage } from '../../../core/application/card-reviews.service';
 import { StudyService } from '../../../core/application/study.service';
 import { Assignment, WordAudio } from '../../../core/domain/cloud';
-import { catalog } from '../../books/domain/book';
 import { Player } from '../../materials/application/player';
 import { CardAudio } from '../../training/application/card-audio';
 import { wordAudioPath } from '../../training/domain/word-audio';
 import { CardPhoto } from '../../training/ui/card-photo';
 import { Remark } from './remark';
-import { reviewProgress } from './review-progress';
+import { reviewProgress, reviewWords } from './review-progress';
 
 @Component({
   selector: 'kb-review-deck',
@@ -34,11 +33,11 @@ export class ReviewDeck implements OnDestroy {
     { id: 'issue', label: 'С замечаниями' },
     { id: 'ok', label: 'Проверено' },
   ];
+  readonly selection = computed(() => reviewWords(this.assignment().words));
   readonly progress = computed(() => {
-    const ids = new Set(this.assignment().words);
     const checked = this.coverage.checked;
     return reviewProgress(
-      catalog.filter((w) => ids.has(w.id)),
+      this.selection().words,
       checked.hasValue() ? checked.value() : new Set(),
       this.reviews.items(),
     );

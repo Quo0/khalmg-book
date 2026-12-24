@@ -33,6 +33,7 @@ export async function checkTeacherPreview(teacher, admin, student, url) {
   await expect(choices).toHaveCount(4);
   const options = await choices.allTextContents();
   await choices.first().click();
+  await expect(preview.locator('.quiz-option.correct')).toHaveCount(1);
   const correct = await preview
     .locator('.quiz-option')
     .evaluateAll((rows) => rows.findIndex((row) => row.classList.contains('correct')) + 1);
@@ -59,6 +60,14 @@ export async function checkTeacherPreview(teacher, admin, student, url) {
   await expect(detail).toContainText('Выбрано · 1');
   await button(detail, 'Утвердить правку для учебника').click();
   await expect(detail.locator('.badge')).toContainText('Правка утверждена для учебника');
+  await button(admin, 'К списку').click();
+  await admin.getByRole('checkbox', { name: /Выбрать замечание/ }).check();
+  await admin.getByRole('button', { name: /Передать на исправление/ }).click();
+  const copy = admin.getByLabel('Передаваемый текст');
+  await expect(copy).toHaveValue(/Правильный ответ по ключу · [1-4]/);
+  await expect(copy).toHaveValue(/Выбрано · 1/);
+  await copy.fill('Описание без контекста');
+  await admin.keyboard.press('Escape');
   console.log('Проверка урока, предпросмотр и утверждение варианта прошли');
 }
 

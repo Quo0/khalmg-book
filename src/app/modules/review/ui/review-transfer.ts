@@ -159,6 +159,7 @@ export class ReviewTransfer {
         id: ticket.id,
         version: ticket.version,
         text: [
+          ticket.context,
           ticket.history[0].text,
           ticket.suggestion,
           ...ticket.history.slice(1).map((h) => h.text),

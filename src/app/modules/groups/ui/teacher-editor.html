@@ -1,11 +1,14 @@
 @if (missing) {
   <p class="box">Задание недоступно для редактирования.</p>
-} @else if (review() && workspace.teacher()) {
+} @else if (workspace.teacher() && review(); as preview) {
   <div class="bar wrap">
-    <button class="link" (click)="review.set(false)">← К редактированию</button>
+    <button class="link" (click)="review.set(null)">← К редактированию</button>
     <b>{{ a.title || 'Черновик' }}</b>
   </div>
-  <kb-teacher-review [assignment]="a" />
+  @if (a.group !== preview.group && a.materialIds?.length) {
+    <small>Вложения исходной группы не попадут в это задание.</small>
+  }
+  <kb-teacher-review [assignment]="preview" />
 } @else {
   <div class="bar wrap">
     <h2>
@@ -16,7 +19,7 @@
       <button
         class="outline"
         [disabled]="saving() || !(a.words.length || a.tasks.length || a.materialIds?.length)"
-        (click)="review.set(true)"
+        (click)="openReview()"
       >
         <i class="pi pi-eye" aria-hidden="true"></i> Проверить задание
       </button>

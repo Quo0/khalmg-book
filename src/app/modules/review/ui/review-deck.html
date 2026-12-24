@@ -1,15 +1,18 @@
 @let summary = progress();
 @let marks = coverage.checked;
+@if (selection().missing.length) {
+  <p role="alert">Не удалось найти в учебнике · {{ selection().missing.join(', ') }}</p>
+}
 @if (marks.hasValue() && !reviews.error()) {
   <div>
     <div class="bar wrap">
-      <b>Проверено {{ summary.reviewed }} из {{ summary.rows.length }}</b>
+      <b>Проверено {{ summary.reviewed }} из {{ assignment().words.length }}</b>
       <span>Замечания · {{ summary.issues }}</span>
     </div>
     <progress
       aria-label="Проверено карточек"
       [value]="summary.reviewed"
-      [max]="summary.rows.length"
+      [max]="assignment().words.length"
     ></progress>
     <small
       >Ваши отметки видны во всех подборках с этими словами. Карточки с замечаниями входят в число

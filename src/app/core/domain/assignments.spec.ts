@@ -15,6 +15,13 @@ const draft: Assignment = {
   taskIds: ['x'],
   materialIds: ['file-a'],
 };
+it('проверка черновика использует материалы и озвучку целевой группы, как при выдаче', () => {
+  const preview = plan.previewAssignment(draft, 'b');
+  expect(preview.group).toBe('b');
+  expect(preview.materialIds).toEqual(plan.issue(draft, 'b', '').materialIds);
+  expect(plan.previewAssignment(draft, 'a').materialIds).toEqual(['file-a']);
+  expect(draft.group).toBe('a');
+});
 it('каждая выдача независима от черновика и закрытых материалов другой группы', () => {
   const first = plan.issue(draft, 'a', '2027-01-02');
   const second = plan.issue(draft, 'b', '2027-01-04');

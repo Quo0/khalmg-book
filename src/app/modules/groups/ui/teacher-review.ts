@@ -84,10 +84,17 @@ export class TeacherReview {
   readonly assignment = input.required<Assignment>();
   readonly results = input<TemplateRef<unknown> | null>(null);
   readonly lessonOnly = input(false);
-  readonly tab = linkedSignal({
+  // При синхронизации объект задания обновляется даже без изменения его содержимого.
+  readonly tab = linkedSignal<string, 'results' | 'cards' | 'preview'>({
     source: () =>
       [this.assignment().group, this.assignment().id, !!this.assignment().words.length].join(':'),
-    computation: (): 'results' | 'cards' | 'preview' =>
-      this.results() ? 'results' : this.assignment().words.length ? 'cards' : 'preview',
+    computation: (key, previous) =>
+      previous?.source === key
+        ? previous.value
+        : this.results()
+          ? 'results'
+          : this.assignment().words.length
+            ? 'cards'
+            : 'preview',
   });
 }

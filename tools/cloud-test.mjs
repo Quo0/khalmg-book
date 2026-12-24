@@ -294,6 +294,17 @@ try {
   await expect(t.locator('kb-teacher-review')).toContainText('Проверено 0 из 1');
   await t.getByRole('button', { name: 'Глазами ученика' }).click();
   await expect(t.locator('kb-student-assignment')).toContainText('К пятнице');
+  await preview.getByRole('button', { name: 'Оставить замечание' }).click();
+  const unfinished = preview.getByLabel('Комментарий', { exact: true });
+  await unfinished.fill('Незаконченный комментарий');
+  await Promise.all([
+    t.waitForResponse(
+      (r) => r.url().endsWith('/cardReviews') && r.request().postData()?.includes('"list"'),
+    ),
+    t.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))),
+  ]);
+  await expect(unfinished).toHaveValue('Незаконченный комментарий');
+  await t.keyboard.press('Escape');
   await t.getByRole('button', { name: 'Результаты', exact: true }).click();
   await expect(t.getByRole('button', { name: 'Черновики · 0' })).toBeVisible();
   await s.getByText('Обновить', { exact: true }).click();
@@ -538,6 +549,9 @@ try {
         });
         return {
           reviews: state.history.map((e) => [e.id, e.grade]),
+          progress: Object.entries(state.fields)
+            .filter(([key]) => /^(quiz|task):/.test(key))
+            .sort(),
           due: Object.entries(state.cards).map(([k, c]) => [k, c.due]),
         };
       } finally {
@@ -568,6 +582,24 @@ try {
   expect(await snapshot(t, teacher.id)).toEqual(teacherState);
   const w = (await a.ref.collection('work').get()).docs[0];
   await w.ref.update({ tasks: ['Пункт A'] });
+  await t.goto(url + '/group?mode=teach&group=' + a.id + '&view=assignments&assignment=' + w.id);
+  await t.getByRole('button', { name: 'Глазами ученика' }).click();
+  await preview.getByLabel('Пункт A').check();
+  await preview.getByRole('button', { name: 'Учить слова' }).click();
+  await preview.getByRole('button', { name: 'Выбор ответа' }).click();
+  await expect(preview.locator('.quiz-option')).toHaveCount(4);
+  await preview.getByRole('button', { name: 'Оставить замечание' }).click();
+  const answerNumber = (await preview.getByRole('dialog').innerText()).match(
+    /Правильный ответ по ключу · ([1-4])/,
+  )[1];
+  await t.keyboard.press('Escape');
+  await preview
+    .locator('.quiz-option')
+    .nth(Number(answerNumber) - 1)
+    .click();
+  await expect(preview.getByText('Верно!', { exact: true })).toBeVisible();
+  await t.getByRole('button', { name: 'Результаты', exact: true }).click();
+  expect(await snapshot(t, teacher.id)).toEqual(teacherState);
   // Это же слово уже оценено в первом задании, срок личного повторения ещё не наступил.
   const second = a.ref.collection('work').doc();
   await second.set({ ...w.data(), id: second.id, title: 'Повторение', deadline: '2099-10-10' });

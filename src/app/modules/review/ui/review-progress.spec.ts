@@ -1,9 +1,32 @@
 import { describe, expect, it } from 'vitest';
 import { catalog } from '../../books/domain/book';
-import { quizContext, reviewProgress, previewCredit } from './review-progress';
+import { listeningCategory } from './review-progress';
+import {
+  quizContext,
+  reviewProgress,
+  previewCredit,
+  reviewWords,
+  previewFormats,
+} from './review-progress';
 
 describe('Проверка задания', () => {
   const [a, b, c, d] = catalog;
+  it('не связывает аудирование записи группы с другой записью учебника', () => {
+    expect(listeningCategory([{ id: '1' }, { id: '2', source: 'book' }], '1')).toBe(
+      'Произношение в группе',
+    );
+    expect(listeningCategory([{ id: '1' }])).toBe('Произношение в группе');
+    expect(listeningCategory([{ id: '2', source: 'book' }])).toBe('Произношение');
+  });
+  it('сохраняет порядок задания и показывает недоступные слова', () => {
+    expect(reviewWords([d.id, 'p1-1-99', a.id])).toEqual({ words: [d, a], missing: ['p1-1-99'] });
+    expect(reviewWords([])).toEqual({ words: [], missing: [] });
+  });
+  it('для задания предлагает форматы ученика, для урока все направления', () => {
+    expect(previewFormats('k', false)).toEqual(['k', 'quiz', 'pairs', 'audio']);
+    expect(previewFormats('r', false)).toEqual(['r', 'quiz', 'pairs']);
+    expect(previewFormats('both', true)).toEqual(['k', 'r', 'both', 'quiz', 'pairs', 'audio']);
+  });
   it('учитывает слово один раз, отделяет открытые проблемы от исправленных и от озвучки', () => {
     const issue = { kind: 'remark', status: 'approved', card: a } as const;
     const report = reviewProgress([a, b, c, d], new Set([a.id, b.id]), [

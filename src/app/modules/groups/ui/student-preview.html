@@ -5,12 +5,16 @@
     <i class="pi pi-flag" aria-hidden="true"></i> Оставить замечание
   </button>
 </div>
+@if (selection().missing.length) {
+  <p role="alert">Слова недоступны для тренировки · {{ selection().missing.join(', ') }}</p>
+}
 @if (!lessonOnly()) {
   <kb-student-assignment
     class="stack"
     [hidden]="menu()"
     [preview]="a"
     [answers]="answers()"
+    [canPractice]="!!words().length"
     (practice)="showMenu(true)"
     (reportTask)="report($event)"
   />
@@ -49,18 +53,20 @@
     <small>Направление задания · {{ directions[a.direction] }}</small>
   }
   <div class="modes">
-    <button class="outline" (click)="start('k')">Слово → перевод</button>
-    <button class="outline" (click)="start('r')">Перевод → слово</button>
-    <button class="outline" (click)="start('both')">В обе стороны</button>
-    <button class="outline" (click)="start('quiz')">
-      <i class="pi pi-list-check" aria-hidden="true"></i> Выбор ответа
-    </button>
-    <button class="outline" (click)="start('pairs')">Пары</button>
-    <button class="outline" [disabled]="!listening().length" (click)="start('audio')">
-      Аудирование · {{ listening().length }}
-    </button>
+    @for (mode of formats(); track mode) {
+      <button
+        class="outline"
+        [disabled]="!words().length || (mode === 'audio' && !listening().length)"
+        (click)="start(mode)"
+      >
+        {{ labels[mode] }}
+        @if (mode === 'audio') {
+          · {{ listening().length }}
+        }
+      </button>
+    }
   </div>
-  @if (!listening().length) {
+  @if (formats().includes('audio') && !listening().length) {
     <small>Для этих слов пока нет доступных записей.</small>
   }
 }

@@ -1,9 +1,34 @@
 import { CardReview, reviewSection } from '../../../core/domain/card-reviews';
-import { Entry } from '../../books/domain/book';
+import { catalog, Entry } from '../../books/domain/book';
 import { Question } from '../../training/domain/quiz';
 import { Direction } from '../../training/domain/study';
+import type { WordAudio } from '../../../core/domain/cloud';
+
+export function listeningCategory(takes: Pick<WordAudio, 'id' | 'source'>[], lastId?: string) {
+  const last = takes.find((take) => take.id === lastId) ?? takes[0];
+  return last && last.source !== 'book' ? 'Произношение в группе' : 'Произношение';
+}
 
 type Issue = Pick<CardReview, 'kind' | 'status'> & { card: { id: string } };
+const byId = new Map(catalog.map((w) => [w.id, w]));
+export function reviewWords(ids: string[]) {
+  const words: Entry[] = [];
+  const missing: string[] = [];
+  for (const id of ids) {
+    const word = byId.get(id);
+    if (word) words.push(word);
+    else missing.push(id);
+  }
+  return { words, missing };
+}
+
+export function previewFormats(
+  direction: Direction,
+  lesson: boolean,
+): (Direction | 'quiz' | 'audio' | 'pairs')[] {
+  const sides: Direction[] = lesson ? ['k', 'r', 'both'] : [direction];
+  return [...sides, 'quiz', 'pairs', ...(lesson || direction === 'k' ? ['audio' as const] : [])];
+}
 
 export function reviewProgress(words: Entry[], checked: Set<string>, tickets: Issue[]) {
   const ids = new Set(words.map((w) => w.id));
