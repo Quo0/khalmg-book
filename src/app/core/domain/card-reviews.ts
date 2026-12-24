@@ -117,6 +117,12 @@ export interface ReviewDraft {
   status?: ReviewAction;
 }
 export class ReviewComparison {
+  static forItem(item: Pick<CardReview, 'id' | 'kind' | 'version' | 'status'>, live: string) {
+    // Publication and the catalog entry are committed together. The local catalog can lag
+    // behind the ticket. Withdrawal always targets that ticket and is rechecked on the server.
+    const audio = item.status === 'published' ? item.id : live;
+    return new ReviewComparison(item.version, item.kind === 'audio' ? audio : '');
+  }
   constructor(
     readonly version: number,
     readonly audio: string,

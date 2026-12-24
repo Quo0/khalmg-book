@@ -16,3 +16,13 @@ it('при изменении общей записи нужно повторн�
   expect(view.matches(5, 'old')).toBe(false);
   expect(view.matches(4, 'old')).toBe(true);
 });
+it('снятие касается одобренной записи, даже пока каталог озвучки обновляется', () => {
+  const item = { id: 'take', version: 2, kind: 'audio', status: 'published' } as const;
+  const published = ReviewComparison.forItem(item, 'previous');
+  expect(published.audio).toBe('take');
+  expect(published.matches(2, ReviewComparison.forItem(item, 'take').audio)).toBe(true);
+  expect(published.matches(3, 'take')).toBe(false);
+  const pending = ReviewComparison.forItem({ ...item, status: 'pending' }, 'previous');
+  expect(pending.audio).toBe('previous');
+  expect(pending.matches(2, 'take')).toBe(false);
+});

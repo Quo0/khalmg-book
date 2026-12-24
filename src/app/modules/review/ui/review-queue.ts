@@ -167,7 +167,7 @@ export class ReviewQueue {
   response = '';
   private comparison?: ReviewComparison;
   private compare(t: CardReview) {
-    return new ReviewComparison(t.version, t.kind === 'audio' ? (this.live()?.id ?? '') : '');
+    return ReviewComparison.forItem(t, this.live()?.id ?? '');
   }
   readonly missingAudio = computed(
     () =>
