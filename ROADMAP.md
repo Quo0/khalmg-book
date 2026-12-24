@@ -85,5 +85,6 @@
 | [P68](docs/tasks/P68.md) | Справочник в кабинете преподавателя | Впереди | P26, P48, P52, P57, P61–P66 | Codex | `feat/p68-teacher-guide` |
 | [P69](docs/tasks/P69.md) | Первое занятие с подсказками | Впереди | P68 | Codex | `feat/p69-teacher-tour` |
 | [P70](docs/tasks/P70.md) | Письменные ответы и личные комментарии | Готово | P51, P52, P57, P62–P64, P66 | Codex | `feat/p70-written-answers` |
+| [P71](docs/tasks/P71.md) | Конструктор задач и аудиоответы | Готово | P63, P66, P70 | Codex | `feat/p71-task-builder` |
 
 Для работы по веткам см. [AGENTS.md](AGENTS.md). Список фаз для сайта документации обновляется командой `npm run docs:index`.
