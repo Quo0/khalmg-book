@@ -1,5 +1,5 @@
 import { Injector, runInInjectionContext, signal } from '@angular/core';
-import { afterEach, describe, it, expect, vi } from 'vitest';
+import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
 import { InstallationDriver, type InstallState } from '../domain/installation';
 import { Installation } from './installation';
 import { AppUpdates } from './app-updates';
@@ -16,6 +16,9 @@ function create() {
   });
   return runInInjectionContext(injector, () => new Installation());
 }
+beforeEach(() => {
+  vi.stubGlobal('window', new EventTarget());
+});
 afterEach(() => {
   state.set('manual');
   update.set(false);
@@ -23,6 +26,19 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 describe('Предложение установки', () => {
+  it('учитывает выбор «Позже» в соседней вкладке и очистку хранилища', () => {
+    const data = new Map<string, string>();
+    vi.stubGlobal('localStorage', { getItem: (k: string) => data.get(k) });
+    const service = create();
+    const key = 'kb-install-later-until';
+    expect(service.showOffer()).toBe(true);
+    data.set(key, String(Date.now() + 86400000));
+    window.dispatchEvent(Object.assign(new Event('storage'), { key }));
+    expect(service.showOffer()).toBe(false);
+    data.clear();
+    window.dispatchEvent(Object.assign(new Event('storage'), { key: null }));
+    expect(service.showOffer()).toBe(true);
+  });
   it('откладывает предложение в этом браузере ровно на 30 суток, сохраняя доступ из настроек', async () => {
     const data = new Map<string, string>();
     vi.stubGlobal('localStorage', {

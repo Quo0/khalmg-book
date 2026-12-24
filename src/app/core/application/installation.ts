@@ -1,4 +1,6 @@
 import { inject, Injectable, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { fromEvent } from 'rxjs';
 import { InstallationDriver } from '../domain/installation';
 import { AppUpdates } from './app-updates';
 
@@ -17,6 +19,15 @@ export class Installation {
   private readonly updates = inject(AppUpdates);
   private readonly until = signal(readUntil());
   readonly state = this.driver.state;
+
+  constructor() {
+    fromEvent<StorageEvent>(window, 'storage')
+      .pipe(takeUntilDestroyed())
+      .subscribe((event) => {
+        if (event.key === key || event.key === null) this.until.set(readUntil());
+      });
+  }
+
   get address() {
     return new URL('/', location.origin).href;
   }
