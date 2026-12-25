@@ -1,8 +1,19 @@
-import { Component, computed, inject, signal, ElementRef, viewChild } from '@angular/core';
+import {
+  Component,
+  computed,
+  inject,
+  signal,
+  ElementRef,
+  viewChild,
+  input,
+  linkedSignal,
+  output,
+} from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { quantity } from '../../../core/ui/format';
 import { grammarSteps, parseLine, type GrammarLesson, type GrammarStep } from '../domain/grammar';
 import { GrammarQuestion } from './grammar-question';
+import { shuffle } from '../../training/domain/quiz';
 
 @Component({
   selector: 'kb-grammar-practice',
@@ -11,9 +22,11 @@ import { GrammarQuestion } from './grammar-question';
   styleUrl: './grammar-practice.scss',
 })
 export class GrammarPractice {
-  readonly lesson: GrammarLesson = inject(ActivatedRoute).snapshot.data['practice'];
-  readonly all = grammarSteps(this.lesson.units);
-  readonly plan = signal<GrammarStep[]>([]);
+  readonly lesson: GrammarLesson | undefined = inject(ActivatedRoute).snapshot.data['practice'];
+  readonly all = this.lesson ? grammarSteps(this.lesson) : [];
+  readonly training = input<{ steps: GrammarStep[]; mixed: boolean }>();
+  readonly closed = output();
+  readonly plan = linkedSignal(() => this.training()?.steps ?? []);
   readonly index = signal(0);
   readonly missed = signal<GrammarStep[]>([]);
   readonly current = computed(() => this.plan().at(this.index()));
@@ -26,7 +39,7 @@ export class GrammarPractice {
   }
 
   start(steps: GrammarStep[]) {
-    this.plan.set(steps);
+    this.plan.set(this.training()?.mixed ? shuffle(steps) : steps);
     this.index.set(0);
     this.missed.set([]);
     this.backToTop();

@@ -19,6 +19,7 @@ import type { Direction } from '../domain/study';
 })
 export class RoundOptions {
   readonly quiz = input.required<boolean>();
+  readonly grammar = input(false);
   readonly assignment = input.required<boolean>();
   readonly total = input.required<number>();
   readonly availablePrevious = input.required<number>();
@@ -34,7 +35,9 @@ export class RoundOptions {
     const n = this.custom();
     return n === null || !Number.isInteger(n) || n < 1 || n > this.total();
   });
-  readonly name = computed(() => (this.quiz() ? 'теста' : 'тренировки'));
+  readonly name = computed(() =>
+    this.grammar() ? 'грамматики' : this.quiz() ? 'теста' : 'тренировки',
+  );
   show() {
     this.opened.set(true);
     this.custom.set(this.count());

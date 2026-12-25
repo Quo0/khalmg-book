@@ -27,12 +27,13 @@ export interface GrammarItem {
 }
 
 export interface GrammarStep {
+  lesson: number;
   unit: GrammarUnit;
   item: GrammarItem;
 }
 
-export function grammarSteps(units: GrammarUnit[]): GrammarStep[] {
-  return units.flatMap((unit) => unit.items.map((item) => ({ unit, item })));
+export function grammarSteps(lesson: GrammarLesson, units = lesson.units): GrammarStep[] {
+  return units.flatMap((unit) => unit.items.map((item) => ({ lesson: lesson.lesson, unit, item })));
 }
 
 // Квадратные скобки задают пропуски. Пробелы, знаки препинания и части

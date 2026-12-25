@@ -1,17 +1,26 @@
 <div class="bar">
-  <a class="link" [routerLink]="['/lesson', lesson.lesson]"
-    ><i class="pi pi-arrow-left" aria-hidden="true"></i> Урок {{ lesson.lesson }}</a
-  >
-  @if (plan().length) {
-    <button class="link" (click)="start([])">
-      <i class="pi pi-list" aria-hidden="true"></i> Все темы
+  @if (lesson) {
+    <a class="link" [routerLink]="['/lesson', lesson.lesson]"
+      ><i class="pi pi-arrow-left" aria-hidden="true"></i> Урок {{ lesson.lesson }}</a
+    >
+    @if (plan().length) {
+      <button class="link" (click)="start([])">
+        <i class="pi pi-list" aria-hidden="true"></i> Все темы
+      </button>
+    }
+  } @else {
+    <button class="link" (click)="closed.emit()">
+      <i class="pi pi-arrow-left" aria-hidden="true"></i> К тренировке
     </button>
+    @if (current(); as step) {
+      <b class="eyebrow">Урок {{ step.lesson }}</b>
+    }
   }
 </div>
 <h1 #heading tabindex="-1">
   {{ current()?.unit.title ?? (plan().length ? 'Итоги занятия' : 'Практика грамматики') }}
 </h1>
-@if (!plan().length) {
+@if (lesson && !plan().length) {
   <section class="intro">
     <p class="eyebrow">Урок {{ lesson.lesson }} · {{ count(all.length) }}</p>
     <h2>Весь урок</h2>
@@ -23,7 +32,7 @@
   <h2>По темам</h2>
   <div class="box list">
     @for (unit of lesson.units; track unit.id) {
-      <button class="row" (click)="start(grammarSteps([unit]))">
+      <button class="row" (click)="start(grammarSteps(lesson, [unit]))">
         <span class="tile mint">{{ $index + 1 }}</span>
         <span class="grow"
           ><b>{{ unit.title }}</b
@@ -59,6 +68,9 @@
     <h2>Разбор ошибок</h2>
     @for (step of missed(); track step.item) {
       <article class="box stack">
+        @if (training()) {
+          <small>Урок {{ step.lesson }} · {{ step.unit.title }}</small>
+        }
         <p>{{ step.item.prompt }}</p>
         <h3 lang="xal">{{ parseLine(step.item).solution }}</h3>
         <p>{{ step.item.why }}</p>

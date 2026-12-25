@@ -28,7 +28,7 @@ describe('Практика грамматики', () => {
         expect(unit.rule).toBeGreaterThanOrEqual(section.grammar!);
         expect(unit.rule).toBeLessThan(section.end);
       }
-      for (const { unit, item } of grammarSteps(lesson.units)) {
+      for (const { unit, item } of grammarSteps(lesson)) {
         const key = unit.id + '/' + item.id;
         expect(ids.has(key), key).toBe(false);
         ids.add(key);
@@ -81,7 +81,7 @@ describe('Практика грамматики', () => {
   }
   it('соединяет частицы с основой и сохраняет пунктуацию', async () => {
     const lesson = (await grammarLessons.get(1)!()).default;
-    const steps = grammarSteps(lesson.units);
+    const steps = grammarSteps(lesson);
     const solutions = steps.map((s) => parseLine(s.item).solution);
     expect(solutions).toEqual(
       expect.arrayContaining([
@@ -94,7 +94,7 @@ describe('Практика грамматики', () => {
       ]),
     );
     const second = (await grammarLessons.get(2)!()).default;
-    expect(grammarSteps(second.units).map((s) => parseLine(s.item).solution)).toEqual(
+    expect(grammarSteps(second).map((s) => parseLine(s.item).solution)).toEqual(
       expect.arrayContaining([
         'Эн кенә һосмб?',
         'киилгин',
@@ -106,7 +106,7 @@ describe('Практика грамматики', () => {
   });
   it('повторяющиеся буквы можно менять местами, но каждую кнопку используем один раз', async () => {
     const lesson = (await grammarLessons.get(2)!()).default;
-    const step = grammarSteps(lesson.units).find((s) => s.item.line === '[хөөнә]')!;
+    const step = grammarSteps(lesson).find((s) => s.item.line === '[хөөнә]')!;
     const q = prepareQuestion(step.item);
     const pos = q.bank.indexOf('ө');
     let state = insertToken(q, editSlot(emptyAttempt(q), 1), pos);

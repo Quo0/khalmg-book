@@ -5,7 +5,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { StudyService } from '../../../core/application/study.service';
-import { quantity } from '../../../core/ui/format';
+import { assignmentCount, quantity } from '../../../core/ui/format';
 import { Player } from '../../materials/application/player';
 import { CardAudio } from '../application/card-audio';
 import type { Round } from './session';
@@ -14,16 +14,27 @@ import { colors } from '../../books/domain/colors';
 import { assignmentQueue, Direction } from '../domain/study';
 import { quizTargets, shuffle } from '../domain/quiz';
 import { LessonPicker } from './lesson-picker';
+import { GrammarSetup } from '../application/grammar-setup';
+import { GrammarTopics } from './grammar-topics';
 import { MiniGames } from './mini-games';
 import { WordPicker } from './word-picker';
 import { RoundOptions } from './round-options';
 import { roundKeys, showListeningFormat, shuffledKeys } from '../domain/round';
 
 type Source = 'today' | 'enrolled' | 'lesson' | 'fav' | 'custom' | 'colors';
-type Format = Direction | 'quiz' | 'audio' | 'pairs';
+type Format = Direction | 'quiz' | 'audio' | 'pairs' | 'grammar';
 
 @Component({
-  imports: [FormsModule, RouterLink, RouterOutlet, LessonPicker, WordPicker, RoundOptions, MiniGames],
+  imports: [
+    FormsModule,
+    RouterLink,
+    RouterOutlet,
+    LessonPicker,
+    WordPicker,
+    RoundOptions,
+    MiniGames,
+    GrammarTopics,
+  ],
   templateUrl: './training.html',
   styleUrl: './training.scss',
 })
@@ -58,7 +69,7 @@ export class Training {
   ]);
   readonly shuffleWords = linkedSignal(() => !this.preview && !this.initialLesson());
   readonly lessonName = computed(() => {
-    const ids = this.lessonIds();
+    const ids = this.grammar() ? this.grammarSetup.selected() : this.lessonIds();
     if (!ids.length) return 'Выберите уроки';
     if (ids.length === 1) return 'Урок ' + ids[0];
     if (ids.length === lessons.length) return 'Все уроки';
@@ -72,21 +83,33 @@ export class Training {
     return source === 'fav' || source === 'custom' || source === 'colors' ? source : 'today';
   });
   selected = signal<string[]>([]);
-  readonly noLessons = computed(
-    () =>
-      !this.assignment() &&
-      this.source() === 'lesson' &&
-      !this.selected().length &&
-      !this.lessonIds().length,
+  readonly noLessons = computed(() =>
+    this.grammar()
+      ? !this.grammarSetup.selected().length
+      : !this.assignment() &&
+        this.source() === 'lesson' &&
+        !this.selected().length &&
+        !this.lessonIds().length,
   );
   onlyToday = signal(false);
   practice = signal(false);
-  format = linkedSignal<Format>(() =>
-    this.preview
-      ? 'k'
-      : this.params().get('mode') === 'quiz'
-        ? 'quiz'
-        : (this.assignedDirection() ?? 'both'),
+  format = linkedSignal<Format>(() => {
+    if (this.preview) return 'k';
+    const mode = this.params().get('mode');
+    if (mode === 'grammar' && !this.requested() && this.workspace.student()) return 'grammar';
+    return mode === 'quiz' ? 'quiz' : (this.assignedDirection() ?? 'both');
+  });
+  readonly grammar = computed(
+    () => this.format() === 'grammar' && !this.requested() && this.workspace.student(),
+  );
+  readonly grammarSetup = new GrammarSetup(
+    this.grammar,
+    computed(() =>
+      this.source() === 'lesson' && !this.selected().length ? this.lessonIds() : undefined,
+    ),
+  );
+  readonly themeCount = computed(() =>
+    quantity(this.grammarSetup.chosen().length, 'тема', 'темы', 'тем'),
   );
   quizDirection = linkedSignal<Direction>(() => this.assignedDirection() ?? 'k');
   size = signal<number | null>(null);
@@ -102,6 +125,12 @@ export class Training {
     },
     { id: 'quiz', icon: 'list-check', name: 'Выбор ответа', hint: 'Один из четырёх вариантов' },
     { id: 'pairs', icon: 'th-large', name: 'Пары', hint: 'Соедините слова с переводами' },
+    {
+      id: 'grammar',
+      icon: 'objects-column',
+      name: 'Грамматика',
+      hint: 'Соберите фразы и заполните пропуски',
+    },
     {
       id: 'audio',
       icon: 'headphones',
@@ -216,7 +245,13 @@ export class Training {
   );
   direction = computed<Direction>(() => {
     const f = this.format();
-    return f === 'pairs' ? 'both' : f === 'audio' ? 'k' : f === 'quiz' ? this.quizDirection() : f;
+    return f === 'pairs' || f === 'grammar'
+      ? 'both'
+      : f === 'audio'
+        ? 'k'
+        : f === 'quiz'
+          ? this.quizDirection()
+          : f;
   });
   audioIds = computed(() => {
     const recordings = this.audio.recordings(this.assignment()?.group);
@@ -240,10 +275,22 @@ export class Training {
     );
   });
   targets = computed(() => quizTargets(this.study.trainingWords(), this.keys()));
-  total = computed(() => this.targets().length);
-  count = computed(() => Math.min(this.total(), this.size() ?? (this.quiz() ? 10 : Infinity)));
+  total = computed(() =>
+    this.grammar() ? this.grammarSetup.steps().length : this.targets().length,
+  );
+  count = computed(() =>
+    this.grammar()
+      ? this.grammarSetup.count()
+      : Math.min(this.total(), this.size() ?? (this.quiz() ? 10 : Infinity)),
+  );
   readonly orderedKeys = computed(() => roundKeys(this.keys(), this.targets(), this.count()));
   roundInfo = computed(() => {
+    if (this.grammar()) {
+      if (!this.count()) return 'Выберите уроки и темы в подборке.';
+      return this.grammarSetup.mixed()
+        ? 'Задания из выбранных тем перемешиваются без повторов.'
+        : 'Задания идут по порядку уроков и тем.';
+    }
     if (!this.total()) return this.empty();
     const hint =
       this.format() === 'pairs' && this.count() > 5
@@ -266,11 +313,13 @@ export class Training {
   });
   questionCount = computed(() => this.count() * (this.assignedDirection() === 'both' ? 2 : 1));
   countText = computed(() =>
-    this.format() === 'pairs'
-      ? quantity(this.count(), 'пара', 'пары', 'пар')
-      : this.quiz()
-        ? quantity(this.questionCount(), 'вопрос', 'вопроса', 'вопросов')
-        : quantity(this.orderedKeys().length, 'карточка', 'карточки', 'карточек'),
+    this.grammar()
+      ? assignmentCount(this.count())
+      : this.format() === 'pairs'
+        ? quantity(this.count(), 'пара', 'пары', 'пар')
+        : this.quiz()
+          ? quantity(this.questionCount(), 'вопрос', 'вопроса', 'вопросов')
+          : quantity(this.orderedKeys().length, 'карточка', 'карточки', 'карточек'),
   );
   previousLesson = computed(() => {
     const set = new Set(this.targets().map((t) => t.word.lesson));
@@ -299,6 +348,13 @@ export class Training {
     this.source.set(id);
   }
   private round(): Round {
+    if (this.grammar()) {
+      return {
+        kind: 'grammar',
+        steps: this.grammarSetup.round(),
+        mixed: this.grammarSetup.mixed(),
+      };
+    }
     const shuffleWords = this.shuffleWords();
     const count = this.count();
     // В плановом занятии отбираем слова в порядке очереди до перемешивания.

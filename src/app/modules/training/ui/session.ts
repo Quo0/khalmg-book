@@ -14,16 +14,22 @@ import { ChoiceQuiz } from './choice-quiz';
 import { Flashcards, type CardPlan } from './flashcards';
 import { Pairs } from './pairs';
 import { games } from './games';
+import type { GrammarStep } from '../../books/domain/grammar';
+import { GrammarPractice } from '../../books/ui/grammar-practice';
 
 export type Round =
+  | { kind: 'grammar'; steps: GrammarStep[]; mixed: boolean }
   | { kind: 'pairs'; words: Entry[]; shuffleWords?: boolean }
   | { kind: 'quiz'; plan: QuizPlan; assignment?: Assignment }
   | { kind: 'cards'; plan: CardPlan; assignment?: Assignment };
 
 @Component({
-  imports: [Pairs, Flashcards, ChoiceQuiz],
+  imports: [Pairs, Flashcards, ChoiceQuiz, GrammarPractice],
   template: `
     @switch (round.kind) {
+      @case ('grammar') {
+        <kb-grammar-practice [training]="round" (closed)="location.back()" />
+      }
       @case ('pairs') {
         <kb-pairs
           [words]="round.words"

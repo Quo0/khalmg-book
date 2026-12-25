@@ -41,6 +41,7 @@ test('задания открываются независимо, просроч
   );
   await page.getByRole('link', { name: 'Учить слова' }).click();
   await page.getByRole('checkbox', { name: 'Перемешивать слова' }).uncheck();
+  await expect(page.getByRole('button', { name: /Грамматика/ })).toHaveCount(0);
   await page.getByRole('button', { name: /Начать · 45 карточек/ }).click();
   await expect(page.locator('.prompt h2')).toHaveText('аав');
   await page.getByText('Показать ответ').click();

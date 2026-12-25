@@ -1,4 +1,4 @@
-import { Component, ElementRef, model, viewChild } from '@angular/core';
+import { Component, ElementRef, input, model, viewChild } from '@angular/core';
 import { lessons } from '../../books/domain/book';
 
 @Component({
@@ -6,7 +6,8 @@ import { lessons } from '../../books/domain/book';
   template: `
     <div class="bar">
       <b id="lessons-title"
-        >Уроки <span aria-live="polite">· {{ selected().length }} из {{ lessons.length }}</span></b
+        >Уроки
+        <span aria-live="polite">· {{ selected().length }} из {{ lessons().length }}</span></b
       >
       @if (selected().length > 1) {
         <button class="link" (click)="selected.set([])">Снять все</button>
@@ -15,7 +16,7 @@ import { lessons } from '../../books/domain/book';
       }
     </div>
     <div class="checklist" role="group" aria-labelledby="lessons-title" #list>
-      @for (lesson of lessons; track lesson.id) {
+      @for (lesson of lessons(); track lesson.id) {
         <label>
           <input
             type="checkbox"
@@ -35,7 +36,7 @@ import { lessons } from '../../books/domain/book';
   styleUrl: './lesson-picker.scss',
 })
 export class LessonPicker {
-  readonly lessons = lessons;
+  readonly lessons = input(lessons);
   readonly selected = model.required<number[]>();
   private readonly list = viewChild.required<ElementRef<HTMLElement>>('list');
 
@@ -46,7 +47,7 @@ export class LessonPicker {
   }
 
   selectAll() {
-    this.selected.set(lessons.map((s) => s.lesson!));
+    this.selected.set(this.lessons().map((s) => s.lesson!));
   }
 
   toggle(id: number) {

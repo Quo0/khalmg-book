@@ -14,9 +14,28 @@
     <a class="link" [routerLink]="['/assignment', assignment.group, assignment.id]">← К заданию</a>
   }
   <h1>{{ workspace.teacher() ? 'Карточки урока' : 'Тренировка' }}</h1>
-  <section class="summary box">
+  <section class="summary box bar">
     <div aria-live="polite">
-      @if (count()) {
+      @if (grammar()) {
+        @if (noLessons()) {
+          <h2>Выберите уроки</h2>
+          <p>Для этой подборки пока нет заданий по грамматике.</p>
+        } @else if (grammarSetup.packs.error()) {
+          <h2>Не удалось загрузить задания</h2>
+        } @else if (grammarSetup.packs.isLoading()) {
+          <p>Загружаем задания…</p>
+        } @else if (count()) {
+          <h2>
+            {{ themeCount() }} <span>· {{ lessonName() }}</span>
+          </h2>
+          <p>
+            {{ grammarSetup.mixed() ? 'Вперемешку, без повторов.' : 'По порядку уроков и тем.' }}
+          </p>
+        } @else {
+          <h2>Выберите темы</h2>
+          <p>Отметьте хотя бы одну тему в подборке.</p>
+        }
+      } @else if (count()) {
         @if (assignment) {
           <h2>{{ assignment.title }}</h2>
           <b>{{ wordCount(count()) }}</b>
@@ -65,15 +84,28 @@
       }
     </div>
     @if (count()) {
-      <label class="check shuffle">
-        <input type="checkbox" [(ngModel)]="shuffleWords" />
-        Перемешивать слова
-      </label>
+      @if (grammar()) {
+        <label class="check shuffle">
+          <input type="checkbox" [(ngModel)]="grammarSetup.mixed" />
+          Перемешивать задания
+        </label>
+      } @else {
+        <label class="check shuffle">
+          <input type="checkbox" [(ngModel)]="shuffleWords" />
+          Перемешивать слова
+        </label>
+      }
       <button class="primary" (click)="start()">
         Начать · {{ countText() }} <i class="pi pi-arrow-right"></i>
       </button>
     } @else if (noLessons()) {
       <button class="action" (click)="sourceOptions.showModal()">Выбрать уроки</button>
+    } @else if (grammar()) {
+      @if (grammarSetup.packs.error()) {
+        <button class="action" (click)="grammarSetup.packs.reload()">Повторить загрузку</button>
+      } @else if (grammarSetup.topics().length) {
+        <button class="action" (click)="grammarSetup.selectAll(true)">Выбрать все темы</button>
+      }
     } @else if (!scope().length) {
       <a class="action" routerLink="/words">В словарь</a>
     } @else if (noAudio()) {
@@ -88,7 +120,7 @@
     <section class="box" aria-labelledby="sources">
       <header class="panel-head">
         <h2 id="sources"><span>1</span> Подборка</h2>
-        @if (canFilter()) {
+        @if (grammar() || canFilter()) {
           <button
             class="adjust"
             aria-label="Настроить подборку"
@@ -122,6 +154,21 @@
             }}
           </p>
         </div>
+      } @else if (grammar()) {
+        <div class="choices" role="group" aria-labelledby="sources">
+          <button
+            class="pick wide from-lessons"
+            aria-pressed="true"
+            aria-haspopup="dialog"
+            (click)="sourceOptions.showModal(); lessonPicker()?.revealSelection()"
+          >
+            <i class="pi pi-book" aria-hidden="true"></i>
+            <span
+              ><b>Из уроков</b><br /><span class="muted">{{ lessonName() }}</span></span
+            >
+          </button>
+        </div>
+        <kb-grammar-topics [setup]="grammarSetup" />
       } @else {
         <div class="choices" role="group" aria-labelledby="sources">
           @for (s of sources(); track s.id) {
@@ -155,7 +202,13 @@
               <i class="pi pi-times"></i>
             </button>
           </header>
-          @if (!assignment && source() === 'lesson') {
+          @if (grammar()) {
+            <p>Здесь только уроки с заданиями по грамматике.</p>
+            <kb-lesson-picker
+              [lessons]="grammarSetup.available"
+              [(selected)]="grammarSetup.selected"
+            />
+          } @else if (!assignment && source() === 'lesson') {
             <div class="stack configuration">
               @if (!selected().length) {
                 <kb-lesson-picker [(selected)]="lessonIds" />
@@ -174,7 +227,7 @@
               <kb-word-picker #picker (saved)="selected.set($event)" />
             </div>
           }
-          @if (workspace.student() && canFilter()) {
+          @if (!grammar() && workspace.student() && canFilter()) {
             <label class="check">
               @if (assignment) {
                 <input type="checkbox" [(ngModel)]="practice" />
@@ -201,12 +254,14 @@
       <header class="panel-head">
         <h2 id="formats"><span>2</span> Формат</h2>
         <kb-round-options
+          [grammar]="grammar()"
           [quiz]="quiz()"
           [assignment]="!!assignment"
           [total]="total()"
           [count]="count()"
-          [availablePrevious]="previousLesson()"
-          [(size)]="size"
+          [availablePrevious]="quiz() ? previousLesson() : 0"
+          [size]="grammar() ? grammarSetup.size() : size()"
+          (sizeChange)="(grammar() ? grammarSetup.size : size).set($event)"
           [(direction)]="quizDirection"
           [(previous)]="previous"
           [explanation]="roundInfo()"
@@ -224,7 +279,9 @@
             ) {
               <button
                 class="pick"
-                [class.wide]="f.id === 'both' || f.id === assignment?.direction"
+                [class.wide]="
+                  (f.id === 'both' && workspace.teacher()) || f.id === assignment?.direction
+                "
                 [attr.aria-pressed]="format() === f.id"
                 (click)="format.set(f.id)"
               >
