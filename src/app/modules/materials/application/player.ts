@@ -8,6 +8,7 @@ export class Player {
   private store = inject(FileStorage);
   private audio = new Audio();
   private url = '';
+  private lessonRequest?: AbortController;
   private playback = 0;
   readonly cachedWords = signal(new Set<string>());
   title = signal('');
@@ -117,16 +118,34 @@ export class Player {
       );
     await this.play(file, m.title, key);
   }
-  async play(file: Blob | string, name: string, key: string) {
+  async lesson(url: string, title: string) {
+    if (this.key() === url) return this.lessonRequest ? this.stop() : this.toggle();
+    this.stop();
+    const request = new AbortController();
+    this.lessonRequest = request;
+    this.key.set(url);
+    try {
+      // Hosting может ответить 200 без Content-Length на запрос Range.
+      // Из локального Blob можно перематывать даже при таком ответе.
+      const response = await fetch(url, { signal: request.signal });
+      if (!response.ok || !response.headers.get('content-type')?.startsWith('audio/'))
+        throw Error('Аудиофайл недоступен');
+      const file = await response.blob();
+      if (request.signal.aborted) return;
+      this.lessonRequest = undefined;
+      await this.play(file, title, url);
+    } catch {
+      if (request.signal.aborted || this.key() !== url) return;
+      this.stop();
+      this.study.flash('Не удалось открыть аудио урока. Проверьте подключение и повторите.');
+    }
+  }
+  async play(file: Blob, name: string, key: string) {
     this.stop();
     this.title.set(name);
     this.key.set(key);
-    // Для записей учебника браузер может запросить только нужную часть файла.
-    if (typeof file === 'string') this.audio.src = file;
-    else {
-      this.url = URL.createObjectURL(file);
-      this.audio.src = this.url;
-    }
+    this.url = URL.createObjectURL(file);
+    this.audio.src = this.url;
     this.speed(this.rate());
     await this.audio.play();
   }
@@ -153,6 +172,8 @@ export class Player {
   }
   stop() {
     this.playback++;
+    this.lessonRequest?.abort();
+    this.lessonRequest = undefined;
     this.audio.pause();
     this.playing.set(false);
     this.audio.removeAttribute('src');

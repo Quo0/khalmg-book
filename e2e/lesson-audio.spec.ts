@@ -4,7 +4,7 @@ import tracks from '../public/audio/pkkya-1/index.json';
 test('аудио урока открывается по запросу и продолжает играть при чтении', async ({ page }) => {
   const requested = new Set<string>();
   page.on('request', (request) => {
-    if (request.resourceType() === 'media') requested.add(request.url());
+    if (new URL(request.url()).pathname.endsWith('.mp3')) requested.add(request.url());
   });
   await page.goto('/lesson/1');
   const listen = page.getByRole('button', { name: /Слушать урок/ });
@@ -41,7 +41,31 @@ test('аудио урока открывается по запросу и про
   expect(requested.has(new URL(tracks[24].url, page.url()).href)).toBe(true);
 });
 
-test('все записи и метки доступны с сайта, перемотка получает диапазон байтов', async ({
+test('загрузку аудио можно отменить и запустить заново', async ({ page }) => {
+  const blocked = Promise.withResolvers<void>();
+  const started = Promise.withResolvers<void>();
+  await page.route(
+    '**/audio/pkkya-1/03.mp3',
+    async (route) => {
+      started.resolve();
+      await blocked.promise;
+      await route.abort();
+    },
+    { times: 1 },
+  );
+  await page.goto('/lesson/3');
+  const listen = page.getByRole('button', { name: /Слушать урок/ });
+  await listen.click();
+  await started.promise;
+  await page.getByRole('button', { name: /Отменить загрузку/ }).click();
+  blocked.resolve();
+  await expect(listen).toBeVisible();
+  await expect(page.locator('.player')).toBeHidden();
+  await listen.click();
+  await expect(page.locator('.player .pi-pause')).toBeVisible();
+});
+
+test('локальная сборка отдаёт все метки и диапазоны байтов MP3', async ({
   request,
 }) => {
   const index = await request.get('/audio/pkkya-1/index.json');

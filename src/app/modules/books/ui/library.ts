@@ -210,12 +210,19 @@ export class Library {
     <div class="box list">
       @if (track; as audio) {
         <div class="row">
-          <button class="bar grow" style="text-align: left" (click)="listen()">
+          <button
+            class="bar grow"
+            style="text-align: left"
+            (click)="player.lesson(audio.url, 'Урок ' + lesson + ' · ' + s.title)"
+          >
             <span class="tile mint">
-              <i aria-hidden="true" [class]="listening() ? 'pi pi-pause' : 'pi pi-play'"></i>
+              <i
+                aria-hidden="true"
+                [class]="loading() ? 'pi pi-times' : listening() ? 'pi pi-pause' : 'pi pi-play'"
+              ></i>
             </span>
             <span class="grow">
-              <b>{{ listening() ? 'Пауза' : 'Слушать урок' }}</b>
+              <b>{{ loading() ? 'Отменить загрузку' : listening() ? 'Пауза' : 'Слушать урок' }}</b>
               <small>{{ audio.full ? 'Полная запись' : 'Фрагменты' }} · {{ length }}</small>
             </span>
           </button>
@@ -284,24 +291,13 @@ export class Lesson {
   private route = inject(ActivatedRoute);
   s = lessons.find((x) => x.lesson === Number(this.route.snapshot.params['id'])) ?? lessons[0];
   lesson = this.s.lesson!;
-  private readonly player = inject(Player);
+  readonly player = inject(Player);
   readonly track = tracks.find((audio) => audio.lesson === this.lesson);
   readonly listening = computed(() => this.player.key() === this.track?.url && this.player.playing());
+  readonly loading = computed(() => this.player.key() === this.track?.url && !this.player.title());
   get length() {
     const seconds = Math.round(this.track?.duration ?? 0);
     return Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
-  }
-  async listen() {
-    if (!this.track) return;
-    const { url } = this.track;
-    if (this.player.key() === url) return this.player.toggle();
-    try {
-      await this.player.play(url, 'Урок ' + this.lesson + ' · ' + this.s.title, url);
-    } catch {
-      if (this.player.key() !== url) return;
-      this.player.stop();
-      this.study.flash('Не удалось открыть аудио урока. Проверьте подключение и повторите.');
-    }
   }
   words = this.study.words().filter((w) => w.lesson === this.lesson);
   readonly checking = signal(false);
