@@ -35,7 +35,9 @@ test('урок 1 · собираем слова и буквы, меняем от
   await selectTokens(page, 'Эн', 'дегтр');
   await page.getByRole('button', { name: 'Позиция 1 · Эн' }).click();
   await expect(verify).toBeDisabled();
-  await selectTokens(page, 'Тер');
+  await page.locator('.bank').getByRole('button', { name: 'Тер', exact: true }).click();
+  await expect(page.locator('.bank .used')).toHaveCount(2);
+  await expect(page.getByRole('button', { name: 'Позиция 2 · дегтр' })).toBeVisible();
   await check(page);
   await next.click();
   await expect(page.getByText('Соберите из букв')).toBeVisible();

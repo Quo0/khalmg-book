@@ -32,6 +32,7 @@ test('без группы в грамматике пустой выбор, мо�
   await expect(checked).toHaveCount(25);
   await expect(page.locator('.summary h2')).toContainText('Все уроки');
   await tree.getByRole('button', { name: 'Снять все' }).click();
+  await expect(checked).toHaveCount(0);
   await tree.getByRole('checkbox', { name: /Урок 3 ·/ }).check();
   await expect(checked).toHaveCount(1);
   await expect(page.locator('.summary h2')).toContainText('18 заданий · Урок 3');
@@ -192,8 +193,8 @@ test('грамматика · темы из разных уроков, разб�
 test('грамматика · короткий смешанный раунд из двух уроков без повторов', async ({ page }) => {
   await page.goto('/train');
   await grammarTab(page).click();
-  await expect(shuffle(page)).toBeChecked();
   await onlyLessons(page, 1, 2);
+  await expect(shuffle(page)).toBeChecked();
   await page.getByRole('button', { name: 'Настроить грамматику' }).click();
   await page.getByRole('button', { name: '10', exact: true }).click();
   await done(page).click();
