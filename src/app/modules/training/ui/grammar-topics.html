@@ -1,0 +1,111 @@
+@let config = setup();
+@let all = config.tasks().length;
+@let chosen = config.chosen().length;
+<header class="bar">
+  <h2 id="sources"><span>1</span> Уроки и темы</h2>
+  @if (all) {
+    <button class="link" type="button" (click)="config.selectAll(chosen !== all)">
+      {{ chosen === all ? 'Снять все' : 'Выбрать все' }}
+    </button>
+  }
+</header>
+@if (all) {
+  <div class="tree" role="group" aria-labelledby="sources">
+    @for (lesson of config.groups(); track lesson.key) {
+      @let open = expanded().has(lesson.key);
+      <div class="lesson">
+        <div class="row-head" [class.marked]="lesson.count">
+          <label>
+            <input
+              type="checkbox"
+              [attr.aria-label]="'Урок ' + lesson.lesson + ' · ' + lesson.title"
+              [checked]="lesson.checked"
+              [indeterminate]="lesson.partial"
+              (change)="config.mark(lesson.tasks, !lesson.checked)"
+            />
+          </label>
+          <button
+            type="button"
+            [attr.aria-expanded]="open"
+            [attr.aria-controls]="'lesson-' + lesson.key"
+            (click)="toggle(lesson.key)"
+          >
+            <span
+              ><b>Урок {{ lesson.lesson }} · {{ lesson.title }}</b>
+              <small
+                >{{ quantity(lesson.topics.length, 'тема', 'темы', 'тем') }} ·
+                {{
+                  lesson.partial
+                    ? 'выбрано ' + lesson.count + ' из ' + lesson.tasks.length
+                    : count(lesson.tasks.length)
+                }}
+              </small>
+            </span>
+            <i class="pi pi-chevron-down" aria-hidden="true"></i>
+          </button>
+        </div>
+        <div
+          [id]="'lesson-' + lesson.key"
+          role="group"
+          [attr.aria-label]="'Темы урока ' + lesson.lesson"
+          [hidden]="!open"
+        >
+          @if (open) {
+            @for (topic of lesson.topics; track topic.key) {
+              @let showTasks = expanded().has(topic.key);
+              <div class="row-head topic" [class.marked]="topic.count">
+                <label>
+                  <input
+                    type="checkbox"
+                    [attr.aria-label]="topic.title"
+                    [checked]="topic.checked"
+                    [indeterminate]="topic.partial"
+                    (change)="config.mark(topic.tasks, !topic.checked)"
+                  />
+                </label>
+                <button
+                  type="button"
+                  [attr.aria-expanded]="showTasks"
+                  [attr.aria-controls]="'topic-' + topic.key"
+                  (click)="toggle(topic.key)"
+                >
+                  <span>{{ topic.title }}</span>
+                  <small
+                    >{{ topic.partial ? topic.count + ' из ' : '' }}{{ topic.tasks.length }}</small
+                  >
+                  <i class="pi pi-chevron-down" aria-hidden="true"></i>
+                </button>
+              </div>
+              <div
+                [id]="'topic-' + topic.key"
+                role="group"
+                [attr.aria-label]="topic.title"
+                [hidden]="!showTasks"
+              >
+                @if (showTasks) {
+                  @for (task of topic.tasks; track task.key) {
+                    <label class="task">
+                      <input
+                        type="checkbox"
+                        [checked]="config.marked().has(task.key)"
+                        (change)="config.mark([task], !config.marked().has(task.key))"
+                      />
+                      {{ task.step.item.prompt }}
+                    </label>
+                  }
+                }
+              </div>
+            }
+          }
+        </div>
+      </div>
+    }
+  </div>
+  <div class="bar foot">
+    @if (expanded().size) {
+      <button class="link" type="button" (click)="collapse()">Свернуть все</button>
+    } @else {
+      <small>Галочка выбирает весь урок. Нажмите на название, чтобы открыть темы.</small>
+    }
+  </div>
+}

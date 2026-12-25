@@ -66,8 +66,8 @@ test('switching formats leaves both lists and the start button in place', async 
 test('аудирование скрыто, а пустые подборки подсказывают, как добавить слова', async ({ page }) => {
   await page.goto('/train?mode=audio');
   const formats = page.getByRole('group', { name: /Формат/ });
-  await expect(formats.getByRole('button')).toHaveCount(6);
-  await expect(formats.getByRole('button', { name: /Грамматика/ })).toBeVisible();
+  await expect(formats.getByRole('button')).toHaveCount(5);
+  await expect(page.getByRole('tab', { name: 'Грамматика' })).toBeVisible();
   await expect(formats.getByRole('button', { name: /Аудирование/ })).toHaveCount(0);
   await expect(formats.getByRole('button', { pressed: true })).toContainText('В обе стороны');
   await choose(page, /Избранное/);

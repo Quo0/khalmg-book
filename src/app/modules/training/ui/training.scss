@@ -1,4 +1,8 @@
 @use './training-controls';
+#training-panel {
+  display: grid;
+  gap: inherit;
+}
 .setup {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -184,7 +188,6 @@ label.check {
   .setup {
     grid-template-columns: 1fr;
     gap: 8px;
-    --pick-height: clamp(40px, 5.2dvh, 44px);
   }
   .setup .box,
   .summary.box {
@@ -215,16 +218,13 @@ label.check {
     background: var(--bg);
     text-align: center;
     padding: 2px 4px;
-    min-height: var(--pick-height);
+    min-height: clamp(40px, 5.2dvh, 44px);
     border-radius: 11px;
   }
   .pick::after,
   .pick .pi,
   .pick small {
     display: none;
-  }
-  .from-lessons {
-    min-height: calc(2 * var(--pick-height) - 2px);
   }
   .summary {
     flex-direction: column;

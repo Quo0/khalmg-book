@@ -1,19 +1,57 @@
 import { describe, expect, it, vi } from 'vitest';
 import { grammarLessons } from '../../books/domain/grammar-index';
-import { grammarRound, grammarTopics } from './grammar-round';
+import { grammarRound, grammarCatalog, grammarSelection, markTasks } from './grammar-round';
 
 const lessons = await Promise.all(
   [1, 2].map(async (n) => (await grammarLessons.get(n)!()).default),
 );
-const steps = grammarTopics(lessons, new Set()).flatMap((g) => g.topics.flatMap((t) => t.steps));
+const catalog = grammarCatalog(lessons);
+const tasks = catalog.flatMap((g) => g.tasks);
+const steps = tasks.map((t) => t.step);
 
 describe('Грамматика в тренировке', () => {
-  it('выбирает темы по уроку, даже если ключи тем совпадут', () => {
-    const same = { ...lessons[0], lesson: 3 };
-    const groups = grammarTopics([lessons[0], same], new Set(['1/point']));
-    expect(groups[0].topics[0].checked).toBe(false);
-    expect(groups[1].topics[0].checked).toBe(true);
-    expect(groups[1].topics[0].steps[0].lesson).toBe(3);
+  it('различает одинаковые ключи тем и фраз в большой книге', () => {
+    const groups = grammarCatalog(
+      Array.from({ length: 25 }, (_, i) => ({ ...lessons[0], lesson: i + 1 })),
+    );
+    const end = groups[24];
+    const selected = markTasks(new Set(), end.tasks, true);
+    expect(selected.size).toBe(25);
+    expect(grammarSelection(groups[0].tasks, selected).count).toBe(0);
+    expect(grammarSelection(end.topics[0].tasks, selected).checked).toBe(true);
+    expect(end.topics[0].tasks[0].step.lesson).toBe(25);
+  });
+  it('отмечает урок и тему частично, восстанавливает всю ветку одним выбором', () => {
+    const lesson = catalog[0];
+    const topic = lesson.topics[0];
+    const all = markTasks(new Set(), tasks, true);
+    const part = markTasks(all, [topic.tasks[0]], false);
+    expect(grammarSelection(lesson.tasks, part)).toEqual({
+      checked: false,
+      partial: true,
+      count: 24,
+    });
+    expect(grammarSelection(topic.tasks, part)).toEqual({
+      checked: false,
+      partial: true,
+      count: 4,
+    });
+    expect(markTasks(part, topic.tasks, true)).toEqual(all);
+    const none = markTasks(part, lesson.tasks, false);
+    expect(grammarSelection(topic.tasks, none)).toEqual({
+      checked: false,
+      partial: false,
+      count: 0,
+    });
+    expect(grammarSelection(catalog[1].tasks, none).checked).toBe(true);
+    expect(markTasks(none, lesson.tasks, true)).toEqual(all);
+  });
+  it('различает четыре вида упражнений в первых двух уроках', () => {
+    expect(
+      ['words', 'letters', 'single', 'double'].map(
+        (kind) => tasks.filter((t) => t.kind === kind).length,
+      ),
+    ).toEqual([10, 8, 8, 24]);
   });
   it('без перемешивания сохраняет порядок учебника и ограничивает длину занятия', () => {
     expect(steps).toHaveLength(50);
