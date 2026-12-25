@@ -10,4 +10,5 @@ export const grammarLessons = new Map<number, () => Promise<{ default: GrammarLe
   [7, () => import('../../../../../content/pkkya-1/grammar/07.json')],
   [8, () => import('../../../../../content/pkkya-1/grammar/08.json')],
   [9, () => import('../../../../../content/pkkya-1/grammar/09.json')],
+  [10, () => import('../../../../../content/pkkya-1/grammar/10.json')],
 ]);
