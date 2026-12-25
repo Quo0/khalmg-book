@@ -117,12 +117,16 @@ export class Player {
       );
     await this.play(file, m.title, key);
   }
-  async play(file: Blob, name: string, key: string) {
+  async play(file: Blob | string, name: string, key: string) {
     this.stop();
     this.title.set(name);
     this.key.set(key);
-    this.url = URL.createObjectURL(file);
-    this.audio.src = this.url;
+    // Для записей учебника браузер может запросить только нужную часть файла.
+    if (typeof file === 'string') this.audio.src = file;
+    else {
+      this.url = URL.createObjectURL(file);
+      this.audio.src = this.url;
+    }
     this.speed(this.rate());
     await this.audio.play();
   }
@@ -153,7 +157,8 @@ export class Player {
     this.playing.set(false);
     this.audio.removeAttribute('src');
     this.audio.load();
-    URL.revokeObjectURL(this.url);
+    if (this.url) URL.revokeObjectURL(this.url);
+    this.url = '';
     this.time.set(0);
     this.duration.set(0);
     this.title.set('');

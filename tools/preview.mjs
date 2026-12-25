@@ -1,4 +1,5 @@
 import { createServer } from 'node:http';
+import { createReadStream } from 'node:fs';
 import fs from 'node:fs/promises';
 import { extname } from 'node:path';
 const types = {
@@ -13,7 +14,34 @@ const types = {
   '.woff2': 'font/woff2',
   '.wasm': 'application/wasm',
   '.pdf': 'application/pdf',
+  '.mp3': 'audio/mpeg',
 };
+
+// Перемотка в браузере использует один байтовый диапазон.
+async function serveAudio(file, req, res) {
+  const { size } = await fs.stat(file);
+  const match = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range ?? '');
+  const partial = req.method === 'GET' && match && (match[1] || match[2]);
+  let start = 0;
+  let end = size - 1;
+  res.setHeader('Content-Type', types[extname(file)]);
+  res.setHeader('Accept-Ranges', 'bytes');
+  res.setHeader('Cache-Control', 'no-cache');
+  if (partial) {
+    if (!match[1]) start = Math.max(0, size - Number(match[2]));
+    else {
+      start = Number(match[1]);
+      if (match[2]) end = Math.min(end, Number(match[2]));
+    }
+    if (start > end) return res.writeHead(416, { 'Content-Range': 'bytes */' + size }).end();
+    res.setHeader('Content-Range', `bytes ${start}-${end}/${size}`);
+  }
+  res.writeHead(partial ? 206 : 200, { 'Content-Length': end - start + 1 });
+  if (req.method === 'HEAD') return res.end();
+  const stream = createReadStream(file, { start, end });
+  res.on('close', () => stream.destroy());
+  stream.on('error', () => res.destroy()).pipe(res);
+}
 export function createPreview(cloud, emulatorConfig) {
   const root = cloud ? 'dist/khalmg-book-cloud/browser' : 'dist/khalmg-book/browser';
   return createServer(previewHandler(root, cloud, emulatorConfig));
@@ -39,6 +67,7 @@ export function previewHandler(root, cloud = false, emulatorConfig) {
         ? '.local' + path
         : root + (extname(path) ? path : '/index.html');
     try {
+      if (file.endsWith('.mp3')) return await serveAudio(file, req, res);
       const data = await fs.readFile(file);
       res
         .writeHead(200, {

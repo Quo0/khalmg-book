@@ -1,0 +1,202 @@
+[
+  {
+    "lesson": 1,
+    "url": "/audio/pkkya-1/01.mp3",
+    "duration": 313.248,
+    "full": true,
+    "marks": "/audio/pkkya-1/01.json",
+    "sha256": "1c161609a983b289fea55b7d3abc999572ebc38fa544aea83350a4b3219960c9"
+  },
+  {
+    "lesson": 2,
+    "url": "/audio/pkkya-1/02.mp3",
+    "duration": 615.384,
+    "full": true,
+    "marks": "/audio/pkkya-1/02.json",
+    "sha256": "2893933a9b0767b3976e589f48f0ee51d47f05597ebfcd1c498a7ccd78e454dd"
+  },
+  {
+    "lesson": 3,
+    "url": "/audio/pkkya-1/03.mp3",
+    "duration": 392.292,
+    "full": false,
+    "marks": "/audio/pkkya-1/03.json",
+    "sha256": "3a3271b0996f2e2f158fc0dea5f08b6ef2aba549c955a01b634c3c31dcbb528c"
+  },
+  {
+    "lesson": 4,
+    "url": "/audio/pkkya-1/04.mp3",
+    "duration": 362.048,
+    "full": false,
+    "marks": "/audio/pkkya-1/04.json",
+    "sha256": "0408954eca708e8d5daa67070fa362cf6b9a62541bb2b71610b4b59833a44271"
+  },
+  {
+    "lesson": 5,
+    "url": "/audio/pkkya-1/05.mp3",
+    "duration": 383.249,
+    "full": false,
+    "marks": "/audio/pkkya-1/05.json",
+    "sha256": "8afe1d60656d21ef2677d51323db2f69791013df190168d4bff48e4a7650b59f"
+  },
+  {
+    "lesson": 6,
+    "url": "/audio/pkkya-1/06.mp3",
+    "duration": 363.829,
+    "full": false,
+    "marks": "/audio/pkkya-1/06.json",
+    "sha256": "73368f80f5e166e62345e7d6e40303a3ab9bf1e303a2d07467c4e6d4be03e308"
+  },
+  {
+    "lesson": 7,
+    "url": "/audio/pkkya-1/07.mp3",
+    "duration": 400.573,
+    "full": false,
+    "marks": "/audio/pkkya-1/07.json",
+    "sha256": "261879c86cbd214158f8158b673329ea1a87334842bfc0be662648b7e952858b"
+  },
+  {
+    "lesson": 8,
+    "url": "/audio/pkkya-1/08.mp3",
+    "duration": 371.4,
+    "full": false,
+    "marks": "/audio/pkkya-1/08.json",
+    "sha256": "30d88d26f45f6fce9ef26cd551aafc40022eff039576f5e719a50b5fcab81fde"
+  },
+  {
+    "lesson": 9,
+    "url": "/audio/pkkya-1/09.mp3",
+    "duration": 311.941,
+    "full": false,
+    "marks": "/audio/pkkya-1/09.json",
+    "sha256": "e83bbf8ad3358df802a836f90a482e5b244a46019f4193f09d3a5cc87957fc46"
+  },
+  {
+    "lesson": 10,
+    "url": "/audio/pkkya-1/10.mp3",
+    "duration": 321.984,
+    "full": false,
+    "marks": "/audio/pkkya-1/10.json",
+    "sha256": "965465f355c5ce8e323a65d1afd04a90dab287ba9c9c687530fe7d0e43eea43e"
+  },
+  {
+    "lesson": 11,
+    "url": "/audio/pkkya-1/11.mp3",
+    "duration": 244.709,
+    "full": false,
+    "marks": "/audio/pkkya-1/11.json",
+    "sha256": "2ae9a1534d985046e8a761d74648aa017707016782cc4161bdbd786c72675d12"
+  },
+  {
+    "lesson": 12,
+    "url": "/audio/pkkya-1/12.mp3",
+    "duration": 306.713,
+    "full": false,
+    "marks": "/audio/pkkya-1/12.json",
+    "sha256": "d45d8efacc9259785dfdc4f0777f829f0b556e22db13e927bae8a4f280ef4f2a"
+  },
+  {
+    "lesson": 13,
+    "url": "/audio/pkkya-1/13.mp3",
+    "duration": 354.146,
+    "full": false,
+    "marks": "/audio/pkkya-1/13.json",
+    "sha256": "c1b42eacc61c1ae7fddf4b938a4c59209fc0c8cfbf9e8b8db7869408d66db062"
+  },
+  {
+    "lesson": 14,
+    "url": "/audio/pkkya-1/14.mp3",
+    "duration": 287.958,
+    "full": false,
+    "marks": "/audio/pkkya-1/14.json",
+    "sha256": "f45842a098a54867b459d478ed229e036407ecfe27ed8e5f26711abcd904a706"
+  },
+  {
+    "lesson": 15,
+    "url": "/audio/pkkya-1/15.mp3",
+    "duration": 275.677,
+    "full": false,
+    "marks": "/audio/pkkya-1/15.json",
+    "sha256": "591433dd0a26bc72f7e5d6d73e5c42f51ead18ae8f81595f98c6b37afbd6caf0"
+  },
+  {
+    "lesson": 16,
+    "url": "/audio/pkkya-1/16.mp3",
+    "duration": 289.813,
+    "full": false,
+    "marks": "/audio/pkkya-1/16.json",
+    "sha256": "99ced8bd2d18a309519ebd0cf66c4a6223547598aec3e0ad537167ff75912a36"
+  },
+  {
+    "lesson": 17,
+    "url": "/audio/pkkya-1/17.mp3",
+    "duration": 332.229,
+    "full": false,
+    "marks": "/audio/pkkya-1/17.json",
+    "sha256": "e756565d02b2126cbd02360a3dd4351305a57654f7a33f59f52484c1f448a335"
+  },
+  {
+    "lesson": 18,
+    "url": "/audio/pkkya-1/18.mp3",
+    "duration": 398.089,
+    "full": false,
+    "marks": "/audio/pkkya-1/18.json",
+    "sha256": "12053034c5a821c1a72364ce9bf27afa1f53891a1c4c45274e5f0f780f6faa4e"
+  },
+  {
+    "lesson": 19,
+    "url": "/audio/pkkya-1/19.mp3",
+    "duration": 365.416,
+    "full": false,
+    "marks": "/audio/pkkya-1/19.json",
+    "sha256": "14b488b95a887fb852ebdd06347aa20653b7d1288988509e9375646112d550b3"
+  },
+  {
+    "lesson": 20,
+    "url": "/audio/pkkya-1/20.mp3",
+    "duration": 341.284,
+    "full": false,
+    "marks": "/audio/pkkya-1/20.json",
+    "sha256": "f267faae7c7f7ad9bbc1fcb69f78343e6e4f763e8e77e41644a3486e11a5fc51"
+  },
+  {
+    "lesson": 21,
+    "url": "/audio/pkkya-1/21.mp3",
+    "duration": 355.873,
+    "full": false,
+    "marks": "/audio/pkkya-1/21.json",
+    "sha256": "2cb1791bd3cdba83b93d4fff409595cf0481710efd6de8d6c38a47ba5e6a89b5"
+  },
+  {
+    "lesson": 22,
+    "url": "/audio/pkkya-1/22.mp3",
+    "duration": 357.717,
+    "full": false,
+    "marks": "/audio/pkkya-1/22.json",
+    "sha256": "43f0480f333b25d08bfd3c381403ffbe7efca841e737e7ae9ae2ad8c29ca1ba0"
+  },
+  {
+    "lesson": 23,
+    "url": "/audio/pkkya-1/23.mp3",
+    "duration": 396.551,
+    "full": false,
+    "marks": "/audio/pkkya-1/23.json",
+    "sha256": "0be14fc764678e1a954363dd9b5f589068672d205143d475b246c42879b2fa41"
+  },
+  {
+    "lesson": 24,
+    "url": "/audio/pkkya-1/24.mp3",
+    "duration": 385.957,
+    "full": false,
+    "marks": "/audio/pkkya-1/24.json",
+    "sha256": "ddb201db7a73836f565eab2eaf85f9539ee269506b5228bb5a83f173bc39d281"
+  },
+  {
+    "lesson": 25,
+    "url": "/audio/pkkya-1/25.mp3",
+    "duration": 308.593,
+    "full": false,
+    "marks": "/audio/pkkya-1/25.json",
+    "sha256": "0f6f3c8220bb1770c0dd060eecb1abf3340efff7d7051d4249ba5e3cb6c7ae88"
+  }
+]

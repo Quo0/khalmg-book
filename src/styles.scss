@@ -641,6 +641,33 @@ main:has(kb-flashcards, kb-choice-quiz) .player {
   transform: none;
   margin: 16px auto;
 }
+// В читалке оставляем перелистывание над плеером. В альбомном режиме
+// телефона стрелки уже вынесены на боковую панель.
+@media (orientation: portrait), (height > 500px), (width > 1024px) {
+  main:has(.reader:not(.focus)):has(.player) {
+    display: flex;
+    flex-direction: column;
+    height: calc(100dvh - var(--header-height));
+    padding-bottom: 16px;
+    @media (max-width: 880px) {
+      padding-bottom: calc(78px + env(safe-area-inset-bottom));
+    }
+    router-outlet + *,
+    .reader:not(.focus) {
+      flex: 1;
+      height: auto;
+      min-height: 180px;
+    }
+    .player {
+      position: static;
+      transform: none;
+      width: min(100%, 580px);
+      margin: 12px auto 0;
+      max-height: 35dvh;
+      overflow: auto;
+    }
+  }
+}
 .seek {
   width: 100%;
   accent-color: var(--green);

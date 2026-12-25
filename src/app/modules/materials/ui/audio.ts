@@ -30,12 +30,11 @@ import { StudyService } from '../../../core/application/study.service';
         <select
           aria-label="Скорость"
           class="short"
-          [value]="p.rate()"
           #speed
           (change)="p.speed(+speed.value)"
         >
           @for (r of [0.5, 0.75, 1, 1.25, 1.5, 2]; track r) {
-            <option [value]="r">{{ r }}×</option>
+            <option [value]="r" [selected]="r === p.rate()">{{ r }}×</option>
           }
         </select>
         <button (click)="p.loop()">

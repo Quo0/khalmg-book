@@ -7,6 +7,8 @@ import { RouterLink, ActivatedRoute } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { StudyService } from '../../../core/application/study.service';
 import { LessonMaterials } from '../../materials/ui/materials';
+import { Player } from '../../materials/application/player';
+import tracks from '../../../../../public/audio/pkkya-1/index.json';
 import { Downloads } from '../application/downloads';
 import {
   alphabet,
@@ -206,6 +208,27 @@ export class Library {
       <kb-lesson-materials [lesson]="lesson" />
     }
     <div class="box list">
+      @if (track; as audio) {
+        <div class="row">
+          <button class="bar grow" style="text-align: left" (click)="listen()">
+            <span class="tile mint">
+              <i aria-hidden="true" [class]="listening() ? 'pi pi-pause' : 'pi pi-play'"></i>
+            </span>
+            <span class="grow">
+              <b>{{ listening() ? 'Пауза' : 'Слушать урок' }}</b>
+              <small>{{ audio.full ? 'Полная запись' : 'Фрагменты' }} · {{ length }}</small>
+            </span>
+          </button>
+          <a
+            class="icon"
+            [href]="audio.url"
+            download
+            aria-label="Скачать аудио урока"
+            title="Скачать аудио урока"
+            ><i class="pi pi-download" aria-hidden="true"></i
+          ></a>
+        </div>
+      }
       <a class="row" [routerLink]="['/read', s.start - 1]"
         ><i class="pi pi-book"></i><b class="grow">Текст и диалоги</b
         ><span>Стр. {{ s.start - 1 }} →</span></a
@@ -261,6 +284,25 @@ export class Lesson {
   private route = inject(ActivatedRoute);
   s = lessons.find((x) => x.lesson === Number(this.route.snapshot.params['id'])) ?? lessons[0];
   lesson = this.s.lesson!;
+  private readonly player = inject(Player);
+  readonly track = tracks.find((audio) => audio.lesson === this.lesson);
+  readonly listening = computed(() => this.player.key() === this.track?.url && this.player.playing());
+  get length() {
+    const seconds = Math.round(this.track?.duration ?? 0);
+    return Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
+  }
+  async listen() {
+    if (!this.track) return;
+    const { url } = this.track;
+    if (this.player.key() === url) return this.player.toggle();
+    try {
+      await this.player.play(url, 'Урок ' + this.lesson + ' · ' + this.s.title, url);
+    } catch {
+      if (this.player.key() !== url) return;
+      this.player.stop();
+      this.study.flash('Не удалось открыть аудио урока. Проверьте подключение и повторите.');
+    }
+  }
   words = this.study.words().filter((w) => w.lesson === this.lesson);
   readonly checking = signal(false);
   readonly review: Assignment = {

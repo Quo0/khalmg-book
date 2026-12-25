@@ -27,6 +27,39 @@ assert.deepEqual(
 );
 for (const r of rows) assert.ok(r.rows.every((y, i) => i === 0 || y - r.rows[i - 1] > 24));
 const root = 'content/pkkya-1/';
+const audioRoot = '/audio/pkkya-1/';
+const tracks = read('public' + audioRoot + 'index.json');
+assert.deepEqual(
+  tracks.map((t) => t.lesson),
+  sections.filter((s) => s.lesson).map((s) => s.lesson),
+);
+assert.equal(new Set(tracks.map((t) => t.sha256)).size, tracks.length);
+for (const track of tracks) {
+  const { lesson, url, duration, marks, sha256 } = track;
+  const section = sections.find((s) => s.lesson === lesson);
+  const stem = audioRoot + String(lesson).padStart(2, '0');
+  assert.equal(url, stem + '.mp3');
+  assert.equal(marks, stem + '.json');
+  const actual = createHash('sha256').update(fs.readFileSync('public' + url)).digest('hex');
+  assert.equal(actual, sha256, url);
+  const data = read('public' + marks);
+  assert.equal(data.lesson, lesson);
+  const keys = Array.from({ length: counts[lesson - 1] }, (_, i) => 'p1-' + lesson + '-' + (i + 1));
+  if (lesson === 21)
+    read(root + '21-extra.json').forEach((_, i) => keys.push('p1-21-extra-' + (i + 1)));
+  assert.deepEqual(data.words.map((w) => w.key), keys, marks);
+  for (const list of [data.cues, data.words]) {
+    assert.ok(list.length);
+    for (const [i, entry] of list.entries()) {
+      assert.ok(entry.page >= section.start - 1 && entry.page < section.end, marks);
+      assert.ok(entry.time >= 0 && entry.time < duration, marks);
+      if (i) assert.ok(entry.time > list[i - 1].time, marks);
+      if (list === data.words) {
+        assert.ok(entry.end > entry.time && entry.end <= (list[i + 1]?.time ?? duration), entry.key);
+      }
+    }
+  }
+}
 const hashes = read(root + 'checksums.json');
 const imports = [],
   ids = [];
@@ -71,5 +104,5 @@ for (const s of sections) {
   }
 }
 console.log(
-  '329 страниц, 25 уроков, 1212 строк и ' + count + ' текстовых карточек прошли проверку',
+  '329 страниц, 25 уроков, 25 аудиозаписей, 1212 строк и ' + count + ' текстовых карточек прошли проверку',
 );
