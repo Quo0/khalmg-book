@@ -43,6 +43,9 @@ __screenshots__/
 .DS_Store
 Thumbs.db
 *.pdf
+# Авторские памятки к урокам 1–2. Скан учебника остаётся локальным.
+!/output/pdf/khalmg-grammar-01-02.pdf
+!/output/pdf/khalmg-words-01-02.pdf
 /.local/
 /.superpowers/
 /.worktrees/
