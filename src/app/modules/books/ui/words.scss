@@ -1,3 +1,13 @@
+@media (max-width: 640px) {
+  .color-actions {
+    select {
+      flex-basis: 100%;
+    }
+    a {
+      flex: auto;
+    }
+  }
+}
 .palette {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 236px), 1fr));

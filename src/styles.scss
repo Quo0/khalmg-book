@@ -234,6 +234,15 @@ main {
   padding-top: 28px;
   padding-bottom: 110px;
 }
+main:has(kb-lotus) {
+  padding-bottom: 12px;
+  @media (max-width: 880px) {
+    padding-block: 8px calc(66px + env(safe-area-inset-bottom));
+  }
+  @include viewport.phone-landscape {
+    padding-block: 4px max(4px, env(safe-area-inset-bottom));
+  }
+}
 main:has(.player) {
   padding-bottom: 260px;
 }

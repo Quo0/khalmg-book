@@ -1,0 +1,121 @@
+@let game = round();
+<kb-lotus-toolbar
+  [reverse]="reverse()"
+  [disabled]="!game.waiting.length"
+  (changed)="direction($event)"
+/>
+
+<div class="board">
+  <kb-lotus-garden [petals]="game.petals" />
+  <section class="panel" [class.playing]="game.question">
+    @if (game.question; as q) {
+      <div class="bar">
+        <b class="task">
+          @if (game.review.includes(q.target) && !q.answer) {
+            Повтор ·
+          }
+          {{ reverse() ? 'Найди слово' : 'Найди цвет' }}
+        </b>
+        <button class="link help" (click)="hint()" [disabled]="q.hint || !!q.answer">
+          <i class="pi pi-lightbulb" aria-hidden="true"></i> Подсказка
+        </button>
+      </div>
+      <h2 class="target" aria-live="polite">
+        @if (reverse()) {
+          <span
+            class="paint"
+            [style.background]="q.target.paint"
+            role="img"
+            [attr.aria-label]="q.target.ru"
+          ></span>
+        } @else {
+          <span lang="xal">{{ q.target.word }}</span>
+        }
+      </h2>
+      <div class="options" role="group" aria-label="Варианты ответа">
+        @for (color of q.options; track color.id; let i = $index) {
+          <button
+            class="choice"
+            [disabled]="!!q.answer"
+            [class.hit]="q.answer && color === q.target"
+            [class.miss]="q.answer === color && color !== q.target"
+            [attr.aria-label]="reverse() ? color.word : color.ru"
+            (click)="choose(i)"
+          >
+            <kbd aria-hidden="true">{{ i + 1 }}</kbd>
+            @if (reverse()) {
+              <span class="term" lang="xal">{{ color.word }}</span>
+            } @else {
+              <span class="paint" [style.background]="color.paint"></span>
+            }
+            @if (q.answer && (color === q.target || color === q.answer)) {
+              <i
+                aria-hidden="true"
+                [class]="color === q.target ? 'pi pi-check-circle' : 'pi pi-times-circle'"
+              ></i>
+            }
+          </button>
+        }
+      </div>
+      <div class="bar feedback">
+        <p role="status">
+          @if (q.answer) {
+            <strong [class.retry]="q.answer !== q.target">
+              {{
+                q.answer !== q.target
+                  ? 'Повторим ещё раз'
+                  : q.hint
+                    ? 'Верно с подсказкой'
+                    : 'Верно!'
+              }}
+            </strong>
+            <span lang="xal">{{ q.target.word }}</span> — {{ q.target.ru }}
+          } @else if (q.hint) {
+            Подсказка · {{ q.target.ru }}
+          } @else {
+            {{ reverse() ? 'Выбери калмыцкое название.' : 'Выбери подходящий образец.' }}
+          }
+        </p>
+        @if (q.answer) {
+          <button #nextButton class="action" (click)="next()">
+            {{ game.waiting.length ? 'Дальше' : 'Итоги' }} →
+          </button>
+        }
+      </div>
+    } @else {
+      <h2 #result tabindex="-1">Лотос расцвёл!</h2>
+      <p>С первой попытки без подсказок · {{ total - game.review.length }} из {{ total }}.</p>
+      @if (game.review.length) {
+        <h3>Что повторить</h3>
+        <ul>
+          @for (color of game.review; track color.id) {
+            <li>
+              <i [style.background]="color.paint"></i>
+              <span
+                ><span lang="xal">{{ color.word }}</span> — {{ color.ru }}</span
+              >
+            </li>
+          }
+        </ul>
+      }
+      <div class="bar wrap">
+        <button class="action" (click)="restart()">Ещё раз</button>
+        <button class="outline" (click)="restart(!reverse())">Сменить направление</button>
+      </div>
+    }
+  </section>
+</div>
+<footer class="bar">
+  @if (game.petals.length === total) {
+    Все слова собраны
+  } @else {
+    @if (remaining()) {
+      На повторение · {{ remaining() }}
+    } @else {
+      {{ total }} слов · без таймера
+    }
+    <button class="link" (click)="restart()">
+      <i class="pi pi-refresh" aria-hidden="true"></i> Заново
+    </button>
+  }
+</footer>

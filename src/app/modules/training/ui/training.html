@@ -13,7 +13,18 @@
   @if (assignment) {
     <a class="link" [routerLink]="['/assignment', assignment.group, assignment.id]">← К заданию</a>
   }
-  <h1>{{ workspace.teacher() ? 'Карточки урока' : 'Тренировка' }}</h1>
+  <div class="bar wrap">
+    <h1>{{ workspace.teacher() ? 'Карточки урока' : 'Тренировка' }}</h1>
+    @if (workspace.student() && !assignment) {
+      <a
+        kbLotusLink
+        routerLink="lotus"
+        queryParamsHandling="preserve"
+        info="training"
+        title="Сыграть в «Цветной лотос»"
+      ></a>
+    }
+  </div>
   <section class="summary box">
     <div aria-live="polite">
       @if (count()) {

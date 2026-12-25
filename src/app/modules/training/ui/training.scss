@@ -53,7 +53,8 @@ h2 {
   font-size: 20px;
   color: var(--dim);
 }
-.pick small {
+.pick small,
+.check small {
   margin-top: 3px;
 }
 .pick::after {
@@ -99,7 +100,6 @@ label.check {
 }
 .check small {
   font-weight: 400;
-  margin-top: 3px;
 }
 .assignment {
   display: grid;
@@ -181,6 +181,9 @@ label.check {
   }
 }
 @media (max-width: 710px) {
+  h1 {
+    font-size: clamp(20px, 12vw - 18px, 30px);
+  }
   .setup {
     grid-template-columns: 1fr;
   }
@@ -242,9 +245,6 @@ label.check {
 }
 
 @media (max-width: 710px) and (max-height: 800px) {
-  h1 {
-    font-size: 28px;
-  }
   .setup .box,
   .summary.box {
     padding-block: 8px;

@@ -9,11 +9,21 @@ import { colors } from '../domain/colors';
 import { Scan } from './scan';
 import { Remark } from '../../review/ui/remark';
 import { CardPhoto } from '../../training/ui/card-photo';
+import { LotusLink } from '../../training/ui/lotus-link';
 import { cardIllustration } from '../../training/ui/illustrations';
 import { WordAudioComposer } from '../../training/ui/word-audio-composer';
 
 @Component({
-  imports: [FormsModule, RouterLink, Scan, NgTemplateOutlet, Remark, WordAudioComposer, CardPhoto],
+  imports: [
+    FormsModule,
+    RouterLink,
+    Scan,
+    NgTemplateOutlet,
+    Remark,
+    WordAudioComposer,
+    CardPhoto,
+    LotusLink,
+  ],
   styleUrl: './words.scss',
   template: `
     <div class="heading">
@@ -37,7 +47,7 @@ import { WordAudioComposer } from '../../training/ui/word-audio-composer';
         <button class="primary">Добавить в обучение</button>
       </form>
     }
-    <div class="bar wrap">
+    <div class="bar wrap" [class.color-actions]="lesson() === 'colors' && workspace.student()">
       <select
         aria-label="Урок"
         [(ngModel)]="lesson"
@@ -53,6 +63,14 @@ import { WordAudioComposer } from '../../training/ui/word-audio-composer';
           <option [value]="s.lesson">Урок {{ s.lesson }} · {{ s.title }}</option>
         }
       </select>
+      @if (lesson() === 'colors' && workspace.student()) {
+        <a
+          kbLotusLink
+          routerLink="/train/lotus"
+          [queryParams]="{ from: 'words' }"
+          title="Сыграть в «Цветной лотос»"
+        ></a>
+      }
       @if (!workspace.admin()) {
         <a
           class="primary"

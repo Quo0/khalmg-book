@@ -1,0 +1,124 @@
+:host {
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  justify-content: center;
+  text-align: center;
+  color: #242f2c;
+  background:
+    linear-gradient(180deg, #fffae8, #f8eaca 57%, transparent 66%),
+    #f8eaca url(/steppe.svg) no-repeat left bottom / auto 38%;
+  padding: 32px 16px 102px;
+}
+p {
+  color: #675638;
+  max-width: 330px;
+  margin: 10px auto 0;
+  text-wrap: balance;
+}
+svg {
+  display: block;
+  width: min(100%, 325px);
+  filter: drop-shadow(0 4px 5px #895f2717);
+  margin: 10px auto;
+}
+b {
+  color: #725328;
+  font-variant-numeric: tabular-nums;
+  background: #fff8e5f2;
+  border: 1px solid #b48c4940;
+  padding: 5px 14px;
+  border-radius: 20px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .bloom {
+    transform-origin: 0 0;
+    animation: bloom 0.56s cubic-bezier(0.25, 0.68, 0.38, 1);
+  }
+}
+@keyframes bloom {
+  0% {
+    opacity: 0.3;
+    transform: scale(0.38);
+  }
+  60% {
+    transform: scale(1.11);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@media (max-height: 820px) {
+  :host {
+    padding-block: 20px 84px;
+  }
+  svg {
+    width: min(90%, 250px);
+  }
+}
+@media (max-width: 880px) and (min-height: 501px), (max-width: 540px) {
+  :host {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px;
+    padding: 10px 12px;
+    text-align: left;
+    background:
+      linear-gradient(100deg, #fff6df 6%, #ffefcece 65%, #ffefce40),
+      #f8eaca url(/steppe.svg) no-repeat 50% 20% / 100% auto;
+  }
+  svg {
+    grid-column: 2;
+    grid-row: 1/3;
+    width: clamp(80px, 26vw, min(14dvh, 134px));
+    margin: 0;
+  }
+  .caption {
+    align-self: end;
+  }
+  h1 {
+    font-size: clamp(19px, 6vw, 29px);
+  }
+  p {
+    font-size: 13px;
+    margin: 5px 0;
+    line-height: 1.28;
+  }
+  b {
+    align-self: start;
+    font-size: 14px;
+    border: none;
+    background: none;
+    padding: 0;
+  }
+  @media (max-height: 805px) {
+    :host {
+      padding: 4px 12px;
+    }
+    svg {
+      width: clamp(58px, 11dvh, 86px);
+    }
+    p {
+      display: none;
+    }
+  }
+}
+@media (min-width: 541px) and (max-height: 500px) {
+  :host {
+    padding: 8px 4px;
+  }
+  h1 {
+    font-size: clamp(20px, 3.6vw, 28px);
+  }
+  p {
+    display: none;
+  }
+  svg {
+    width: min(44dvh, 95%);
+    margin: 0 auto;
+  }
+  b {
+    font-size: 13px;
+    padding: 2px 8px;
+  }
+}

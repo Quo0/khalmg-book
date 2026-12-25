@@ -1,0 +1,53 @@
+<div class="caption">
+  <h1>Цветной лотос</h1>
+  <p>Верный ответ без подсказки окрашивает один лепесток.</p>
+</div>
+<svg viewBox="-160 -160 320 320" aria-hidden="true">
+  <defs>
+    <linearGradient id="lotus-wheel">
+      @for (shade of shades; track shade.id; let i = $index) {
+        <stop [attr.offset]="i / (shades.length - 1)" [attr.stop-color]="shade.paint" />
+      }
+    </linearGradient>
+  </defs>
+  <circle r="146" stroke="#b48c4980" fill="#fffaef66" />
+  <circle
+    r="141"
+    stroke="#ad823b"
+    fill="none"
+    stroke-width="2"
+    stroke-dasharray="1 7"
+    stroke-linecap="round"
+  />
+  @let won = petals();
+  @for (slot of colors; track slot.id; let i = $index) {
+    @let color = won.at(i);
+    <g [attr.transform]="'rotate(' + (i * 360) / colors.length + ')'">
+      <g [class.bloom]="color">
+        <path
+          d="M0-13 C-21-50-35-88 0-133 C35-88 21-50 0-13Z"
+          [attr.fill]="
+            color?.id === 'color-name' ? 'url(#lotus-wheel)' : (color?.paint ?? '#fffaf0')
+          "
+          stroke="#ac8449"
+          stroke-width="1.3"
+        />
+        <path
+          d="M0-32 Q-15-71 0-111 Q15-71 0-32Z"
+          fill="#d9ad61"
+          [attr.opacity]="color ? 0.1 : 0.18"
+        />
+        <path d="M0-120l4 8-4 8-4-8z" [attr.fill]="color ? '#ffffffa6' : '#d6ad67'" />
+      </g>
+      <g transform="rotate(15)">
+        <path d="M0-18Q-13-46 0-68Q13-46 0-18Z" fill="#f5d38e" stroke="#ae8032" />
+        <circle cy="-82" r="2" fill="#aa7d33" />
+      </g>
+    </g>
+  }
+  <circle r="32" fill="#fff6d9" stroke="#b78439" stroke-width="2" />
+  <circle r="26" fill="#f5b342" />
+  <path d="M-18-4Q-9-5 0 4Q9-5 18-4V9Q9 8 0 16Q-9 8-18 9Z" fill="#94411f" />
+  <circle cy="-9" r="7" fill="#fff3cf" />
+</svg>
+<b aria-live="polite">Лепестки · {{ won.length }} из {{ colors.length }}</b>

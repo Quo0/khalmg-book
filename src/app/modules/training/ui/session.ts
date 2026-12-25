@@ -54,6 +54,10 @@ export class TrainingSession {
 
 export const sessions: Routes = [
   {
+    path: 'lotus',
+    loadComponent: () => import('./lotus').then((m) => m.Lotus),
+  },
+  {
     path: 'session',
     component: TrainingSession,
     resolve: {
