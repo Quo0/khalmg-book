@@ -202,17 +202,32 @@ test('офлайн доступны все рисунки, при смене к�
       .map((r) => new URL(r.url).pathname)
       .filter((name) => name.startsWith('/card-photos/'));
     let total = 0;
-    for (const name of packs) total += Object.keys(await (await fetch(name)).json()).length;
+    const missingCredits: string[] = [];
+    for (const name of packs) {
+      const photos = await (await fetch(name)).json();
+      for (const key of Object.keys(photos)) {
+        total++;
+        const { credit, license, link, page } = photos[key];
+        if (
+          !credit ||
+          !license ||
+          !link?.startsWith('https://creativecommons.org/') ||
+          !page?.startsWith('https://commons.wikimedia.org/')
+        )
+          missingCredits.push(key);
+      }
+    }
     const response = await fetch('/cards.svg');
     const svg = new DOMParser().parseFromString(await response.text(), 'image/svg+xml');
     return {
       total,
+      missingCredits,
       ok: response.ok && !svg.querySelector('parsererror'),
       cards: svg.querySelectorAll('g[id^="p1-"]').length,
       extra: svg.querySelectorAll('g[id^="p1-21-extra-"]').length,
     };
   });
-  expect(cached).toEqual({ total: 533, ok: true, cards: 1219, extra: 7 });
+  expect(cached).toEqual({ total: 533, missingCredits: [], ok: true, cards: 1219, extra: 7 });
   await choose(page, /Перевод → слово/);
   await start(page).click();
   const picture = page.locator('.flashcard .illustration');
@@ -229,13 +244,6 @@ test('офлайн доступны все рисунки, при смене к�
   };
   await reveal(first[0][0], 'c52');
   await expect(picture.locator('.example strong')).toHaveText('Это');
-  await page.getByRole('button', { name: 'Настройки' }).click();
-  await page.getByText('Авторы фотографий').click();
-  await expect(page.locator('kb-photo-credits a').last()).toHaveAttribute(
-    'href',
-    /^https:\/\/commons\.wikimedia\.org\//,
-  );
-  await page.keyboard.press('Escape');
   await choose(page, /Хорошо/);
   await reveal(first[1][0], 'c72');
   await choose(page, /Отменить ответ/);
@@ -243,7 +251,7 @@ test('офлайн доступны все рисунки, при смене к�
   await expect(picture).toHaveCount(0);
 });
 
-test('Уровень воды остаётся на снимке, а источник доступен в настройках', async ({ page }) => {
+test('Уровень воды остаётся на снимке, раздел авторов скрыт в настройках', async ({ page }) => {
   await page.goto('/train?lesson=21');
   await choose(page, /Настроить подборку/);
   await choose(page, /Выбрать отдельные слова/);
@@ -264,18 +272,10 @@ test('Уровень воды остаётся на снимке, а источ�
   expect(marked.width / marked.height).toBeCloseTo(1.5, 2);
   await expect(picture.getByRole('link')).toHaveCount(0);
   await page.getByRole('button', { name: 'Настройки' }).click();
-  await page.getByText('Авторы фотографий').click();
-  const credits = page.locator('kb-photo-credits');
-  await expect(credits.getByLabel('Слово на карточке').locator('option:checked')).toContainText(
-    'по колено',
-  );
-  await expect(credits.getByRole('link', { name: 'CC BY-SA 4.0' })).toHaveAttribute(
-    'href',
-    /creativecommons\.org/,
-  );
-  await credits.getByLabel('Урок с фотографией').selectOption({ label: 'Урок 1' });
-  await credits.getByLabel('Слово на карточке').selectOption('p1-1-3');
-  await expect(credits).toContainText('menergo');
+  const settings = page.getByRole('dialog', { name: 'Настройки' });
+  await expect(settings.getByRole('region', { name: 'Установка' })).toBeVisible();
+  await expect(settings.getByText('Авторы фотографий')).toBeHidden();
+  await expect(settings.locator('kb-photo-credits')).toHaveCount(0);
 });
 
 test('«тер» показывает целиком перевод, пояснение и пример без прокрутки', async ({ page }) => {

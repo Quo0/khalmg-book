@@ -25,7 +25,7 @@ test('словарь загружает миниатюры по мере про�
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
-test('у омонимов разные снимки, а в авторах остаётся открытая иллюстрация', async ({ page }) => {
+test('у омонимов разные снимки, для очага открываются оба кадра', async ({ page }) => {
   await page.goto('/words');
   const search = page.getByRole('searchbox', { name: 'Поиск' });
   await search.fill('зуух');
@@ -41,9 +41,7 @@ test('у омонимов разные снимки, а в авторах ост
   await expect(frames.last()).toHaveAttribute('data-photo', 'e32');
   await search.fill('дедушка');
   await expect(page.locator('.row img').first()).toBeVisible();
-  await page.getByRole('button', { name: 'Настройки' }).click();
-  await page.getByText('Авторы фотографий').click();
-  await expect(page.getByLabel('Слово на карточке')).toHaveValue('p1-24-14');
+  await expect(frames).toHaveCount(0);
 });
 
 test('на узком экране офлайн видны фото и целая транскрипция', async ({ page, context }) => {

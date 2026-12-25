@@ -203,7 +203,7 @@
           <h3>Приложение</h3>
           <div class="card version" [class.ready]="updates.available()">
             <kb-install-prompt placement="settings" />
-            <details>
+            <details hidden>
               <summary #credits>Авторы фотографий</summary>
               @defer (on interaction(credits)) {
                 <kb-photo-credits />
