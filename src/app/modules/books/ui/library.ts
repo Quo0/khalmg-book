@@ -9,6 +9,7 @@ import { StudyService } from '../../../core/application/study.service';
 import { LessonMaterials } from '../../materials/ui/materials';
 import { injectLessonAudio } from './lesson-audio';
 import { Downloads } from '../application/downloads';
+import { grammarLessons } from '../domain/grammar-index';
 import {
   alphabet,
   controls,
@@ -243,6 +244,16 @@ export class Library {
         </div>
         <span>Стр. {{ s.grammar }} →</span></a
       >
+      @if (hasPractice && workspace.student()) {
+        <a class="row" [routerLink]="['/exercise', lesson]">
+          <span class="tile mint"><i class="pi pi-objects-column" aria-hidden="true"></i></span>
+          <div class="grow">
+            <b>Практика грамматики</b>
+            <small>Соберите фразу, вставьте слова или выберите форму</small>
+          </div>
+          <i class="pi pi-chevron-right" aria-hidden="true"></i>
+        </a>
+      }
       @if (lesson === 1) {
         @for (topic of grammar; track topic; let i = $index) {
           <a class="row" [routerLink]="['/read', i === 5 ? 27 : 26]"
@@ -283,6 +294,7 @@ export class Lesson {
   private route = inject(ActivatedRoute);
   s = lessons.find((x) => x.lesson === Number(this.route.snapshot.params['id'])) ?? lessons[0];
   lesson = this.s.lesson!;
+  readonly hasPractice = grammarLessons.has(this.lesson);
   readonly lessonAudio = injectLessonAudio(() => this.s);
   words = this.study.words().filter((w) => w.lesson === this.lesson);
   readonly checking = signal(false);

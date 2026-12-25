@@ -1,0 +1,6 @@
+import type { GrammarLesson } from './grammar';
+
+export const grammarLessons = new Map<number, () => Promise<{ default: GrammarLesson }>>([
+  [1, () => import('../../../../../content/pkkya-1/grammar/01.json')],
+  [2, () => import('../../../../../content/pkkya-1/grammar/02.json')],
+]);

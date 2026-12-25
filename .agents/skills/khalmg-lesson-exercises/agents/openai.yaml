@@ -1,0 +1,4 @@
+interface:
+  display_name: "Грамматика Хальмг book"
+  short_description: "Разбор урока ПККЯ и подготовка упражнений"
+  default_prompt: "Используй $khalmg-lesson-exercises, чтобы разобрать следующий урок ПККЯ и добавить упражнения в Хальмг book."

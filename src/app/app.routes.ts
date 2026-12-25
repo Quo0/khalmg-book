@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 import { Home } from './modules/dashboard/ui/home';
 import { workspaceGuard } from './workspace.guard';
+import { grammarLessons } from './modules/books/domain/grammar-index';
 const pages: Routes = [
   { path: '', component: Home },
   {
@@ -24,6 +25,12 @@ const pages: Routes = [
     path: 'exercise',
     loadComponent: () => import('./modules/books/ui/exercise').then((m) => m.Exercise),
   },
+  ...Array.from(grammarLessons, ([lesson, load]) => ({
+    path: 'exercise/' + lesson,
+    loadComponent: () =>
+      import('./modules/books/ui/grammar-practice').then((m) => m.GrammarPractice),
+    resolve: { practice: async () => (await load()).default },
+  })),
   {
     path: 'train',
     loadComponent: () => import('./modules/training/ui/training').then((m) => m.Training),

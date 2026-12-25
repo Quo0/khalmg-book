@@ -1,0 +1,92 @@
+@let attempt = this.attempt();
+@let question = this.question();
+@let answer = submitted() ? grade() : undefined;
+<section class="box stack" [class.letters-mode]="item().letters">
+  <div>
+    <p class="eyebrow">{{ instruction() }}</p>
+    @if (item().cue) {
+      <p class="cue" lang="xal">{{ item().cue }}</p>
+    }
+    <h2>{{ item().prompt }}</h2>
+  </div>
+  <div class="line" lang="xal" role="group" aria-label="Ваш ответ">
+    @for (word of question.words; track $index) {
+      <span class="word">
+        @for (part of word; track $index) {
+          @if (part.slot < 0) {
+            <span>{{ part.literal }}</span>
+          } @else {
+            @let i = part.slot;
+            @let picked = attempt.slots[i];
+            <button
+              class="slot"
+              [class.empty]="picked === null"
+              [class.active]="attempt.active === i"
+              [class.right]="answer?.matches?.[i]"
+              [class.wrong]="answer && !answer.matches[i]"
+              [disabled]="!!answer"
+              [attr.aria-label]="
+                'Позиция ' + (i + 1) + (picked === null ? ' пустая' : ' · ' + question.bank[picked])
+              "
+              (click)="edit(i)"
+            >
+              {{ picked === null ? (item().letters ? '' : i + 1) : question.bank[picked] }}
+            </button>
+          }
+        }
+      </span>
+    }
+  </div>
+  @if (answer) {
+    <div class="feedback" role="status" [class.miss]="!answer.correct">
+      <b
+        ><i
+          [class]="answer.correct ? 'pi pi-check-circle' : 'pi pi-exclamation-circle'"
+          aria-hidden="true"
+        ></i>
+        {{ answer.correct ? 'Верно!' : 'Правильный вариант' }}</b
+      >
+      <p lang="xal" class="solution">{{ question.solution }}</p>
+      <p>{{ item().why }}</p>
+    </div>
+  } @else {
+    <div class="bank" lang="xal" role="group" aria-label="Варианты">
+      @for (token of question.bank; track $index) {
+        <button
+          [disabled]="attempt.slots.includes($index) || attempt.active < 0"
+          [class.used]="attempt.slots.includes($index)"
+          (click)="pick($index)"
+        >
+          {{ token }}
+        </button>
+      }
+    </div>
+    <div class="bar instruction">
+      <small>Нажмите на заполненное место, чтобы заменить ответ.</small>
+      <button class="link" [disabled]="attempt.slots.every(isEmpty)" (click)="reset()">
+        Очистить
+      </button>
+    </div>
+  }
+  @if (answer) {
+    <button class="primary" (click)="done.emit(answer.correct)">
+      {{ last() ? 'Итоги' : 'Дальше' }} <i class="pi pi-arrow-right" aria-hidden="true"></i>
+    </button>
+  } @else {
+    <button class="primary" (click)="check()" [disabled]="!grade()">Проверить</button>
+  }
+</section>
+<div class="bar wrap refs">
+  <a class="link" [routerLink]="['/read', step().unit.rule]" target="_blank" rel="noopener">
+    <i class="pi pi-book" aria-hidden="true"></i> Правило · стр. {{ step().unit.rule }} ↗
+  </a>
+  @if (item().page !== step().unit.rule || item().exercise) {
+    <a class="link" [routerLink]="['/read', item().page]" target="_blank" rel="noopener">
+      {{ item().adapted ? 'По образцу' : 'Пример' }} · стр. {{ item().page }}
+      @if (item().exercise) {
+        , упр. {{ item().exercise }}
+      }
+      ↗
+    </a>
+  }
+</div>

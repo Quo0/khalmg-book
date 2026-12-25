@@ -1,0 +1,71 @@
+<div class="bar">
+  <a class="link" [routerLink]="['/lesson', lesson.lesson]"
+    ><i class="pi pi-arrow-left" aria-hidden="true"></i> Урок {{ lesson.lesson }}</a
+  >
+  @if (plan().length) {
+    <button class="link" (click)="start([])">
+      <i class="pi pi-list" aria-hidden="true"></i> Все темы
+    </button>
+  }
+</div>
+<h1 #heading tabindex="-1">
+  {{ current()?.unit.title ?? (plan().length ? 'Итоги занятия' : 'Практика грамматики') }}
+</h1>
+@if (!plan().length) {
+  <section class="intro">
+    <p class="eyebrow">Урок {{ lesson.lesson }} · {{ count(all.length) }}</p>
+    <h2>Весь урок</h2>
+    <p>Собирайте фразы из слов и букв, заполняйте пропуски и сверяйтесь с правилом.</p>
+    <button class="primary" (click)="start(all)">
+      Начать занятие <i class="pi pi-arrow-right" aria-hidden="true"></i>
+    </button>
+  </section>
+  <h2>По темам</h2>
+  <div class="box list">
+    @for (unit of lesson.units; track unit.id) {
+      <button class="row" (click)="start(grammarSteps([unit]))">
+        <span class="tile mint">{{ $index + 1 }}</span>
+        <span class="grow"
+          ><b>{{ unit.title }}</b
+          ><small>{{ unit.focus }}</small></span
+        >
+        <small class="count">{{ count(unit.items.length) }}</small>
+        <i class="pi pi-chevron-right" aria-hidden="true"></i>
+      </button>
+    }
+  </div>
+} @else if (current(); as step) {
+  <div class="bar meter">
+    <progress [max]="plan().length" [value]="index()" aria-label="Выполнено"></progress>
+    <b>{{ index() + 1 }} из {{ plan().length }}</b>
+  </div>
+  <kb-grammar-question [step]="step" [last]="index() + 1 === plan().length" (done)="next($event)" />
+} @else {
+  <section class="box stack result">
+    <i class="pi pi-check-circle" aria-hidden="true"></i>
+    <h2>Верно {{ plan().length - missed().length }} из {{ plan().length }}</h2>
+    @if (missed().length) {
+      <button class="primary" (click)="start(missed())">
+        Повторить ошибки · {{ missed().length }}
+      </button>
+    } @else {
+      <p>Все ответы верны!</p>
+    }
+    <button class="outline" (click)="start(plan())">
+      <i class="pi pi-replay" aria-hidden="true"></i>Ещё раз
+    </button>
+  </section>
+  @if (missed().length) {
+    <h2>Разбор ошибок</h2>
+    @for (step of missed(); track step.item) {
+      <article class="box stack">
+        <p>{{ step.item.prompt }}</p>
+        <h3 lang="xal">{{ parseLine(step.item).solution }}</h3>
+        <p>{{ step.item.why }}</p>
+        <a class="link" [routerLink]="['/read', step.unit.rule]" target="_blank" rel="noopener"
+          >Правило · стр. {{ step.unit.rule }} ↗</a
+        >
+      </article>
+    }
+  }
+}
