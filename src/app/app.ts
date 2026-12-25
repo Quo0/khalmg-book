@@ -33,6 +33,7 @@ export class App {
   theme = localStorage.getItem('kb-theme') || 'system';
   settings = false;
   updates = inject(AppUpdates);
+  readonly player = inject(Player);
   token = invitationToken();
   openInvitation() {
     // Following another /group#invite=... in the same tab only changes the fragment.
@@ -41,11 +42,10 @@ export class App {
   }
   constructor() {
     const workspace = inject(Workspace);
-    const player = inject(Player);
     effect(() => this.helpError()?.nativeElement.showModal());
     effect(() => {
       workspace.mode();
-      player.stop();
+      this.player.stop();
     });
     document.documentElement.dataset['theme'] = this.theme;
   }

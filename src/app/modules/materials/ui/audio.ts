@@ -1,76 +1,131 @@
-import { Component, computed, inject } from '@angular/core';
+import {
+  afterNextRender,
+  Component,
+  computed,
+  ElementRef,
+  inject,
+  Injector,
+  signal,
+  viewChild,
+  viewChildren,
+} from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { Player } from '../application/player';
+import {
+  AudioMark,
+  MarkDraft,
+  clockTime,
+  markChanges,
+  markKey,
+  parseTime,
+  personalMarks,
+} from '../domain/audio-marks';
 import { Workspace } from '../../../core/application/workspace';
 import { StudyService } from '../../../core/application/study.service';
+
 @Component({
   selector: 'kb-audio',
-  template: ` @if (p.title()) {
-    <aside class="box player">
-      <div class="bar">
-        <b>{{ p.title() }}</b><button aria-label="Закрыть плеер" (click)="p.stop()">
-          <i class="pi pi-times"></i>
-        </button>
-      </div>
-      <input
-        aria-label="Позиция"
-        class="seek"
-        type="range"
-        min="0"
-        [max]="p.duration()"
-        [value]="p.time()"
-        #range
-        (input)="p.seek(+range.value)"
-      />
-      <div class="bar wrap">
-        <small>{{ time(p.time()) }} / {{ time(p.duration()) }}</small>
-        <button (click)="p.seek(p.time() - 10)">−10</button
-        ><button (click)="p.toggle()" aria-label="Воспроизведение">
-          <i [class]="p.playing() ? 'pi pi-pause' : 'pi pi-play'"></i></button
-        ><button (click)="p.seek(p.time() + 10)">+10</button>
-        <select
-          aria-label="Скорость"
-          class="short"
-          #speed
-          (change)="p.speed(+speed.value)"
-        >
-          @for (r of [0.5, 0.75, 1, 1.25, 1.5, 2]; track r) {
-            <option [value]="r" [selected]="r === p.rate()">{{ r }}×</option>
-          }
-        </select>
-        <button (click)="p.loop()">
-          {{ p.b() != null ? 'Сброс' : p.a() != null ? 'B' : 'A–B' }}
-        </button>
-        @if (workspace.student()) {
-          <button aria-label="Маркер" (click)="mark()"><i class="pi pi-flag"></i></button>
-        }
-      </div>
-      @if (workspace.student() && marks().length) {
-        <div class="bar wrap">
-          @for (m of marks(); track m) {
-            <button class="link" (click)="p.seek(m)">{{ time(m) }}</button>
-          }
-        </div>
-      }
-    </aside>
-  }`,
+  imports: [FormsModule],
+  templateUrl: './audio.html',
+  styleUrl: './audio.scss',
 })
 export class AudioPanel {
   readonly workspace = inject(Workspace);
-  p = inject(Player);
-  study = inject(StudyService);
-  prefix = computed(() => 'mark:' + this.p.key() + ':');
-  marks = computed(() =>
-    Object.keys(this.study.fields())
-      .filter((k) => k.startsWith(this.prefix()))
-      .map((k) => Number(k.slice(this.prefix().length)))
-      .sort((a, b) => a - b),
+  readonly p = inject(Player);
+  private readonly study = inject(StudyService);
+  private readonly injector = inject(Injector);
+  private readonly chips = viewChildren<ElementRef<HTMLButtonElement>>('chip');
+  private readonly editor = viewChild.required<ElementRef<HTMLDialogElement>>('editor');
+  readonly time = clockTime;
+  readonly personal = computed(() =>
+    this.workspace.student() ? personalMarks(this.study.fields(), this.p.key()) : [],
   );
-  mark() {
-    void this.study.put(this.prefix() + Math.floor(this.p.time()), '1');
+  readonly marks = computed(() => {
+    const system = this.p.lessonMarks.hasValue() ? this.p.lessonMarks.value() : [];
+    return [...system, ...this.personal()].sort((a, b) => a.time - b.time);
+  });
+  readonly marked = computed(() =>
+    this.personal().some((m) => m.time === Math.floor(this.p.time())),
+  );
+  readonly saving = signal(false);
+  readonly error = signal('');
+  private before: AudioMark[] = [];
+  private track = '';
+  draft: MarkDraft[] = [];
+
+  async mark() {
+    if (this.saving() || !this.workspace.student() || this.p.time() >= this.p.duration()) return;
+    if (this.marked()) return this.study.flash('На этой секунде уже есть метка');
+    const track = this.p.key();
+    const second = Math.floor(this.p.time());
+    this.saving.set(true);
+    try {
+      await this.study.put(markKey(track, second), '1');
+      afterNextRender(
+        () => {
+          if (this.p.key() !== track) return;
+          const index = this.marks().findIndex((m) => !m.system && m.time === second);
+          this.chips()[index]?.nativeElement.scrollIntoView({
+            block: 'nearest',
+            inline: 'nearest',
+          });
+        },
+        { injector: this.injector },
+      );
+    } catch (e) {
+      this.study.fail(e);
+    } finally {
+      this.saving.set(false);
+    }
   }
-  time(s: number) {
-    return Number.isFinite(s)
-      ? Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0')
-      : '—';
+
+  edit() {
+    this.track = this.p.key();
+    this.before = this.personal();
+    this.draft = this.before.map((m) => ({ time: clockTime(m.time), title: m.title }));
+    this.error.set('');
+    this.editor().nativeElement.showModal();
+  }
+
+  preview(mark: MarkDraft) {
+    try {
+      this.p.seek(parseTime(mark.time, this.p.duration()));
+      if (!this.p.playing()) this.p.toggle();
+      this.error.set('');
+    } catch (e) {
+      this.error.set((e as Error).message);
+    }
+  }
+
+  async save() {
+    if (this.saving() || !this.workspace.student()) return;
+    if (
+      this.track !== this.p.key() ||
+      JSON.stringify(this.before) !== JSON.stringify(this.personal())
+    ) {
+      this.error.set('Метки изменились. Откройте редактор заново.');
+      return;
+    }
+    const dialog = this.editor().nativeElement;
+    try {
+      const changes = markChanges(this.before, this.draft, this.p.duration());
+      if (changes.size) {
+        this.saving.set(true);
+        await this.study.save(
+          Array.from(changes, ([time, value]) => ({
+            id: crypto.randomUUID(),
+            type: 'put',
+            key: markKey(this.track, time),
+            at: Date.now(),
+            value,
+          })),
+        );
+      }
+      dialog.close();
+    } catch (e) {
+      this.error.set(e instanceof Error ? e.message : 'Не удалось сохранить метки.');
+    } finally {
+      this.saving.set(false);
+    }
   }
 }

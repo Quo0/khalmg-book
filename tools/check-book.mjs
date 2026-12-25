@@ -44,6 +44,13 @@ for (const track of tracks) {
   assert.equal(actual, sha256, url);
   const data = read('public' + marks);
   assert.equal(data.lesson, lesson);
+  for (const cue of data.cues) {
+    if (cue.system !== undefined) assert.equal(typeof cue.system, 'boolean', marks);
+    if (cue.system) {
+      assert.equal(cue.draft, false, marks);
+      assert.ok(typeof cue.title === 'string' && cue.title.trim(), marks);
+    }
+  }
   const keys = Array.from({ length: counts[lesson - 1] }, (_, i) => 'p1-' + lesson + '-' + (i + 1));
   if (lesson === 21)
     read(root + '21-extra.json').forEach((_, i) => keys.push('p1-21-extra-' + (i + 1)));

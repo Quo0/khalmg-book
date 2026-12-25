@@ -28,7 +28,10 @@
     @if (tour.step() && !inGroups()) {
       <kb-tour-hint screen="outside" />
     }
-    <router-outlet /><kb-audio />
+    <router-outlet />
+    @defer (when player.title()) {
+      <kb-audio />
+    }
   } @else {
     <kb-access token="" />
   }

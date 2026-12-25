@@ -19,7 +19,7 @@ export function injectLessonAudio(section: () => Section | undefined) {
       active,
       ...action,
       length: Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0'),
-      toggle: () => player.lesson(track.url, 'Урок ' + track.lesson + ' · ' + current.title),
+      toggle: () => player.lesson(track, 'Урок ' + track.lesson + ' · ' + current.title),
     };
   });
 }

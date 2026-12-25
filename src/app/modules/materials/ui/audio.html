@@ -1,0 +1,167 @@
+@if (p.title()) {
+  <aside class="box player">
+    <div class="bar">
+      <b>{{ p.title() }}</b><button aria-label="Закрыть плеер" (click)="p.stop()">
+        <i class="pi pi-times"></i>
+      </button>
+    </div>
+    <div class="timeline">
+      <input
+        aria-label="Позиция"
+        class="seek"
+        type="range"
+        min="0"
+        [max]="p.duration()"
+        [value]="p.time()"
+        #range
+        (input)="p.seek(+range.value)"
+      />
+      @if (p.duration() && marks().length) {
+        <div class="ticks" aria-hidden="true">
+          @for (m of marks(); track m.system + ':' + m.time) {
+            <span [class.system]="m.system" [style.left.%]="(m.time * 100) / p.duration()"></span>
+          }
+        </div>
+      }
+    </div>
+    <div class="bar wrap">
+      <small>{{ time(p.time()) }} / {{ time(p.duration()) }}</small>
+      <button (click)="p.seek(p.time() - 10)">−10</button
+      ><button (click)="p.toggle()" aria-label="Воспроизведение">
+        <i [class]="p.playing() ? 'pi pi-pause' : 'pi pi-play'"></i></button
+      ><button (click)="p.seek(p.time() + 10)">+10</button>
+      <select aria-label="Скорость" class="short" #speed (change)="p.speed(+speed.value)">
+        @for (r of [0.5, 0.75, 1, 1.25, 1.5, 2]; track r) {
+          <option [value]="r" [selected]="r === p.rate()">{{ r }}×</option>
+        }
+      </select>
+      <button (click)="p.loop()">
+        {{ p.b() != null ? 'Сброс' : p.a() != null ? 'B' : 'A–B' }}
+      </button>
+      @if (workspace.student()) {
+        <button
+          aria-label="Добавить метку"
+          title="Добавить метку"
+          [disabled]="saving() || p.time() >= p.duration()"
+          (click)="mark()"
+        >
+          <i [class]="marked() ? 'pi pi-flag-fill' : 'pi pi-flag'" aria-hidden="true"></i>
+        </button>
+      }
+    </div>
+    @if (marks().length) {
+      <div class="marks">
+        <div class="strip" role="group" aria-label="Метки записи">
+          @for (m of marks(); track m.system + ':' + m.time) {
+            @let label =
+              (m.system ? 'Метка урока ' : 'Личная метка ') +
+              time(m.time) +
+              (m.title ? ' · ' + m.title : '');
+            <button
+              #chip
+              class="mark"
+              [class.system]="m.system"
+              [title]="label"
+              [attr.aria-label]="label"
+              (click)="p.seek(m.time)"
+            >
+              @if (m.system) {
+                <i class="pi pi-lock" aria-hidden="true"></i>
+              }
+              <b>{{ time(m.time) }}</b>
+              @if (m.title) {
+                <span>{{ m.title }}</span>
+              }
+            </button>
+          }
+        </div>
+        @if (personal().length) {
+          <button
+            class="icon edit"
+            aria-label="Редактировать метки"
+            title="Редактировать метки"
+            aria-haspopup="dialog"
+            (click)="edit()"
+          >
+            <i class="pi pi-pencil" aria-hidden="true"></i>
+          </button>
+        }
+      </div>
+    }
+  </aside>
+  @if (workspace.student()) {
+    <dialog
+      #editor
+      aria-labelledby="marks-heading"
+      (close)="draft = []"
+      (keydown)="$event.stopPropagation()"
+      (cancel)="saving() ? $event.preventDefault() : null"
+    >
+      <div class="bar">
+        <div class="grow">
+          <h2 id="marks-heading">Мои метки</h2>
+          <small>{{ p.title() }}</small>
+        </div>
+        <button
+          class="icon mint"
+          (click)="p.toggle()"
+          [attr.aria-label]="p.playing() ? 'Пауза' : 'Воспроизвести'"
+        >
+          <i [class]="p.playing() ? 'pi pi-pause' : 'pi pi-play'" aria-hidden="true"></i>
+        </button>
+      </div>
+      @if (draft.length) {
+        <div class="fields captions" aria-hidden="true">
+          <span>Время</span><span>Название</span>
+        </div>
+        <div class="rows" (input)="error.set('')">
+          @for (m of draft; track m; let i = $index) {
+            <div class="fields">
+              <button
+                class="icon preview"
+                [attr.aria-label]="'Слушать с ' + m.time"
+                title="Слушать отсюда"
+                (click)="preview(m)"
+              >
+                <i class="pi pi-play-circle" aria-hidden="true"></i>
+              </button>
+              <input
+                type="text"
+                [attr.aria-label]="'Время метки ' + (i + 1)"
+                [(ngModel)]="m.time"
+                placeholder="0:00"
+                [disabled]="saving()"
+              />
+              <input
+                type="text"
+                [attr.aria-label]="'Название метки ' + (i + 1)"
+                [(ngModel)]="m.title"
+                placeholder="Без названия"
+                maxlength="64"
+                [disabled]="saving()"
+              />
+              <button
+                class="icon remove"
+                [attr.aria-label]="'Удалить метку ' + m.time"
+                title="Удалить метку"
+                [disabled]="saving()"
+                (click)="draft.splice(i, 1); error.set('')"
+              >
+                <i class="pi pi-trash" aria-hidden="true"></i>
+              </button>
+            </div>
+          }
+        </div>
+      } @else {
+        <p>Все личные метки этой записи будут удалены после сохранения.</p>
+      }
+      @if (error()) {
+        <p role="alert">{{ error() }}</p>
+      }
+      <div class="buttons">
+        <button class="outline" [disabled]="saving()" (click)="editor.close()">Отмена</button>
+        <button class="primary" [disabled]="saving()" (click)="save()">Сохранить</button>
+      </div>
+    </dialog>
+  }
+}

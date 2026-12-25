@@ -1,7 +1,16 @@
-import { Injectable, inject, signal } from '@angular/core';
+import { Injectable, inject, resource, signal } from '@angular/core';
+import { systemMarks } from '../domain/audio-marks';
 import { StudyService } from '../../../core/application/study.service';
 import { audioCache } from '../../../core/domain/device-files';
 import { FileStorage, Material } from '../../../core/domain/cloud';
+
+interface LessonTrack {
+  url: string;
+  lesson: number;
+  duration: number;
+  marks: string;
+}
+
 @Injectable({ providedIn: 'root' })
 export class Player {
   private study = inject(StudyService);
@@ -20,6 +29,17 @@ export class Player {
   a = signal<number | null>(null);
   b = signal<number | null>(null);
   names = signal<string[]>([]);
+  private readonly track = signal<LessonTrack | undefined>(undefined);
+  readonly lessonMarks = resource({
+    params: this.track,
+    loader: async ({ params, abortSignal }) => {
+      const response = await fetch(params.marks, { signal: abortSignal });
+      if (!response.ok) return [];
+      const data = await response.json();
+      if (data.lesson !== params.lesson || !Array.isArray(data.cues)) return [];
+      return systemMarks(data.cues, params.duration);
+    },
+  });
   constructor() {
     this.audio.ontimeupdate = () => {
       this.time.set(this.audio.currentTime);
@@ -118,7 +138,8 @@ export class Player {
       );
     await this.play(file, m.title, key);
   }
-  async lesson(url: string, title: string) {
+  async lesson(track: LessonTrack, title: string) {
+    const url = track.url;
     if (this.key() === url) return this.lessonRequest ? this.stop() : this.toggle();
     this.stop();
     const request = new AbortController();
@@ -133,17 +154,18 @@ export class Player {
       const file = await response.blob();
       if (request.signal.aborted) return;
       this.lessonRequest = undefined;
-      await this.play(file, title, url);
+      await this.play(file, title, url, track);
     } catch {
       if (request.signal.aborted || this.key() !== url) return;
       this.stop();
       this.study.flash('Не удалось открыть аудио урока. Проверьте подключение и повторите.');
     }
   }
-  async play(file: Blob, name: string, key: string) {
+  async play(file: Blob, name: string, key: string, track?: LessonTrack) {
     this.stop();
     this.title.set(name);
     this.key.set(key);
+    this.track.set(track);
     this.url = URL.createObjectURL(file);
     this.audio.src = this.url;
     this.speed(this.rate());
@@ -155,6 +177,7 @@ export class Player {
   }
   seek(value: number) {
     this.audio.currentTime = Math.max(0, Math.min(this.duration(), value));
+    this.time.set(this.audio.currentTime);
   }
   speed(rate: number) {
     this.audio.playbackRate = rate;
@@ -184,6 +207,7 @@ export class Player {
     this.duration.set(0);
     this.title.set('');
     this.key.set('');
+    this.track.set(undefined);
     this.a.set(null);
     this.b.set(null);
   }
