@@ -1,6 +1,14 @@
 import { describe, expect, it, vi } from 'vitest';
+import type { Assignment, Group } from '../../../core/domain/cloud';
+import { groupPlans } from '../../../core/domain/journal';
 import { grammarLessons } from '../../books/domain/grammar-index';
-import { grammarRound, grammarCatalog, grammarSelection, markTasks } from './grammar-round';
+import {
+  assignedGrammarLessons,
+  grammarRound,
+  grammarCatalog,
+  grammarSelection,
+  markTasks,
+} from './grammar-round';
 
 const lessons = await Promise.all(
   [1, 2].map(async (n) => (await grammarLessons.get(n)!()).default),
@@ -8,6 +16,67 @@ const lessons = await Promise.all(
 const catalog = grammarCatalog(lessons);
 const tasks = catalog.flatMap((g) => g.tasks);
 const steps = tasks.map((t) => t.step);
+
+describe('Начальный выбор уроков грамматики', () => {
+  const group: Group = {
+    id: 'a',
+    title: 'А',
+    teacher: 't',
+    members: [{ id: 's', name: 'Ученик' }],
+  };
+  const work: Assignment = {
+    id: 'current',
+    group: 'a',
+    title: 'Диалог',
+    lesson: 3,
+    deadline: '2026-12-10',
+    direction: 'k',
+    tasks: ['Прочитать диалог'],
+    words: [],
+  };
+  const select = (groups: Group[], assignments: Assignment[]) =>
+    assignedGrammarLessons(
+      groupPlans(
+        groups,
+        assignments,
+        (a) => ({ student: 's', assignment: a.id, count: 0, tasks: a.id === 'done' ? [0] : [] }),
+        new Date(2026, 11, 10, 12).getTime(),
+      ),
+    );
+
+  it('без группы или текущих заданий галочки сняты', () => {
+    expect(select([], [{ ...work, group: 'local' }]).size).toBe(0);
+    expect(select([group], [])).toEqual(new Set());
+  });
+
+  it('отмечает урок 3 даже для задания без карточек и пропускает прошлые задания', () => {
+    expect(
+      select(
+        [group, { ...group, id: 'old', archivedAt: 1 }],
+        [
+          work,
+          { ...work, id: 'done', lesson: 1 },
+          { ...work, id: 'past', lesson: 2, deadline: '2026-12-09' },
+          { ...work, id: 'hidden', lesson: 4, archivedAt: 1 },
+          { ...work, group: 'old', lesson: 5 },
+        ],
+      ),
+    ).toEqual(new Set([3]));
+  });
+
+  it('объединяет уроки нескольких заданий и групп без повторов', () => {
+    expect(
+      select(
+        [group, { ...group, id: 'b' }],
+        [
+          work,
+          { ...work, id: 'another', lesson: 4, lessons: [3, 4] },
+          { ...work, group: 'b', lesson: 7 },
+        ],
+      ),
+    ).toEqual(new Set([3, 4, 7]));
+  });
+});
 
 describe('Грамматика в тренировке', () => {
   it('различает одинаковые ключи тем и фраз в большой книге', () => {

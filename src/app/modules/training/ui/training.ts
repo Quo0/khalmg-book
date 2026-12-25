@@ -15,6 +15,7 @@ import { assignmentQueue, Direction } from '../domain/study';
 import { quizTargets, shuffle } from '../domain/quiz';
 import { LessonPicker } from './lesson-picker';
 import { GrammarSetup } from '../application/grammar-setup';
+import { assignedGrammarLessons } from '../domain/grammar-round';
 import { GrammarTopics } from './grammar-topics';
 import { TrainingTabs } from './training-tabs';
 import { MiniGames } from './mini-games';
@@ -120,7 +121,9 @@ export class Training {
   readonly grammarSetup = new GrammarSetup(
     this.grammar,
     computed(() =>
-      this.source() === 'lesson' && !this.selected().length ? this.lessonIds() : undefined,
+      this.source() === 'lesson' && !this.selected().length
+        ? new Set(this.lessonIds())
+        : assignedGrammarLessons(this.workspace.studentPlans()),
     ),
   );
   readonly assignmentCount = assignmentCount;

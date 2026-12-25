@@ -1,3 +1,5 @@
+import { lessonNumbers } from '../../../core/domain/assignments';
+import type { groupPlans } from '../../../core/domain/journal';
 import {
   grammarSteps,
   parseLine,
@@ -5,6 +7,17 @@ import {
   type GrammarStep,
 } from '../../books/domain/grammar';
 import { shuffle } from './quiz';
+
+export function assignedGrammarLessons(plans: ReturnType<typeof groupPlans>) {
+  const ids = new Set<number>();
+  for (const { group, current } of plans) {
+    if (group.archivedAt) continue;
+    for (const { a } of current) {
+      for (const lesson of lessonNumbers(a)) ids.add(lesson);
+    }
+  }
+  return ids;
+}
 
 export function grammarCatalog(lessons: GrammarLesson[]) {
   return lessons.map((lesson) => {

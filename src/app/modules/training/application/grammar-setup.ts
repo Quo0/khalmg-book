@@ -28,7 +28,7 @@ export class GrammarSetup {
   );
   readonly tasks = computed(() => this.catalog().flatMap((g) => g.tasks));
 
-  // Сначала учитываем уроки из подборки слов. После первого изменения дерево хранит свой выбор.
+  // Обновление заданий может уточнить начальный выбор, пока ученик не изменил его сам.
   private readonly manual = signal<Set<string> | null>(null);
   readonly marked = computed(() => {
     const manual = this.manual();
@@ -36,7 +36,7 @@ export class GrammarSetup {
     const ids = this.sourceLessons();
     return new Set(
       this.tasks()
-        .filter((t) => !ids || ids.includes(t.step.lesson))
+        .filter((t) => ids.has(t.step.lesson))
         .map((t) => t.key),
     );
   });
@@ -66,7 +66,7 @@ export class GrammarSetup {
 
   constructor(
     private readonly active: Signal<boolean>,
-    private readonly sourceLessons: Signal<number[] | undefined>,
+    private readonly sourceLessons: Signal<ReadonlySet<number>>,
   ) {}
 
   mark(tasks: GrammarTask[], checked: boolean) {
