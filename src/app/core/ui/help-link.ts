@@ -35,7 +35,7 @@ import type { GuideTopic } from '../domain/teacher-guide';
 })
 export class HelpLink {
   readonly topic = input<GuideTopic | null>(null);
-  readonly label = input('Помощь преподавателю');
+  readonly label = input('Помощь');
   readonly workspace = inject(Workspace);
   readonly help = inject(TeacherHelp);
 }

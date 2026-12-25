@@ -4,6 +4,7 @@ import {
   computed,
   ElementRef,
   inject,
+  output,
   signal,
   viewChild,
   ViewEncapsulation,
@@ -39,6 +40,7 @@ const icons: Record<GuideTopic, string> = {
 })
 export class TeacherHelpDialog implements AfterViewInit {
   readonly help = inject(TeacherHelp);
+  readonly tourLaunched = output<void>();
   readonly panel = viewChild.required<ElementRef<HTMLDialogElement>>('panel');
   readonly content = viewChild.required<ElementRef<HTMLElement>>('content');
   readonly search = viewChild.required<ElementRef<HTMLInputElement>>('search');
@@ -50,6 +52,11 @@ export class TeacherHelpDialog implements AfterViewInit {
 
   ngAfterViewInit() {
     this.panel().nativeElement.showModal();
+  }
+
+  closeForTour() {
+    this.panel().nativeElement.close('tour');
+    this.tourLaunched.emit();
   }
 
   filter(value: string) {

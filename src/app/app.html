@@ -40,7 +40,7 @@
 }
 @defer (when help.request()) {
   @if (help.request() && !token) {
-    <kb-teacher-help />
+    <kb-teacher-help (tourLaunched)="settings = false" />
   }
 } @error {
   @if (help.request()) {

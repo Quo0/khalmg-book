@@ -36,6 +36,7 @@ describe('Тур преподавателя', () => {
     expect(tour.step()).toBeNull();
     tour.next();
     expect(tour.step()).toBeNull();
+    expect(tour.completed()).toBe(false);
     tour.start();
     tour.back();
     expect(tour.step()).toBe('groups');
@@ -50,9 +51,36 @@ describe('Тур преподавателя', () => {
     expect(tour.step()).toBe('journal');
     tour.finish();
     expect(tour.step()).toBeNull();
-    expect(data.size).toBe(0);
+    expect(tour.saved()).toBeNull();
+    expect(tour.completed()).toBe(true);
+    expect(data.has(key)).toBe(false);
     tour.start();
     expect(tour.step()).toBe('groups');
+    expect(tour.completed()).toBe(true);
+  });
+
+  it('помнит первое завершение в своём профиле даже при паузе повторного тура', () => {
+    const first = setup();
+    first.start();
+    for (let i = 1; i < 5; i++) first.next();
+    first.finish();
+    const replay = setup();
+    expect(replay.completed()).toBe(true);
+    expect(replay.saved()).toBeNull();
+    replay.resume();
+    expect(replay.step()).toBe('groups');
+    replay.next();
+    replay.pause();
+    const reopened = setup();
+    expect(reopened.completed()).toBe(true);
+    expect(reopened.saved()).toBe('invite');
+    user.set({ id: 'b' });
+    expect(reopened.completed()).toBe(false);
+    expect(reopened.saved()).toBeNull();
+    user.set({ id: 'a' });
+    expect(reopened.completed()).toBe(true);
+    reopened.resume();
+    expect(reopened.step()).toBe('invite');
   });
 
   it('возобновляет только по запросу, сохраняет только ключ, отвергает устаревший шаг', () => {
@@ -65,6 +93,7 @@ describe('Тур преподавателя', () => {
     const reopened = setup();
     expect(reopened.step()).toBeNull();
     expect(reopened.saved()).toBe('invite');
+    expect(reopened.completed()).toBe(false);
     reopened.resume();
     expect(reopened.step()).toBe('invite');
     data.set(key, 'deleted');
@@ -113,5 +142,10 @@ describe('Тур преподавателя', () => {
     expect(tour.step()).toBe('invite');
     tour.finish();
     expect(tour.saved()).toBeNull();
+    expect(tour.completed()).toBe(true);
+    teacher.set(false);
+    expect(tour.completed()).toBe(false);
+    teacher.set(true);
+    expect(tour.completed()).toBe(true);
   });
 });

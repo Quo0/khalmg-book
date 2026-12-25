@@ -2,7 +2,7 @@ import { expect } from '@playwright/test';
 
 const button = (p, name) => p.getByRole('button', { name, exact: true });
 const hint = (p) => p.getByRole('region', { name: 'Первые шаги' });
-const help = (p) => p.getByRole('dialog', { name: 'Помощь преподавателю' });
+const help = (p) => p.getByRole('dialog', { name: 'Помощь', exact: true });
 const start = 'Показать первые шаги';
 
 export async function checkTourPulse(page, target) {
@@ -69,15 +69,29 @@ export async function checkTeacherTour(page, db) {
     }
     await button(card, i === 5 ? 'Завершить' : i === 1 ? 'Пропустить шаг' : 'Далее').click();
   }
-  await expect(button(page, start)).toBeFocused();
+  await expect(button(page, start)).toHaveCount(0);
+  await expect(button(page, 'Пройти тур заново')).toHaveCount(0);
   await expect(title).toHaveCSS('box-shadow', 'none');
   await expect(title).toHaveCSS('animation-name', 'none');
   await expect(title).toHaveValue('Группа A');
   await expect(page).toHaveURL(original);
   expect(await snapshot(db)).toEqual(before);
-  await button(page, start).click();
+  const guide = button(page.getByRole('banner'), 'Помощь');
+  await guide.click();
+  await button(help(page), 'Пройти тур заново').press('Enter');
+  await expect(help(page)).toHaveCount(0);
   await expect(card).toContainText('1 из 5');
   await button(card, 'Далее').click();
+  await button(card, 'Продолжить позже').click();
+  await expect(button(page, 'Продолжить тур')).toHaveCount(0);
+  await button(page, 'Настройки').click();
+  const settings = page.getByRole('dialog', { name: 'Настройки', exact: true });
+  await button(settings, 'Помощь').click();
+  await button(help(page), 'Продолжить тур').click();
+  await expect(settings).toHaveCount(0);
+  await expect(card.getByRole('heading')).toBeFocused();
+  await expect(card).toContainText('2 из 5');
+  await expect(title).toHaveValue('Группа A');
 }
 
 export async function checkTourInvite(page) {
@@ -120,7 +134,7 @@ async function startFromSection(page) {
   await button(help(page), 'Все разделы').first().click();
   await button(help(page), 'Первое занятие').click();
   await help(page)
-    .getByRole('button', { name: /^(Показать первые шаги|Продолжить тур)$/ })
+    .getByRole('button', { name: /^(Показать первые шаги|Продолжить тур|Пройти тур заново)$/ })
     .press('Enter');
   await expect(help(page)).toHaveCount(0);
   await expect(hint(page).getByRole('heading')).toBeFocused();

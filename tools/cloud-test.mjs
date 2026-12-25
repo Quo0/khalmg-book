@@ -152,11 +152,11 @@ async function checkGroupControls(page, role) {
   await page.getByRole('button', { name: 'Настройки', exact: true }).click();
   const settings = page.getByRole('dialog', { name: 'Настройки' });
   await expect(settings.getByRole('region', { name: 'Установка' })).toBeVisible();
-  const guide = settings.getByRole('button', { name: 'Помощь преподавателю' });
+  const guide = settings.getByRole('button', { name: 'Помощь', exact: true });
   await expect(guide).toHaveCount(role === 'teacher' ? 1 : 0);
   if (role === 'teacher') {
     await guide.click();
-    await expect(page.getByRole('dialog', { name: 'Помощь преподавателю' })).toBeVisible();
+    await expect(page.getByRole('dialog', { name: 'Помощь', exact: true })).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(guide).toBeFocused();
   }

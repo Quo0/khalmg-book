@@ -1,13 +1,13 @@
 import { expect } from '@playwright/test';
 
-const help = (page) => page.getByRole('dialog', { name: 'Помощь преподавателю' });
+const help = (page) => page.getByRole('dialog', { name: 'Помощь', exact: true });
 
 export async function checkReaderHelp(teacher) {
   const page = await teacher.context().newPage();
   try {
     const url = new URL('/read/26', teacher.url()).href;
     const settings = page.getByRole('dialog', { name: 'Настройки' });
-    const guide = settings.getByRole('button', { name: 'Помощь преподавателю' });
+    const guide = settings.getByRole('button', { name: 'Помощь', exact: true });
     const openSettings = async () => {
       await page.goto(url);
       await expect(page.getByText('ПККЯ · Часть I')).toBeVisible({ timeout: 15000 });
@@ -35,7 +35,7 @@ export async function checkReaderHelp(teacher) {
 }
 
 export async function checkTeacherHelp(page) {
-  const open = page.getByRole('banner').getByRole('button', { name: 'Помощь преподавателю' });
+  const open = page.getByRole('banner').getByRole('button', { name: 'Помощь', exact: true });
   const original = page.url();
   await open.click();
   const guide = help(page);

@@ -1,7 +1,7 @@
 <dialog
   #panel
   class="kb-guide"
-  aria-label="Помощь преподавателю"
+  aria-label="Помощь"
   (keydown)="$event.stopPropagation()"
   (close)="help.close(panel.returnValue !== 'tour')"
   (click)="$event.target === panel && panel.close()"
@@ -14,7 +14,10 @@
           {{ query() ? 'К результатам поиска' : 'Все разделы' }}
         </button>
       } @else {
-        <h2>Помощь преподавателю</h2>
+        <div class="guide-home">
+          <h2>Помощь</h2>
+          <kb-tour-start (launched)="closeForTour()" />
+        </div>
       }
       <label class="guide-search">
         <i class="pi pi-search" aria-hidden="true"></i>
@@ -47,7 +50,7 @@
       @if (current(); as article) {
         <h2>{{ article.title }}</h2>
         @if (article.id === 'start') {
-          <kb-tour-start (launched)="panel.close('tour')" />
+          <kb-tour-start (launched)="closeForTour()" />
         }
         <article [innerHTML]="html()" (click)="follow($event)"></article>
       } @else {

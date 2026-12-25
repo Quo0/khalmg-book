@@ -30,7 +30,7 @@
         <button class="link status" (click)="settings.emit()">Нет связи</button>
       }
       @if (workspace.teacher()) {
-        @let label = helpTopic() ? 'Помощь по разделу' : 'Помощь преподавателю';
+        @let label = helpTopic() ? 'Помощь по разделу' : 'Помощь';
         <button
           #guide
           type="button"

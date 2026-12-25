@@ -23,7 +23,7 @@ import { TourContext, tourMessage, tourSteps, tourTitles } from '../domain/teach
     @if (!tour.step()) {
       <button type="button" class="outline" (click)="begin()">
         <i class="pi pi-compass" aria-hidden="true"></i>
-        {{ tour.saved() ? 'Продолжить тур' : 'Показать первые шаги' }}
+        {{ label() }}
       </button>
     }
   `,
@@ -43,6 +43,10 @@ import { TourContext, tourMessage, tourSteps, tourTitles } from '../domain/teach
 export class TourStart {
   readonly tour = inject(TeacherTour);
   readonly launched = output<void>();
+  readonly label = computed(() => {
+    if (this.tour.saved()) return 'Продолжить тур';
+    return this.tour.completed() ? 'Пройти тур заново' : 'Показать первые шаги';
+  });
 
   begin() {
     this.tour.resume();
