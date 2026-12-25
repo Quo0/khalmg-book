@@ -87,6 +87,16 @@ kb-note-editor {
     width: 62px !important;
   }
 }
+@media (max-width: 379px) {
+  header:has(.listen) small {
+    display: none;
+  }
+}
+@media (max-width: 349px) {
+  .reader header.bar:has(.listen) {
+    gap: 1px;
+  }
+}
 
 @include viewport.phone-landscape {
   .reader,
@@ -150,6 +160,11 @@ kb-note-editor {
   .reader .icon {
     width: 44px;
     height: 44px;
+  }
+  @media (max-height: 278px) {
+    .reader header:has(.listen) .icon {
+      height: 38px;
+    }
   }
   .icon:focus-visible,
   input:focus-visible {

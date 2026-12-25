@@ -14,6 +14,7 @@ import { Router, RouterLink, ActivatedRoute } from '@angular/router';
 import { NoteEditor } from '../../questions/ui/note-editor';
 import { StudyService } from '../../../core/application/study.service';
 import { DocumentRenderer, sectionAt } from '../domain/book';
+import { injectLessonAudio } from './lesson-audio';
 @Component({
   imports: [RouterLink, NoteEditor],
   styleUrl: './reader.scss',
@@ -29,6 +30,17 @@ import { DocumentRenderer, sectionAt } from '../domain/book';
         <small>ПККЯ · Часть I</small>
         <h3>{{ section()?.lesson ? 'Урок ' + section()?.lesson : section()?.title }}</h3>
       </div>
+      @if (lessonAudio(); as audio) {
+        <button
+          class="icon listen"
+          [class.mint]="audio.active"
+          [title]="audio.title"
+          [attr.aria-label]="audio.title"
+          (click)="audio.toggle()"
+        >
+          <i aria-hidden="true" [class]="audio.active ? audio.icon : 'pi pi-headphones'"></i>
+        </button>
+      }
       @if (workspace.student()) {
         @let saved = study.favorites().includes('p' + page());
         <button
@@ -163,6 +175,7 @@ export class Reader implements OnDestroy {
     Math.max(0, Math.min(328, parseInt(inject(ActivatedRoute).snapshot.params['page'], 10) || 0)),
   );
   section = computed(() => sectionAt(this.page()));
+  readonly lessonAudio = injectLessonAudio(this.section);
   focus = signal(false);
   image = resource({
     params: () => this.page(),

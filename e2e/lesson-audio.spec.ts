@@ -27,9 +27,14 @@ test('аудио урока открывается по запросу и про
   await expect(page).toHaveURL(/\/read\/24$/);
   await expect(speed).toHaveValue('0.75');
   await expect(panel.getByLabel('Воспроизведение').locator('i')).toHaveClass(/pi-pause/);
+  await page.getByRole('button', { name: 'Приостановить запись урока 1' }).click();
+  await expect(panel.getByLabel('Воспроизведение').locator('i')).toHaveClass(/pi-play/);
   const next = page.getByRole('button', { name: 'Следующая страница' });
   await next.click();
   await expect(page.getByRole('spinbutton', { name: 'Страница' })).toHaveValue('25');
+  await page.getByRole('button', { name: 'Продолжить запись урока 1' }).click();
+  await expect(panel.getByLabel('Воспроизведение').locator('i')).toHaveClass(/pi-pause/);
+  expect(Number(await seek.inputValue())).toBeGreaterThanOrEqual(10);
   expect([...requested]).toEqual([new URL(tracks[0].url, page.url()).href]);
   await panel.getByRole('button', { name: 'Закрыть плеер' }).click();
   await expect(panel).toBeHidden();
@@ -39,6 +44,33 @@ test('аудио урока открывается по запросу и про
   await expect(panel).toContainText('Урок 25');
   await expect.poll(async () => Number(await seek.inputValue())).toBeGreaterThan(0);
   expect(requested.has(new URL(tracks[24].url, page.url()).href)).toBe(true);
+});
+
+test('читалка предлагает запись открытого урока и не меняет звук при перелистывании', async ({
+  page,
+}) => {
+  await page.goto('/read/31');
+  const header = page.locator('.reader header');
+  const panel = page.locator('kb-audio .player');
+  await expect(panel).toBeHidden();
+  await header.getByRole('button', { name: 'Слушать урок 1' }).click();
+  await expect(panel).toContainText('Урок 1 ·');
+  await header.getByRole('button', { name: 'На весь экран' }).click();
+  const next = page.getByRole('button', { name: 'Следующая страница' });
+  await expect(next).toBeInViewport({ ratio: 1 });
+  await expect(panel).toBeInViewport({ ratio: 1 });
+  await next.click();
+  const second = header.getByRole('button', { name: 'Слушать урок 2' });
+  await expect(second).toBeVisible();
+  await expect(panel).toContainText('Урок 1 ·');
+  await expect(panel.locator('.pi-pause')).toBeVisible();
+  await second.click();
+  await expect(panel).toContainText('Урок 2 ·');
+  await panel.getByLabel('Закрыть плеер').click();
+  await expect(second).toBeVisible();
+  await page.goto('/read/23');
+  await expect(header.getByRole('heading')).toHaveText('Фонетическая система');
+  await expect(header.getByRole('button', { name: /Слушать урок/ })).toHaveCount(0);
 });
 
 test('загрузку аудио можно отменить и запустить заново', async ({ page }) => {
@@ -65,9 +97,7 @@ test('загрузку аудио можно отменить и запусти�
   await expect(page.locator('.player .pi-pause')).toBeVisible();
 });
 
-test('локальная сборка отдаёт все метки и диапазоны байтов MP3', async ({
-  request,
-}) => {
+test('локальная сборка отдаёт все метки и диапазоны байтов MP3', async ({ request }) => {
   const index = await request.get('/audio/pkkya-1/index.json');
   expect(await index.json()).toEqual(tracks);
   for (const track of tracks) {

@@ -7,8 +7,7 @@ import { RouterLink, ActivatedRoute } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { StudyService } from '../../../core/application/study.service';
 import { LessonMaterials } from '../../materials/ui/materials';
-import { Player } from '../../materials/application/player';
-import tracks from '../../../../../public/audio/pkkya-1/index.json';
+import { injectLessonAudio } from './lesson-audio';
 import { Downloads } from '../application/downloads';
 import {
   alphabet,
@@ -208,22 +207,15 @@ export class Library {
       <kb-lesson-materials [lesson]="lesson" />
     }
     <div class="box list">
-      @if (track; as audio) {
+      @if (lessonAudio(); as audio) {
         <div class="row">
-          <button
-            class="bar grow"
-            style="text-align: left"
-            (click)="player.lesson(audio.url, 'Урок ' + lesson + ' · ' + s.title)"
-          >
+          <button class="bar grow" style="text-align: left" (click)="audio.toggle()">
             <span class="tile mint">
-              <i
-                aria-hidden="true"
-                [class]="loading() ? 'pi pi-times' : listening() ? 'pi pi-pause' : 'pi pi-play'"
-              ></i>
+              <i aria-hidden="true" [class]="audio.icon"></i>
             </span>
             <span class="grow">
-              <b>{{ loading() ? 'Отменить загрузку' : listening() ? 'Пауза' : 'Слушать урок' }}</b>
-              <small>{{ audio.full ? 'Полная запись' : 'Фрагменты' }} · {{ length }}</small>
+              <b>{{ audio.label }}</b>
+              <small>{{ audio.full ? 'Полная запись' : 'Фрагменты' }} · {{ audio.length }}</small>
             </span>
           </button>
           <a
@@ -291,14 +283,7 @@ export class Lesson {
   private route = inject(ActivatedRoute);
   s = lessons.find((x) => x.lesson === Number(this.route.snapshot.params['id'])) ?? lessons[0];
   lesson = this.s.lesson!;
-  readonly player = inject(Player);
-  readonly track = tracks.find((audio) => audio.lesson === this.lesson);
-  readonly listening = computed(() => this.player.key() === this.track?.url && this.player.playing());
-  readonly loading = computed(() => this.player.key() === this.track?.url && !this.player.title());
-  get length() {
-    const seconds = Math.round(this.track?.duration ?? 0);
-    return Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
-  }
+  readonly lessonAudio = injectLessonAudio(() => this.s);
   words = this.study.words().filter((w) => w.lesson === this.lesson);
   readonly checking = signal(false);
   readonly review: Assignment = {
