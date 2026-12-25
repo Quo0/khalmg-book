@@ -1,0 +1,97 @@
+@let game = round();
+<header class="bar">
+  @if (fromTraining) {
+    <button class="link back" (click)="location.back()">
+      <i class="pi pi-arrow-left" aria-hidden="true"></i>К тренировке
+    </button>
+  } @else {
+    <a class="link back" routerLink="/train" queryParamsHandling="preserve" [replaceUrl]="true"
+      ><i class="pi pi-arrow-left" aria-hidden="true"></i>К тренировке</a
+    >
+  }
+  @if (game) {
+    <button class="link" (click)="configure()">
+      <i class="pi pi-sliders-h" aria-hidden="true"></i>Выбрать уроки
+    </button>
+  }
+</header>
+<kb-antonym-meadow [blooms]="game?.solved ?? []">
+  <h1 tabindex="-1" #heading>{{ game && !game.pool.length ? 'Все пары собраны!' : 'Антонимы' }}</h1>
+  @if (!game) {
+    <p>Найдите слова с противоположным значением.</p>
+  } @else if (game.pool.length) {
+    <p>Одна пара — два тюльпана.</p>
+  } @else {
+    <p>{{ count() }} · {{ quantity(game.mistakes, 'ошибка', 'ошибки', 'ошибок') }}</p>
+  }
+</kb-antonym-meadow>
+@if (!game) {
+  <section class="box stack" aria-label="Выбор уроков">
+    <div class="bar">
+      <h2>Выберите уроки</h2>
+      <button class="link" (click)="preset(0)" [disabled]="!selected().size">Сбросить</button>
+    </div>
+    <div class="tabs" role="group" aria-label="Быстрый выбор">
+      <button (click)="preset(2)">Уроки 1–2</button>
+      <button (click)="preset(6)">Уроки 1–6</button>
+      <button (click)="preset(lessons.length)">Все уроки</button>
+    </div>
+    <div class="numbers" role="group" aria-label="Уроки">
+      @for (l of lessons; track l.id) {
+        <button
+          [attr.aria-pressed]="selected().has(l.lesson!)"
+          [attr.aria-label]="'Урок ' + l.lesson + ' · ' + l.title"
+          [title]="l.title"
+          (click)="toggle(l.lesson!)"
+        >
+          {{ l.lesson }}
+        </button>
+      }
+    </div>
+    <label>
+      <input type="checkbox" [checked]="contextual()" (change)="contextual.set(!contextual())" />
+      <span>Пары по контексту <small>Например, «вчера — завтра» и «этот — тот».</small></span>
+    </label>
+    <div class="launch">
+      <div aria-live="polite">
+        @if (pairs().length) {
+          <strong>{{ count() }}</strong>
+          <small>Оба слова пары есть в выбранных уроках.</small>
+        } @else if (!selected().size) {
+          <b>Выберите хотя бы один урок.</b>
+        } @else {
+          <b>Пока нет полных пар.</b>
+          @if (partner(); as lesson) {
+            <button class="link" (click)="toggle(lesson)">Добавить урок {{ lesson }}</button>
+          } @else {
+            <small>Добавьте другие уроки или включите пары по контексту.</small>
+          }
+        }
+      </div>
+      <button class="primary" [disabled]="!pairs().length" (click)="start()">
+        Начать игру <i class="pi pi-arrow-right" aria-hidden="true"></i>
+      </button>
+    </div>
+  </section>
+  @if (pairs().length) {
+    <details>
+      <summary>Посмотреть пары с переводом</summary>
+      <kb-antonym-review [pairs]="pairs()" />
+    </details>
+  }
+} @else if (game.pool.length) {
+  <kb-antonym-field
+    [pairs]="pairs()"
+    [round]="game"
+    (roundChange)="round.set($event)"
+    (completed)="focusHeading()"
+  />
+} @else {
+  <div class="bar wrap">
+    <h2>Собранные пары</h2>
+    <button class="primary" (click)="start()">
+      <i class="pi pi-refresh" aria-hidden="true"></i>Ещё раз
+    </button>
+  </div>
+  <kb-antonym-review [pairs]="game.solved" />
+}

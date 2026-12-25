@@ -15,4 +15,12 @@ export const lotus: MiniGame = {
 };
 
 // Этот список задаёт и порядок ссылок в тренировке, и дочерние маршруты.
-export const games: MiniGame[] = [lotus];
+export const games: MiniGame[] = [
+  lotus,
+  {
+    path: 'antonyms',
+    title: 'Антонимы',
+    icon: '/antonyms.svg',
+    loadComponent: () => import('./antonyms').then((m) => m.Antonyms),
+  },
+];
