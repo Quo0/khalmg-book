@@ -15,11 +15,21 @@ export class GrammarTopics {
   collapse() {
     this.expanded.set(new Set());
   }
-  toggle(key: string) {
+  toggle(key: string, tree: HTMLElement, row: HTMLElement) {
     this.expanded.update((current) => {
       const next = new Set(current);
       if (!next.delete(key)) next.add(key);
       return next;
+    });
+    if (!this.expanded().has(key)) return;
+    // После раскрытия показываем хотя бы первый пункт, прокручивая только дерево.
+    requestAnimationFrame(() => {
+      const first = row.nextElementSibling?.firstElementChild;
+      if (!first) return;
+      const bounds = tree.getBoundingClientRect();
+      if (first.getBoundingClientRect().bottom > bounds.bottom) {
+        tree.scrollTop += row.getBoundingClientRect().top - bounds.top;
+      }
     });
   }
 }

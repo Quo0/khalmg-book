@@ -60,6 +60,7 @@ test('дерево грамматики · урок, тема, одна фраз
     await expect(start(page)).toContainText('Начать · ' + n + ' задан');
     await expect(lesson).toBeChecked();
   }
+  await tree.getByRole('button', { name: 'Выбрать все' }).click();
   await tree.getByRole('button', { name: 'Снять все' }).click();
   await open.click();
   await tree.getByRole('button', { name: /Рядом или вдалеке/ }).click();
@@ -134,6 +135,7 @@ test('грамматика · темы из разных уроков, разб�
   await topics.getByRole('checkbox', { name: /Урок 1 ·/ }).check();
   await expect(start(page)).toContainText('50 заданий');
   await expect(topics.getByRole('button', { expanded: true })).toHaveCount(0);
+  await topics.getByRole('button', { name: 'Выбрать все' }).click();
   await topics.getByRole('button', { name: 'Снять все' }).click();
   await expect(start(page)).toHaveCount(0);
   await topics.getByRole('button', { name: /Урок 1 ·/ }).click();
@@ -232,7 +234,9 @@ test('грамматика · последний урок и смена выбо
   await expect(start(page)).toContainText('25 заданий');
   await tree.getByRole('checkbox', { name: /Урок 2 ·/ }).uncheck();
   await tree.getByRole('button', { name: /Урок 25 ·/ }).click();
-  await tree.getByRole('checkbox', { name: 'Семья или профессия?' }).check();
+  const firstTopic = tree.getByRole('checkbox', { name: 'Семья или профессия?' });
+  await expect(firstTopic).toBeInViewport({ ratio: 1 });
+  await firstTopic.check();
   await expect(start(page)).toContainText('4 задания');
   await start(page).click();
   await expect(page.locator('kb-grammar-question')).toBeVisible();

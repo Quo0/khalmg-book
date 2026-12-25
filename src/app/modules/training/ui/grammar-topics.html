@@ -10,11 +10,11 @@
   }
 </header>
 @if (all) {
-  <div class="tree" role="group" aria-labelledby="sources">
+  <div #tree class="tree" role="group" aria-labelledby="sources">
     @for (lesson of config.groups(); track lesson.key) {
       @let open = expanded().has(lesson.key);
       <div class="lesson">
-        <div class="row-head" [class.marked]="lesson.count">
+        <div #lessonRow class="row-head" [class.marked]="lesson.count">
           <label>
             <input
               type="checkbox"
@@ -28,7 +28,7 @@
             type="button"
             [attr.aria-expanded]="open"
             [attr.aria-controls]="'lesson-' + lesson.key"
-            (click)="toggle(lesson.key)"
+            (click)="toggle(lesson.key, tree, lessonRow)"
           >
             <span
               ><b>Урок {{ lesson.lesson }} · {{ lesson.title }}</b>
@@ -53,7 +53,7 @@
           @if (open) {
             @for (topic of lesson.topics; track topic.key) {
               @let showTasks = expanded().has(topic.key);
-              <div class="row-head topic" [class.marked]="topic.count">
+              <div #topicRow class="row-head topic" [class.marked]="topic.count">
                 <label>
                   <input
                     type="checkbox"
@@ -67,7 +67,7 @@
                   type="button"
                   [attr.aria-expanded]="showTasks"
                   [attr.aria-controls]="'topic-' + topic.key"
-                  (click)="toggle(topic.key)"
+                  (click)="toggle(topic.key, tree, topicRow)"
                 >
                   <span>{{ topic.title }}</span>
                   <small
