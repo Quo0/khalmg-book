@@ -37,6 +37,9 @@ small {
   min-height: 42px;
   font-size: 15px;
 }
+.actions .link {
+  color: var(--dim);
+}
 .later {
   color: var(--green);
   font-weight: 600;
