@@ -1,4 +1,5 @@
 import { Location } from '@angular/common';
+import { Workspace } from '../../../core/application/workspace';
 import { Component, inject } from '@angular/core';
 import {
   ActivatedRoute,
@@ -32,6 +33,7 @@ export type Round =
       }
       @case ('pairs') {
         <kb-pairs
+          [review]="workspace.teacher()"
           [words]="round.words"
           [shuffleWords]="round.shuffleWords ?? true"
           (closed)="location.back()"
@@ -39,6 +41,7 @@ export type Round =
       }
       @case ('quiz') {
         <kb-choice-quiz
+          [review]="workspace.teacher()"
           [plan]="round.plan"
           [assignment]="round.assignment"
           (closed)="location.back()"
@@ -55,6 +58,7 @@ export type Round =
   `,
 })
 export class TrainingSession {
+  readonly workspace = inject(Workspace);
   readonly location = inject(Location);
   readonly round: Round = inject(ActivatedRoute).snapshot.data['round'];
 }

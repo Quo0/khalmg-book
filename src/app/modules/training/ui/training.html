@@ -16,7 +16,13 @@
   @if (hasTabs()) {
     <kb-training-tabs [grammar]="grammar()" (choose)="chooseTab($event)" />
   } @else {
-    <h1>{{ workspace.teacher() ? 'Карточки урока' : 'Тренировка' }}</h1>
+    <h1>Тренировка</h1>
+  }
+  @if (workspace.teacher()) {
+    <p>
+      <i class="pi pi-flag" aria-hidden="true"></i> Проверка без оценок. В каждом задании можно
+      оставить замечание администратору.
+    </p>
   }
   <div
     id="training-panel"
@@ -281,27 +287,25 @@
             }
           } @else {
             @for (f of formats; track f.id) {
-              @if (!workspace.teacher() || ['k', 'r', 'both'].includes(f.id)) {
-                @if (
-                  !assignment ||
-                  f.id === assignment.direction ||
-                  f.id === 'quiz' ||
-                  f.id === 'pairs' ||
-                  (f.id === 'audio' && assignment.direction === 'k')
-                ) {
-                  <button
-                    class="pick"
-                    [class.wide]="f.id === 'both' || f.id === assignment?.direction"
-                    [attr.aria-pressed]="format() === f.id"
-                    (click)="format.set(f.id)"
+              @if (
+                !assignment ||
+                f.id === assignment.direction ||
+                f.id === 'quiz' ||
+                f.id === 'pairs' ||
+                (f.id === 'audio' && assignment.direction === 'k')
+              ) {
+                <button
+                  class="pick"
+                  [class.wide]="f.id === 'both' || f.id === assignment?.direction"
+                  [attr.aria-pressed]="format() === f.id"
+                  (click)="format.set(f.id)"
+                >
+                  <i [class]="'pi pi-' + f.icon" aria-hidden="true"></i>
+                  <span
+                    ><b>{{ f.name }}</b
+                    ><small>{{ f.id === 'quiz' && quiz() ? quizHint() : f.hint }}</small></span
                   >
-                    <i [class]="'pi pi-' + f.icon" aria-hidden="true"></i>
-                    <span
-                      ><b>{{ f.name }}</b
-                      ><small>{{ f.id === 'quiz' && quiz() ? quizHint() : f.hint }}</small></span
-                    >
-                  </button>
-                }
+                </button>
               }
             }
           }

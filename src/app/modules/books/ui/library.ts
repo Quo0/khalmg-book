@@ -244,7 +244,7 @@ export class Library {
         </div>
         <span>Стр. {{ s.grammar }} →</span></a
       >
-      @if (hasPractice && workspace.student()) {
+      @if (hasPractice && (workspace.student() || workspace.teacher())) {
         <a class="row" [routerLink]="['/exercise', lesson]">
           <span class="tile mint"><i class="pi pi-objects-column" aria-hidden="true"></i></span>
           <div class="grow">
@@ -272,7 +272,7 @@ export class Library {
             }}</a>
           }
         </div>
-        @if (workspace.student()) {
+        @if (workspace.student() || workspace.teacher()) {
           <a class="action" routerLink="/exercise">Самопроверка · Эн или тер?</a>
         }
         <a class="link" routerLink="/read/30">Знаете ли вы? История калмыков →</a>

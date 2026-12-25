@@ -4,6 +4,7 @@ import { catalog } from '../../books/domain/book';
 import { Remark } from '../../review/ui/remark';
 import {
   quizContext,
+  pairsContext,
   previewFormats,
   reviewWords,
   listeningCategory,
@@ -176,13 +177,7 @@ export class StudentPreview {
       remark.show(word, title + kind, category);
     } else if (pairs && pairs.active().length) {
       const first = pairs.active().find((w) => w.id === pairs.first()?.id);
-      const context =
-        title +
-        'Пары\n' +
-        pairs
-          .active()
-          .map((w) => w.word + ' — ' + w.ru)
-          .join('\n');
+      const context = title + pairsContext(pairs.active());
       if (first) remark.show(first, context, 'Ошибка в упражнении');
       else remark.showExercise(a.lesson, context);
     } else {

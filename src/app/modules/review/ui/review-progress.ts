@@ -4,6 +4,7 @@ import { Question } from '../../training/domain/quiz';
 import { showListeningFormat } from '../../training/domain/round';
 import { Direction } from '../../training/domain/study';
 import type { WordAudio } from '../../../core/domain/cloud';
+import type { Attempt, GrammarStep, Question as GrammarQuestion } from '../../books/domain/grammar';
 
 export function listeningCategory(takes: Pick<WordAudio, 'id' | 'source'>[], lastId?: string) {
   const last = takes.find((take) => take.id === lastId) ?? takes[0];
@@ -64,6 +65,45 @@ export function quizContext(q: Question, selected: Entry | null) {
     'Правильный ответ по ключу · ' + number(q.target),
     ...(selected ? ['Выбрано · ' + number(selected)] : []),
   ].join('\n');
+}
+
+export function pairsContext(words: Entry[]) {
+  return ['Пары', ...words.map((w) => w.word + ' — ' + w.ru)].join('\n');
+}
+
+export function grammarContext(
+  { lesson, unit, item }: GrammarStep,
+  instruction: string,
+  question: GrammarQuestion,
+  attempt: Attempt,
+) {
+  const line = (slots?: Attempt['slots']) =>
+    question.words
+      .map((word) =>
+        word
+          .map(({ literal, slot }) => {
+            if (slot < 0) return literal;
+            const index = slots?.[slot];
+            return index == null ? '…' : question.bank[index];
+          })
+          .join(''),
+      )
+      .join(' ');
+  return [
+    `Грамматика · Урок ${lesson} · ${unit.title}`,
+    instruction + ' · ' + item.prompt,
+    item.cue,
+    line(),
+    'Варианты · ' + question.bank.join(' · '),
+    attempt.slots.some((i) => i !== null) && 'Пробный ответ · ' + line(attempt.slots),
+    'Ответ по ключу · ' + question.solution,
+    item.why,
+    `Правило · стр. ${unit.rule} · ${item.adapted ? 'По образцу' : 'Пример'} · стр. ${item.page}` +
+      (item.exercise ? ', упр. ' + item.exercise : ''),
+    `Код задания · ${lesson}/${unit.id}/${item.id}`,
+  ]
+    .filter(Boolean)
+    .join('\n');
 }
 
 export function previewCredit(keys: Set<string>, id: string, direction: Direction) {

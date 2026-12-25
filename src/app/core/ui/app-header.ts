@@ -16,11 +16,12 @@ interface NavItem {
   query?: Record<string, string | number>;
 }
 const book = { url: '/book', name: 'Учебник', icon: 'book' };
+const training = { url: '/train', name: 'Тренировка', icon: 'clone' };
 const words = { url: '/words', name: 'Словарь', icon: 'list' };
 const student: NavItem[] = [
   { url: '/', name: 'Сегодня', icon: 'home' },
   book,
-  { url: '/train', name: 'Тренировка', icon: 'clone' },
+  training,
   words,
   { url: '/mine', name: 'Моё', icon: 'bookmark' },
 ];
@@ -28,8 +29,9 @@ const reviews = { name: 'Обращения', icon: 'flag' };
 const teacher: NavItem[] = [
   { url: '/group', name: 'Группы', icon: 'users', query: { mode: 'teach' } },
   book,
-  { url: '/materials', name: 'Материалы', icon: 'paperclip' },
+  training,
   words,
+  { url: '/materials', name: 'Материалы', icon: 'paperclip' },
   { ...reviews, url: '/card-reviews' },
 ];
 const admin: NavItem[] = [
@@ -63,6 +65,8 @@ export class AppHeader {
   );
   readonly helpTopic = computed<GuideTopic | null>(() => {
     switch (this.page()) {
+      case 'train':
+      case 'exercise':
       case 'card-reviews':
         return 'remarks';
       case 'materials':
@@ -97,7 +101,6 @@ export class AppHeader {
     if (['questions', 'group', 'assignment'].includes(page))
       section = this.workspace.teacher() ? '/group' : '/mine';
     if (page === 'materials' && this.workspace.student()) section = '/book';
-    if (page === 'train' && this.workspace.teacher()) section = '/words';
     return this.nav().findIndex((n) => n.url === section);
   });
 }

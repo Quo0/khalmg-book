@@ -97,16 +97,17 @@ export class Training {
   );
   onlyToday = signal(false);
   practice = signal(false);
-  readonly hasTabs = computed(() => !this.preview && !this.requested() && this.workspace.student());
+  readonly hasTabs = computed(
+    () => !this.requested() && (this.workspace.student() || this.workspace.teacher()),
+  );
   readonly grammar = computed(() => this.hasTabs() && this.params().get('mode') === 'grammar');
   readonly format = linkedSignal<string | null, Format>({
     source: this.requested,
     computation: (assignment, previous) => {
-      if (this.preview) return 'k';
       if (this.params().get('mode') === 'quiz') return 'quiz';
       if (assignment) return this.assignedDirection() ?? 'both';
       // Смена вкладки сохраняет последний свободный формат слов.
-      return previous?.source === null ? previous.value : 'both';
+      return previous?.source === null ? previous.value : this.preview ? 'k' : 'both';
     },
   });
   chooseTab(grammar: boolean) {
@@ -121,7 +122,7 @@ export class Training {
   readonly grammarSetup = new GrammarSetup(
     this.grammar,
     computed(() =>
-      this.source() === 'lesson' && !this.selected().length
+      this.source() === 'lesson' && (this.preview || !this.selected().length)
         ? new Set(this.lessonIds())
         : assignedGrammarLessons(this.workspace.studentPlans()),
     ),

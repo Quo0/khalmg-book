@@ -103,6 +103,7 @@ test('в одной теме частица дополняет слово, сл�
   await expect(start(page)).toContainText('3 задания');
   await start(page).click();
   await expect(page.getByText('Дополните слово', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Оставить замечание' })).toHaveCount(0);
   await page.goBack();
   await page.getByRole('button', { name: /Дополнить предложение/ }).click();
   await expect(start(page)).toContainText('1 задание');

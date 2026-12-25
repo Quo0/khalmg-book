@@ -51,6 +51,11 @@ describe('Кабинеты', () => {
     expect(resolve('group', 'group=b')).toBe('admin');
     expect(resolve('group', 'mode=all')).toBe('admin');
     expect(resolve('train', 'mode=quiz&lesson=1')).toBe('teacher');
+    expect(resolve('train', 'mode=grammar')).toBe('teacher');
+    expect(resolve('exercise', '')).toBe('teacher');
+    expect(routeMode('exercise', new URLSearchParams(), 'student', ['student', 'teacher'])).toBe(
+      'student',
+    );
     expect(resolve('train', 'lesson=fav')).toBe('student');
     expect(resolve('train', 'lesson=custom')).toBe('student');
     expect(resolve('words', 'lesson=-1')).toBe('student');

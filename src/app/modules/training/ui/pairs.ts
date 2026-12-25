@@ -11,6 +11,8 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Entry } from '../../books/domain/book';
+import { Remark } from '../../review/ui/remark';
+import { pairsContext } from '../../review/ui/review-progress';
 import { QuizImages } from '../application/quiz-images';
 import { removePair, startPairs } from '../domain/pairs';
 import type { Side } from '../domain/quiz';
@@ -21,13 +23,14 @@ interface Pick {
 }
 @Component({
   selector: 'kb-pairs',
-  imports: [RouterLink],
+  imports: [RouterLink, Remark],
   providers: [QuizImages],
   templateUrl: './pairs.html',
   styleUrl: './pairs.scss',
 })
 export class Pairs implements OnDestroy {
   words = input.required<Entry[]>();
+  readonly review = input(false);
   shuffleWords = input(true);
   closed = output<void>();
   sides = ['k', 'r'] as const;
@@ -35,6 +38,13 @@ export class Pairs implements OnDestroy {
   active = computed(() => this.board().k.filter((w) => !!w));
   done = computed(() => this.words().length - this.board().waiting.length - this.active().length);
   first = signal<Pick | null>(null);
+  readonly reviewWord = computed(() => this.active().find((w) => w.id === this.first()?.id));
+  readonly reviewLesson = computed(() => {
+    const words = this.active();
+    const lesson = words[0]?.lesson;
+    return words.every((word) => word.lesson === lesson) ? lesson : undefined;
+  });
+  readonly context = computed(() => pairsContext(this.active()));
   second = signal<Pick | null>(null);
   hit = computed(() => !!this.second() && this.first()?.id === this.second()?.id);
   mistakes = signal(0);

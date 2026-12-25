@@ -64,6 +64,14 @@
             >{{ w.lesson ? 'Урок ' + w.lesson + ' · стр. ' + w.page : 'Моё слово' }} ↗</a
           >
         }
+        @if (w.lesson && !assignment() && !preview() && audio.workspace.teacher()) {
+          <kb-remark
+            [card]="w"
+            [detail]="
+              plan().listening ? 'Аудирование' : forward() ? 'Слово → перевод' : 'Перевод → слово'
+            "
+          />
+        }
         @if (revealed()) {
           @if (personal().has(audioKey(w))) {
             @let audioLabel = playing ? 'Пауза' : 'Слушать запись';
@@ -87,7 +95,6 @@
             </button>
             <input #upload type="file" accept="audio/*" hidden (change)="attach($event, w)" />
           } @else if (w.lesson && !assignment() && audio.workspace.teacher()) {
-            <kb-remark [card]="w" />
             <kb-word-audio-composer [card]="w" />
           }
         }

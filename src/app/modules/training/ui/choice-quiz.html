@@ -1,6 +1,6 @@
 @if (question(); as q) {
   <div class="stack session">
-    <div class="bar">
+    <div class="bar wrap">
       <div>
         <p class="eyebrow">
           {{
@@ -14,7 +14,16 @@
         </p>
         <h1>Вопрос {{ index() + 1 }} из {{ round().length }}</h1>
       </div>
-      <button class="outline" (click)="closed.emit()">Завершить</button>
+      <div class="bar">
+        @if (review() && q.target.lesson) {
+          <kb-remark
+            [card]="q.target"
+            [detail]="quizContext(q, selected())"
+            initialCategory="Неверный правильный ответ"
+          />
+        }
+        <button class="outline" (click)="closed.emit()">Завершить</button>
+      </div>
     </div>
     <progress
       aria-label="Пройдено вопросов"

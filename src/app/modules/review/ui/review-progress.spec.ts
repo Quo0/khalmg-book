@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { catalog } from '../../books/domain/book';
+import { emptyAttempt, insertToken, parseLine } from '../../books/domain/grammar';
 import { listeningCategory } from './review-progress';
 import {
   quizContext,
+  grammarContext,
+  pairsContext,
   reviewProgress,
   previewCredit,
   reviewWords,
@@ -11,6 +14,46 @@ import {
 
 describe('Проверка задания', () => {
   const [a, b, c, d] = catalog;
+  it('передаёт конкретное задание, показанные варианты, основу и пробный ответ преподавателя', () => {
+    const item = {
+      id: 'student',
+      prompt: 'Это студент или писатель?',
+      cue: 'Без союза',
+      line: 'Эн [оютный], [бичәчий]?',
+      extra: ['оютн'],
+      why: 'Вопросительная частица.',
+      adapted: true,
+      exercise: 'II',
+      page: 28,
+    };
+    const unit = { id: 'choice', title: 'Выбрать из двух', rule: 27, focus: '', items: [item] };
+    const step = { lesson: 1, unit, item };
+    const question = { ...parseLine(item), bank: ['бичәчий', 'оютн', 'оютный'] };
+    const empty = emptyAttempt(question);
+    const detail = (attempt = empty) =>
+      grammarContext(step, 'Дополните предложение', question, attempt);
+    expect(detail()).toContain('Эн …, …?');
+    expect(detail()).not.toContain('Пробный ответ');
+    const partial = insertToken(question, empty, 1);
+    expect(detail(partial)).toContain('Пробный ответ · Эн оютн, …?');
+    const complete = detail(insertToken(question, partial, 0));
+    for (const text of [
+      'Грамматика · Урок 1 · Выбрать из двух',
+      item.prompt,
+      item.cue,
+      'Варианты · бичәчий · оютн · оютный',
+      'Пробный ответ · Эн оютн, бичәчий?',
+      'Ответ по ключу · Эн оютный, бичәчий?',
+      item.why,
+      'Правило · стр. 27',
+      'По образцу · стр. 28, упр. II',
+      'Код задания · 1/choice/student',
+    ])
+      expect(complete).toContain(text);
+  });
+  it('показывает в замечании пары с текущего поля', () => {
+    expect(pairsContext([b, a])).toBe(`Пары\n${b.word} — ${b.ru}\n${a.word} — ${a.ru}`);
+  });
   it('не связывает аудирование записи группы с другой записью учебника', () => {
     expect(listeningCategory([{ id: '1' }, { id: '2', source: 'book' }], '1')).toBe(
       'Произношение в группе',

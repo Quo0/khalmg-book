@@ -20,6 +20,9 @@ import { cardSnapshot } from './snapshot';
 })
 export class Remark {
   readonly card = input<Entry>();
+  readonly lesson = input<number>();
+  readonly detail = input('');
+  readonly initialCategory = input(categories[0]);
   readonly word = signal<Entry | undefined>(undefined);
   readonly exercise = signal<number | undefined>(undefined);
   context = '';
@@ -51,6 +54,12 @@ export class Remark {
         !this.sent() &&
         !!(this.text || this.suggestion || this.files()?.files().length),
     );
+  }
+  openCurrent() {
+    const word = this.card();
+    const lesson = this.lesson();
+    if (word) this.show(word, this.detail(), this.initialCategory());
+    else if (lesson) this.showExercise(lesson, this.detail());
   }
   show(word: Entry, context = '', category = categories[0]) {
     this.word.set(word);

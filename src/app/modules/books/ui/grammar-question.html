@@ -3,7 +3,12 @@
 @let answer = submitted() ? grade() : undefined;
 <section class="box stack" [class.letters-mode]="item().letters">
   <div>
-    <p class="eyebrow">{{ instruction() }}</p>
+    <div class="bar wrap">
+      <p class="eyebrow">{{ instruction() }}</p>
+      @if (workspace.teacher()) {
+        <kb-remark [lesson]="step().lesson" [detail]="context()" />
+      }
+    </div>
     @if (item().cue) {
       <p class="cue" lang="xal">{{ item().cue }}</p>
     }

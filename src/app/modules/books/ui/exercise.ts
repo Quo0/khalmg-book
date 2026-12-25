@@ -1,13 +1,20 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { Workspace } from '../../../core/application/workspace';
+import { Remark } from '../../review/ui/remark';
 
 @Component({
-  imports: [RouterLink],
+  imports: [RouterLink, Remark],
   template: ` <a class="link" routerLink="/lesson/1">← Урок 1</a>
     <h1>Эн или тер?</h1>
     <section class="box compact stack">
       @if (i < examples.length) {
-        <small>{{ i + 1 }} из {{ examples.length }} · Указательные местоимения</small>
+        <div class="bar wrap">
+          <small>{{ i + 1 }} из {{ examples.length }} · Указательные местоимения</small>
+          @if (workspace.teacher()) {
+            <kb-remark [lesson]="1" [detail]="context()" />
+          }
+        </div>
         <h2>{{ examples[i][0] }}</h2>
         <p>{{ answer ? examples[i][1] : '…' }} {{ examples[i][2] }}</p>
         <div class="bar">
@@ -33,6 +40,18 @@ import { RouterLink } from '@angular/router';
     </section>`,
 })
 export class Exercise {
+  readonly workspace = inject(Workspace);
+  context() {
+    const [prompt, key, word] = this.examples[this.i];
+    return [
+      `Самопроверка · Эн или тер? · № ${this.i + 1} · стр. 26`,
+      prompt + ' · … ' + word,
+      'Ответ по ключу · ' + key + ' ' + word,
+      this.answer && 'Пробный ответ · ' + this.answer,
+    ]
+      .filter(Boolean)
+      .join('\n');
+  }
   examples = [
     ['Это книга.', 'Эн', 'дегтр.'],
     ['То стол.', 'Тер', 'ширә.'],

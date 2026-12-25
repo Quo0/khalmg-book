@@ -1,5 +1,8 @@
-import { Component, computed, input, linkedSignal, output } from '@angular/core';
+import { Component, computed, inject, input, linkedSignal, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { Workspace } from '../../../core/application/workspace';
+import { Remark } from '../../review/ui/remark';
+import { grammarContext } from '../../review/ui/review-progress';
 import {
   editSlot,
   emptyAttempt,
@@ -11,11 +14,12 @@ import {
 
 @Component({
   selector: 'kb-grammar-question',
-  imports: [RouterLink],
+  imports: [RouterLink, Remark],
   templateUrl: './grammar-question.html',
   styleUrl: './grammar-question.scss',
 })
 export class GrammarQuestion {
+  readonly workspace = inject(Workspace);
   readonly step = input.required<GrammarStep>();
   readonly last = input.required<boolean>();
   readonly done = output<boolean>();
@@ -40,6 +44,10 @@ export class GrammarQuestion {
         return 'Дополните предложение';
     }
   });
+
+  readonly context = computed(() =>
+    grammarContext(this.step(), this.instruction(), this.question(), this.attempt()),
+  );
 
   pick(i: number) {
     if (!this.submitted()) this.attempt.update((a) => insertToken(this.question(), a, i));

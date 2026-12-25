@@ -12,6 +12,8 @@ import { RouterLink } from '@angular/router';
 import { StudyService } from '../../../core/application/study.service';
 import { Assignment } from '../../../core/domain/cloud';
 import { Entry } from '../../books/domain/book';
+import { Remark } from '../../review/ui/remark';
+import { quizContext } from '../../review/ui/review-progress';
 import { QuizImages } from '../application/quiz-images';
 import { CardPhoto } from './card-photo';
 import { cardIllustration } from './illustrations';
@@ -19,7 +21,7 @@ import { buildRound, makeQuestion, optionsFor, Question, QuizPlan } from '../dom
 
 @Component({
   selector: 'kb-choice-quiz',
-  imports: [RouterLink, CardPhoto],
+  imports: [RouterLink, CardPhoto, Remark],
   providers: [QuizImages],
   templateUrl: './choice-quiz.html',
   styleUrl: './choice-quiz.scss',
@@ -31,6 +33,8 @@ export class ChoiceQuiz implements OnInit {
   plan = input.required<QuizPlan>();
   assignment = input<Assignment>();
   preview = input(false);
+  readonly review = input(false);
+  readonly quizContext = quizContext;
   trialAnswer = output<string>();
   closed = output<void>();
   round = signal<Question[]>([]);

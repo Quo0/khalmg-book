@@ -6,11 +6,24 @@
     <button class="outline" (click)="closed.emit()">К выбору слов</button>
   </section>
 } @else {
-  <header class="bar">
+  <header class="bar wrap">
     <h1>Найдите пары</h1>
     <b>{{ done() + (hit() ? 1 : 0) }} / {{ words().length }}</b>
-    <button class="outline" (click)="closed.emit()">Завершить</button>
+    <div class="bar">
+      @if (review()) {
+        <kb-remark
+          [card]="reviewWord()"
+          [lesson]="reviewLesson()"
+          [detail]="context()"
+          initialCategory="Ошибка в упражнении"
+        />
+      }
+      <button class="outline" (click)="closed.emit()">Завершить</button>
+    </div>
   </header>
+  @if (review() && !reviewLesson() && !reviewWord()) {
+    <small>Чтобы оставить замечание, выберите слово или перевод.</small>
+  }
   <progress
     aria-label="Найдено пар"
     [value]="done() + (hit() ? 1 : 0)"

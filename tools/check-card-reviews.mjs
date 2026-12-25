@@ -72,6 +72,76 @@ export async function checkTeacherPreview(teacher, admin, student, url) {
   await copy.fill('Описание без контекста');
   await admin.keyboard.press('Escape');
   console.log('Проверка урока, предпросмотр и утверждение варианта прошли');
+  await checkTrainingRemarks(teacher, admin, url);
+}
+
+async function checkTrainingRemarks(teacher, admin, url) {
+  const flag = teacher.getByRole('button', { name: 'Оставить замечание', exact: true });
+  const dialog = teacher.locator('kb-remark dialog[open]');
+  const start = teacher.getByRole('button', { name: /Начать ·/ });
+  await teacher.getByRole('link', { name: 'Тренировка', exact: true }).click();
+  await expect(teacher.getByRole('link', { name: 'Тренировка', exact: true })).toHaveAttribute(
+    'aria-current',
+    'page',
+  );
+  await start.click();
+  await flag.click();
+  await expect(dialog).toContainText('Слово → перевод');
+  await teacher.keyboard.press('Escape');
+  await teacher.getByRole('button', { name: 'Завершить' }).click();
+  await teacher.getByRole('button', { name: /Выбор ответа/ }).click();
+  await start.click();
+  await teacher.locator('.quiz-option').first().click();
+  await flag.click();
+  await expect(dialog).toContainText('Выбрано · 1');
+  await teacher.keyboard.press('Escape');
+  await teacher.getByRole('button', { name: 'Завершить' }).click();
+  await teacher.getByRole('button', { name: /^Пары/ }).click();
+  await start.click();
+  await flag.click();
+  await expect(dialog).toContainText('Замечание к упражнению');
+  await teacher.keyboard.press('Escape');
+  await teacher.locator('kb-pairs button.pair').first().click();
+  await flag.click();
+  await expect(dialog).toContainText('Замечание к карточке');
+  await teacher.keyboard.press('Escape');
+  await teacher.getByRole('button', { name: 'Завершить' }).click();
+  await teacher.getByRole('tab', { name: 'Грамматика' }).click();
+  await teacher.getByRole('checkbox', { name: /^Урок 1 ·/ }).uncheck();
+  await teacher.getByRole('checkbox', { name: /^Урок 3 ·/ }).check();
+  await start.click();
+  const question = teacher.locator('kb-grammar-question');
+  const prompt = await question.locator('h2').innerText();
+  await flag.click();
+  await expect(dialog).toContainText('Грамматика · Урок 3');
+  await expect(dialog).toContainText('Код задания · 3/');
+  await expect(dialog).not.toContainText('Пробный ответ');
+  await teacher.keyboard.press('Escape');
+  const slots = question.locator('button.slot');
+  for (let i = 0; i < (await slots.count()); i++)
+    await question.locator('.bank button:enabled').first().click();
+  await question.getByRole('button', { name: 'Проверить', exact: true }).click();
+  const solution = await question.locator('.solution').innerText();
+  await flag.click();
+  await expect(dialog).toContainText('Пробный ответ');
+  await dialog.getByLabel('Комментарий').fill('Проверить условие грамматики третьего урока');
+  await dialog.getByRole('button', { name: 'Отправить администратору' }).click();
+  await dialog.getByRole('button', { name: 'Готово' }).click();
+  await expect(question.locator('.solution')).toHaveText(solution);
+  await admin.goto(url + '/admin?tab=5');
+  await admin.getByLabel('Поиск по обращениям').fill('Проверить условие грамматики третьего урока');
+  await admin.locator('kb-review-queue button.row').click();
+  const detail = admin.locator('kb-review-queue article');
+  await expect(detail).toContainText(prompt);
+  await expect(detail).toContainText('Ответ по ключу · ' + solution);
+  await expect(detail).toContainText('Код задания · 3/');
+  await teacher.goto(url + '/lesson/2');
+  await teacher.getByRole('link', { name: /Практика грамматики/ }).click();
+  await teacher.getByRole('button', { name: 'Начать занятие' }).click();
+  await flag.click();
+  await expect(dialog).toContainText('Грамматика · Урок 2');
+  await teacher.keyboard.press('Escape');
+  console.log('Замечания преподавателя по тренировкам доставлены в обращения');
 }
 
 export async function checkWordActions(teacher, student, url) {
