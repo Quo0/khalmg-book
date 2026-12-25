@@ -86,6 +86,9 @@ nav a.current {
 .tools {
   gap: 4px;
 }
+.guide {
+  color: var(--green);
+}
 .bell {
   position: relative;
 }
@@ -175,6 +178,12 @@ nav a.current {
     width: 36px;
   }
 }
+@media (max-width: 350px) {
+  .topinner.multiple {
+    padding-inline: 6px 2px;
+    gap: 0;
+  }
+}
 @include viewport.phone-landscape {
   .topinner {
     grid-template-columns: auto minmax(0, 1fr) auto;
@@ -215,6 +224,10 @@ nav a.current {
   }
 }
 @media (max-width: 799px) and (max-height: 500px) and (orientation: landscape) {
+  // При смене кабинета общие значки остаются на месте. Справа у преподавателя есть ещё справка.
+  .multiple nav.student {
+    margin-right: 44px;
+  }
   .brand {
     font-size: 0;
   }

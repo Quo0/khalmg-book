@@ -112,11 +112,16 @@ h2 {
     background: #10161266;
   }
 }
-@media (max-width: 370px), (max-height: 500px) {
+@media (max-width: 380px), (max-height: 500px) {
   .trigger {
     width: 11.5em;
   }
   .trigger i:first-child {
     display: none;
+  }
+}
+@media (max-width: 350px) {
+  .trigger {
+    width: 10.5em;
   }
 }

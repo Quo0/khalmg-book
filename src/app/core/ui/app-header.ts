@@ -4,6 +4,8 @@ import { StudyService } from '../application/study.service';
 import { CardReviewsService } from '../application/card-reviews.service';
 import { QuestionsService } from '../application/questions.service';
 import { Workspace } from '../application/workspace';
+import { TeacherHelp } from '../application/teacher-help';
+import type { GuideTopic } from '../domain/teacher-guide';
 import { WorkspacePicker } from './workspace-picker';
 
 interface NavItem {
@@ -54,6 +56,25 @@ export class AppHeader {
   readonly settings = output<void>();
   private readonly router = inject(Router);
   readonly workspace = inject(Workspace);
+  readonly help = inject(TeacherHelp);
+  private readonly url = computed(() => this.router.lastSuccessfulNavigation()?.finalUrl);
+  private readonly page = computed(
+    () => this.url()?.root.children['primary']?.segments[0]?.path ?? '',
+  );
+  readonly helpTopic = computed<GuideTopic | null>(() => {
+    switch (this.page()) {
+      case 'card-reviews':
+        return 'remarks';
+      case 'materials':
+        return 'materials';
+      case 'questions':
+        return 'questions';
+      case 'group':
+        return this.help.groupTopic();
+      default:
+        return null;
+    }
+  });
   readonly multiple = computed(() => this.workspace.modes().length > 1 && !this.invitation());
   readonly unread = computed(
     () =>
@@ -63,9 +84,9 @@ export class AppHeader {
   );
   readonly nav = computed(() => ({ student, teacher, admin })[this.workspace.mode()]);
   readonly active = computed(() => {
-    const url = this.router.lastSuccessfulNavigation()?.finalUrl;
+    const url = this.url();
     if (!url) return -1;
-    const page = url.root.children['primary']?.segments[0]?.path ?? '';
+    const page = this.page();
     if (this.workspace.admin()) {
       if (page !== 'admin') return 2;
       const tab = Number(url.queryParams['tab']);

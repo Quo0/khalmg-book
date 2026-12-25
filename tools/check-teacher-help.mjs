@@ -35,7 +35,7 @@ export async function checkReaderHelp(teacher) {
 }
 
 export async function checkTeacherHelp(page) {
-  const open = page.getByRole('button', { name: 'Помощь преподавателю', exact: true });
+  const open = page.getByRole('banner').getByRole('button', { name: 'Помощь преподавателю' });
   const original = page.url();
   await open.click();
   const guide = help(page);
@@ -54,12 +54,20 @@ export async function checkTeacherHelp(page) {
     expect(await sections.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
     if (columns === 2) await expect(entries.last()).toBeInViewport({ ratio: 1 });
   }
+  await sections.getByRole('button', { name: /Создать группу/ }).click();
+  const article = guide.getByRole('region', { name: /Создать группу/ });
+  await expect(article).toBeVisible();
+  expect(await article.evaluate((el) => el.scrollHeight <= el.clientHeight)).toBe(true);
+  await expect(guide.getByText('Продолжить занятия.', { exact: true })).toBeInViewport();
+  await guide.getByRole('button', { name: 'Все разделы' }).click();
   await page.setViewportSize(viewport);
   const search = guide.getByRole('searchbox');
   await search.fill('не пришло письмо');
   await guide.getByRole('button', { name: /Пригласить ученика/ }).click();
   await expect(guide.getByRole('heading', { name: /Пригласить ученика/ })).toBeVisible();
   await expect(guide).toContainText('24 часа');
+  await guide.getByRole('button', { name: 'К результатам поиска' }).click();
+  await expect(search).toHaveValue('не пришло письмо');
   await search.fill('нет зачета');
   await expect(guide.getByRole('button', { name: /результаты в журнале/ })).toBeVisible();
   await search.fill('ошибка в переводе');

@@ -16,6 +16,9 @@ export async function chooseMode(p, name) {
 export async function checkHeader(p) {
   const fixed = [];
   const shared = [];
+  const teacher = (await picker(p).innerText()).trim() === 'Преподаватель';
+  const help = p.getByRole('banner').getByRole('button', { name: /^Помощь/ });
+  await expect(help).toHaveCount(teacher ? 1 : 0);
   for (const [width, height] of [
     [320, 680],
     [390, 844],
@@ -38,6 +41,7 @@ export async function checkHeader(p) {
       ratio: 1,
     });
     await expect(nav(p)).toBeInViewport({ ratio: 1 });
+    if (teacher) await expect(help).toBeInViewport({ ratio: 1 });
     await expect(p.getByRole('button', { name: 'Настройки' })).toBeInViewport({ ratio: 1 });
     expect(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     const layout = await p.locator('header.top').evaluate((header) => {
@@ -52,7 +56,7 @@ export async function checkHeader(p) {
       const inline = nav.top < tools.bottom;
       return {
         fits: !inline || (rect('.brand').right <= nav.left && nav.right <= tools.left + 1),
-        fixed: boxes('.brand, .trigger, .pi-chevron-down, .tools > button.icon'),
+        fixed: boxes('.brand, .trigger, .pi-chevron-down, .tools [aria-label="Настройки"]'),
         shared: inline ? boxes('a[href="/book"], a[href="/words"], .bell, .download') : [],
       };
     });

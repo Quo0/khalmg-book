@@ -23,6 +23,7 @@ import { MaterialList } from '../../materials/ui/material-list';
 import { MaterialComposer } from '../../materials/ui/material-composer';
 import { QuestionList } from '../../questions/ui/question-list';
 import { HelpLink } from '../../../core/ui/help-link';
+import { TeacherHelp } from '../../../core/application/teacher-help';
 import { TourHint } from '../../../core/ui/tour-hint';
 import type { GuideTopic } from '../../../core/domain/teacher-guide';
 @Component({
@@ -48,7 +49,8 @@ import type { GuideTopic } from '../../../core/domain/teacher-guide';
   styleUrl: './group.scss',
 })
 export class GroupPage {
-  readonly helpTopics: Partial<Record<string, GuideTopic>> = {
+  private readonly help = inject(TeacherHelp);
+  private readonly helpTopics: Partial<Record<string, GuideTopic>> = {
     journal: 'journal',
     students: 'invite',
     invite: 'invite',
@@ -75,7 +77,17 @@ export class GroupPage {
   readonly groups = this.workspace.groups;
   readonly assignmentCount = assignmentCount;
   readonly deadlineDate = deadlineDate;
+  private sectionHelp(): GuideTopic | null {
+    if (!this.workspace.teacher()) return null;
+    const view = this.view();
+    if (view === 'new') return this.params().has('edit') ? 'changes' : 'assignment';
+    if (view === 'create') return 'groups';
+    if (!this.current()) return view === 'assignments' ? 'assignment' : null;
+    return this.helpTopics[view] ?? null;
+  }
   constructor() {
+    effect(() => this.help.groupTopic.set(this.sectionHelp()));
+    this.destroy.onDestroy(() => this.help.groupTopic.set(null));
     watchDraft(() => this.showCreation() && !!this.title.trim());
     effect(() => {
       const mode = this.workspace.mode();

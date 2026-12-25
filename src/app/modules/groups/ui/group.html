@@ -212,9 +212,6 @@
       (switchGroup)="switchGroup($event)"
       (refresh)="reload()"
     >
-      @if (view() !== 'new') {
-        <kb-help-link [topic]="helpTopics[view()] ?? 'groups'" label="Помощь по разделу" />
-      }
       @if (workspace.admin()) {
         <ng-container *ngTemplateOutlet="selector" />
       }

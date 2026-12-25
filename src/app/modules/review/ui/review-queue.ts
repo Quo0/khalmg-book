@@ -15,7 +15,6 @@ import { FormsModule } from '@angular/forms';
 import { DatePipe } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { CardReviewsService, reviewError } from '../../../core/application/card-reviews.service';
-import { HelpLink } from '../../../core/ui/help-link';
 import {
   CardReview,
   ReviewStatus,
@@ -50,7 +49,6 @@ const tabs = [
 @Component({
   selector: 'kb-review-queue',
   imports: [
-    HelpLink,
     FormsModule,
     DatePipe,
     RouterLink,

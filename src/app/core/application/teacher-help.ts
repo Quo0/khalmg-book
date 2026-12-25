@@ -1,4 +1,4 @@
-import { inject, Injectable, linkedSignal } from '@angular/core';
+import { inject, Injectable, linkedSignal, signal } from '@angular/core';
 import type { GuideTopic } from '../domain/teacher-guide';
 import { StudyService } from './study.service';
 import { Workspace } from './workspace';
@@ -18,6 +18,7 @@ export class TeacherHelp {
     computation: () => null,
   });
   readonly request = this.active.asReadonly();
+  readonly groupTopic = signal<GuideTopic | null>(null);
 
   open(topic: GuideTopic | null, trigger: HTMLElement) {
     if (this.workspace.teacher()) this.active.set({ topic, trigger });

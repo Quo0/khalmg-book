@@ -1,19 +1,21 @@
 <dialog
   #panel
   class="kb-guide"
-  aria-labelledby="guide-title"
+  aria-label="Помощь преподавателю"
   (keydown)="$event.stopPropagation()"
   (close)="help.close(panel.returnValue !== 'tour')"
   (click)="$event.target === panel && panel.close()"
 >
   <div class="guide-frame">
     <header>
-      <div class="bar">
-        <h2 id="guide-title">Помощь преподавателю</h2>
-        <button type="button" class="icon" aria-label="Закрыть справку" (click)="panel.close()">
-          <i class="pi pi-times" aria-hidden="true"></i>
+      @if (current()) {
+        <button type="button" class="link" (click)="show()">
+          <i class="pi pi-arrow-left" aria-hidden="true"></i>
+          {{ query() ? 'К результатам поиска' : 'Все разделы' }}
         </button>
-      </div>
+      } @else {
+        <h2>Помощь преподавателю</h2>
+      }
       <label class="guide-search">
         <i class="pi pi-search" aria-hidden="true"></i>
         <input
@@ -25,6 +27,15 @@
           (input)="filter(search.value)"
         />
       </label>
+      <button
+        type="button"
+        class="icon"
+        aria-label="Закрыть справку"
+        autofocus
+        (click)="panel.close()"
+      >
+        <i class="pi pi-times" aria-hidden="true"></i>
+      </button>
     </header>
     <div
       #content
@@ -34,18 +45,11 @@
       role="region"
     >
       @if (current(); as article) {
-        <button type="button" class="link" (click)="show()">
-          <i class="pi pi-arrow-left" aria-hidden="true"></i>
-          {{ query() ? 'К результатам поиска' : 'Все разделы' }}
-        </button>
-        <h3>{{ article.title }}</h3>
+        <h2>{{ article.title }}</h2>
         @if (article.id === 'start') {
           <kb-tour-start (launched)="panel.close('tour')" />
         }
         <article [innerHTML]="html()" (click)="follow($event)"></article>
-        <button type="button" class="link" (click)="show()">
-          {{ query() ? 'К результатам поиска' : 'Все разделы' }}
-        </button>
       } @else {
         @if (query()) {
           <small role="status">{{
