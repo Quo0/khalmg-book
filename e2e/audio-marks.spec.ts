@@ -2,6 +2,41 @@ import { expect, test } from '@playwright/test';
 
 test.use({ serviceWorkers: 'block' });
 
+test('пауза до начала воспроизведения оставляет запись открытой для меток', async ({ page }) => {
+  await page.addInitScript(() => {
+    // Прерываем первый настоящий play() до загрузки звука, независимо от скорости браузера.
+    const play = HTMLMediaElement.prototype.play;
+    HTMLMediaElement.prototype.play = function () {
+      HTMLMediaElement.prototype.play = play;
+      const pending = play.call(this);
+      this.pause();
+      return pending;
+    };
+  });
+  await page.goto('/read/24');
+  await page.getByLabel('Слушать урок 1', { exact: true }).click();
+  const panel = page.locator('.player');
+  await expect(panel.locator('.pi-play')).toBeVisible();
+  const position = panel.getByLabel('Позиция');
+  await expect.poll(async () => Number(await position.getAttribute('max'))).toBeGreaterThan(30);
+  await position.fill('30');
+  await panel.getByLabel('Добавить метку').click();
+  await expect(panel.getByLabel('Личная метка 0:30')).toBeVisible();
+  await panel.getByLabel('Воспроизведение').click();
+  await expect.poll(async () => Number(await position.inputValue())).toBeGreaterThan(30);
+});
+
+test('ошибка запуска без паузы по-прежнему закрывает недоступную запись', async ({ page }) => {
+  await page.addInitScript(() => {
+    HTMLMediaElement.prototype.play = () =>
+      Promise.reject(new DOMException('Не поддерживается', 'NotSupportedError'));
+  });
+  await page.goto('/read/24');
+  await page.getByLabel('Слушать урок 1', { exact: true }).click();
+  await expect(page.getByText(/Не удалось открыть аудио урока/)).toBeVisible();
+  await expect(page.locator('.player')).toBeHidden();
+});
+
 test('плеер показывает добавленную метку в длинной строке и работает без файла разметки', async ({
   page,
 }) => {

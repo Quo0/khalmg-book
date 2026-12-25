@@ -169,10 +169,19 @@ export class Player {
     this.url = URL.createObjectURL(file);
     this.audio.src = this.url;
     this.speed(this.rate());
-    await this.audio.play();
+    await this.resume();
+  }
+  private async resume() {
+    try {
+      await this.audio.play();
+    } catch (error) {
+      // Пауза до первого звука прерывает ожидающий play(), но запись ещё доступна.
+      if (this.audio.paused && error instanceof DOMException && error.name === 'AbortError') return;
+      throw error;
+    }
   }
   toggle() {
-    if (this.audio.paused) void this.audio.play().catch((e) => this.study.fail(e));
+    if (this.audio.paused) void this.resume().catch((e) => this.study.fail(e));
     else this.audio.pause();
   }
   seek(value: number) {
