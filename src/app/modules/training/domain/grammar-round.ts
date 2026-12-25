@@ -1,18 +1,10 @@
 import {
   grammarSteps,
-  type GrammarItem,
+  parseLine,
   type GrammarLesson,
   type GrammarStep,
 } from '../../books/domain/grammar';
 import { shuffle } from './quiz';
-
-export type GrammarKind = 'all' | 'words' | 'letters' | 'single' | 'double';
-
-function kindOf(item: GrammarItem): GrammarKind {
-  if (item.letters) return 'letters';
-  if (!item.extra) return 'words';
-  return item.line.split('[').length === 2 ? 'single' : 'double';
-}
 
 export function grammarCatalog(lessons: GrammarLesson[]) {
   return lessons.map((lesson) => {
@@ -20,7 +12,7 @@ export function grammarCatalog(lessons: GrammarLesson[]) {
       const key = lesson.lesson + '/' + unit.id;
       const tasks = grammarSteps(lesson, [unit]).map((step) => ({
         key: key + '/' + step.item.id,
-        kind: kindOf(step.item),
+        kind: parseLine(step.item).kind,
         step,
       }));
       return { key, title: unit.title, tasks };

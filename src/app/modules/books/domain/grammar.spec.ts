@@ -13,6 +13,21 @@ import {
 } from './grammar';
 
 describe('Практика грамматики', () => {
+  it.each([
+    ['Эн ширә[й]?', 'completeWord'],
+    ['Эн ширә[й]? Эн багш[ий]? Эн сандл[ый]?', 'completeWord'],
+    ['торһн[а], көвүн[ә], чон[ын], киилг[ин].', 'completeWord'],
+    ['[Эн] махла.', 'completeSentence'],
+    ['Тер [юмб]?', 'completeSentence'],
+    ['[Тер] оютн[ый]?', 'completeSentence'],
+    ['Эн [юн] сандл[в]?', 'completeSentence'],
+    ['Эн ширә[й]? [Тер] оютн[ый]?', 'completeSentence'],
+    ['[Эн] [көвүн] [багш].', 'completeSentence'],
+  ])('определяет вид дополнения по содержимому пропусков · %s', (line, kind) => {
+    const item = { id: 'test', line, extra: ['биш'], prompt: '', why: '', page: 26 };
+    expect(parseLine(item).kind).toBe(kind);
+  });
+
   for (const [number, load] of grammarLessons) {
     it('урок ' + number + ' · каждая фраза собирается из банка и имеет источник', async () => {
       const { default: lesson } = await load();

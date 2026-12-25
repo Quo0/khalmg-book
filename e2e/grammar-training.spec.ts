@@ -40,11 +40,11 @@ test('дерево грамматики · урок, тема, одна фраз
   for (const [name, n] of [
     ['Собрать фразу', 10],
     ['Собрать из букв', 8],
-    ['Один пропуск', 8],
-    ['Два пропуска', 24],
+    ['Дополнить предложение', 26],
+    ['Дополнить слово', 6],
   ] as const) {
     await page.getByRole('button', { name: new RegExp(name) }).click();
-    await expect(start(page)).toContainText(n + ' задан');
+    await expect(start(page)).toContainText('Начать · ' + n + ' задан');
     await expect(lesson).toBeChecked();
   }
   await tree.getByRole('button', { name: 'Снять все' }).click();
@@ -55,8 +55,35 @@ test('дерево грамматики · урок, тема, одна фраз
   await expect(start(page)).toHaveCount(0);
   await page.getByRole('button', { name: 'Показать все виды' }).click();
   await expect(start(page)).toContainText('1 задание');
+  await page.getByRole('button', { name: /Дополнить предложение/ }).click();
   await start(page).click();
+  await expect(page.getByText('Дополните предложение', { exact: true })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Это шапка. Она рядом.' })).toBeVisible();
+});
+
+test('в одной теме частица дополняет слово, слово с частицей дополняют предложение', async ({
+  page,
+}) => {
+  await page.goto('/train?mode=grammar');
+  const tree = page.locator('kb-grammar-topics');
+  await tree.getByRole('button', { name: 'Снять все' }).click();
+  await tree.getByRole('button', { name: /Урок 1 ·/ }).click();
+  await tree.getByRole('checkbox', { name: /Вопрос на/ }).check();
+  await page.getByRole('button', { name: /Дополнить слово/ }).click();
+  await expect(start(page)).toContainText('3 задания');
+  await start(page).click();
+  await expect(page.getByText('Дополните слово', { exact: true })).toBeVisible();
+  await page.goBack();
+  await page.getByRole('button', { name: /Дополнить предложение/ }).click();
+  await expect(start(page)).toContainText('1 задание');
+  await start(page).click();
+  await expect(page.getByText('Дополните предложение', { exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Вон тот — студент?' })).toBeVisible();
+  await page.getByRole('button', { name: 'Тер', exact: true }).click();
+  await page.getByRole('button', { name: 'ый', exact: true }).click();
+  await page.getByRole('button', { name: 'Проверить', exact: true }).click();
+  await expect(page.locator('kb-grammar-question [role="status"]')).toContainText('Верно!');
+  await expect(page.locator('.solution')).toHaveText('Тер оютный?');
 });
 
 test('вкладки · назад к словам с прежними подборкой и форматом, грамматика сохраняет выбор', async ({

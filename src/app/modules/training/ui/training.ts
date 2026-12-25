@@ -129,7 +129,7 @@ export class Training {
       id: 'all',
       icon: 'objects-column',
       name: 'Все виды заданий',
-      hint: 'Слова, буквы и пропуски',
+      hint: 'Сборка и дополнение слов и фраз',
     },
     { id: 'words', icon: 'sort-alt', name: 'Собрать фразу', hint: 'Расставьте слова по порядку' },
     {
@@ -139,16 +139,16 @@ export class Training {
       hint: 'Восстановите слово или фразу',
     },
     {
-      id: 'single',
+      id: 'completeWord',
       icon: 'align-left',
-      name: 'Один пропуск',
-      hint: 'Выберите частицу или форму слова',
+      name: 'Дополнить слово',
+      hint: 'Подберите окончание, суффикс или частицу',
     },
     {
-      id: 'double',
+      id: 'completeSentence',
       icon: 'list-check',
-      name: 'Два пропуска',
-      hint: 'Вставьте два варианта из пяти или шести',
+      name: 'Дополнить предложение',
+      hint: 'Вставьте недостающие слова и выражения',
     },
   ] as const;
   quizDirection = linkedSignal<Direction>(() => this.assignedDirection() ?? 'k');

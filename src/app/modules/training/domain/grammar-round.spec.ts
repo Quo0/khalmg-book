@@ -48,10 +48,18 @@ describe('Грамматика в тренировке', () => {
   });
   it('различает четыре вида упражнений в первых двух уроках', () => {
     expect(
-      ['words', 'letters', 'single', 'double'].map(
+      ['words', 'letters', 'completeWord', 'completeSentence'].map(
         (kind) => tasks.filter((t) => t.kind === kind).length,
       ),
-    ).toEqual([10, 8, 8, 24]);
+    ).toEqual([10, 8, 6, 26]);
+    expect(tasks.filter((t) => t.kind === 'completeWord').map((t) => t.step.item.line)).toEqual([
+      'Эн ширә[й]?',
+      'Эн сандл[ый]?',
+      'Эн багш[ий]?',
+      'торһн[а]',
+      'көвүн[ә]',
+      'чон[ын]',
+    ]);
   });
   it('без перемешивания сохраняет порядок учебника и ограничивает длину занятия', () => {
     expect(steps).toHaveLength(50);

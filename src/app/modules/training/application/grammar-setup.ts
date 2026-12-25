@@ -1,19 +1,19 @@
 import { computed, resource, signal, type Signal } from '@angular/core';
 import { lessons } from '../../books/domain/book';
+import type { GrammarKind } from '../../books/domain/grammar';
 import { grammarLessons } from '../../books/domain/grammar-index';
 import {
   grammarCatalog,
   grammarRound,
   grammarSelection,
   markTasks,
-  type GrammarKind,
   type GrammarTask,
 } from '../domain/grammar-round';
 
 export class GrammarSetup {
   readonly mixed = signal(true);
   readonly size = signal<number | null>(null);
-  readonly kind = signal<GrammarKind>('all');
+  readonly kind = signal<GrammarKind | 'all'>('all');
   readonly packs = resource({
     params: () => (this.active() ? true : undefined),
     loader: () =>

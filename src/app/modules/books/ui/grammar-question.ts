@@ -26,9 +26,19 @@ export class GrammarQuestion {
   readonly submitted = linkedSignal({ source: this.item, computation: () => false });
   readonly grade = computed(() => evaluate(this.question(), this.attempt()));
   readonly instruction = computed(() => {
-    if (this.item().letters) return 'Соберите из букв';
-    if (!this.item().extra) return 'Расставьте слова по порядку';
-    return this.question().answers.length === 1 ? 'Заполните пропуск' : 'Заполните пропуски';
+    const question = this.question();
+    switch (question.kind) {
+      case 'letters':
+        return 'Соберите из букв';
+      case 'words':
+        return 'Расставьте слова по порядку';
+      case 'completeWord':
+        return question.words.filter((word) => word.some((part) => part.slot >= 0)).length > 1
+          ? 'Дополните слова'
+          : 'Дополните слово';
+      case 'completeSentence':
+        return 'Дополните предложение';
+    }
   });
 
   pick(i: number) {

@@ -36,6 +36,20 @@ export function grammarSteps(lesson: GrammarLesson, units = lesson.units): Gramm
   return units.flatMap((unit) => unit.items.map((item) => ({ lesson: lesson.lesson, unit, item })));
 }
 
+export type GrammarKind = 'words' | 'letters' | 'completeWord' | 'completeSentence';
+
+function kindOf(item: GrammarItem, words: { literal: string; slot: number }[][]): GrammarKind {
+  if (item.letters) return 'letters';
+  if (!item.extra) return 'words';
+  // Если скрыто хотя бы одно целое слово, дополняем предложение.
+  // Знаки препинания рядом с пропуском не считаются частью основы.
+  const wholeWord = words.some(
+    (word) =>
+      word.some((part) => part.slot >= 0) && !word.some((part) => /\p{L}/u.test(part.literal)),
+  );
+  return wholeWord ? 'completeSentence' : 'completeWord';
+}
+
 // Квадратные скобки задают пропуски. Пробелы, знаки препинания и части
 // основы остаются на месте, в том числе в заданиях на сборку по буквам.
 export function parseLine(item: GrammarItem) {
@@ -53,7 +67,7 @@ export function parseLine(item: GrammarItem) {
         }));
       }),
   );
-  return { answers, words, solution: item.line.replace(/[\[\]]/gu, '') };
+  return { answers, words, kind: kindOf(item, words), solution: item.line.replace(/[\[\]]/gu, '') };
 }
 
 export function prepareQuestion(item: GrammarItem) {
