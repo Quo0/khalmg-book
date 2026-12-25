@@ -4,7 +4,7 @@ html:has(dialog.kb-guide[open]) {
 dialog.kb-guide {
   background: var(--paper);
   color: var(--ink);
-  width: min(600px, 96vw);
+  width: clamp(min(600px, 96vw), 90vw, 960px);
   max-width: 100%;
   max-height: none;
   padding: 0;
@@ -64,6 +64,9 @@ dialog.kb-guide {
     overflow: auto;
     overscroll-behavior: contain;
     padding: 12px var(--inset) 22px;
+    &:has(article) {
+      padding-inline: max(var(--inset), 50% - 38ch);
+    }
     &:focus {
       outline: none;
     }
@@ -112,6 +115,9 @@ dialog.kb-guide {
     font-size: 13px;
     margin-right: 5px;
   }
+  kb-tour-start button {
+    margin-bottom: 14px;
+  }
   article {
     line-height: 1.56;
     p,
@@ -133,6 +139,24 @@ dialog.kb-guide {
       color: var(--accent);
       text-decoration: underline;
       text-underline-offset: 3px;
+    }
+  }
+  @media (min-width: 960px) {
+    .guide-frame {
+      height: min(600px, 90dvh);
+    }
+    .guide-body:has(.guide-entry) {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: 32px;
+      &:has([role='status']) {
+        align-content: start;
+      }
+      .guide-start,
+      [role='status'],
+      .guide-entry:only-of-type {
+        grid-column: 1 / -1;
+      }
     }
   }
   @media (max-height: 460px) {

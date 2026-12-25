@@ -40,6 +40,21 @@ export async function checkTeacherHelp(page) {
   await open.click();
   const guide = help(page);
   await expect(guide).toBeVisible();
+  const sections = guide.getByRole('region', { name: 'Разделы справки' });
+  const viewport = page.viewportSize();
+  for (const [width, columns] of [
+    [390, 1],
+    [1360, 2],
+  ]) {
+    await page.setViewportSize({ width, height: 900 });
+    const entries = sections.getByRole('button');
+    expect(
+      await entries.evaluateAll((items) => new Set(items.map((item) => item.offsetLeft)).size),
+    ).toBe(columns);
+    expect(await sections.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+    if (columns === 2) await expect(entries.last()).toBeInViewport({ ratio: 1 });
+  }
+  await page.setViewportSize(viewport);
   const search = guide.getByRole('searchbox');
   await search.fill('не пришло письмо');
   await guide.getByRole('button', { name: /Пригласить ученика/ }).click();
