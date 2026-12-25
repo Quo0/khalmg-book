@@ -33,8 +33,12 @@ function fill(board: Board): Board {
   return { k: insert(board.k, added), r: insert(board.r, translations), waiting };
 }
 
-export function startPairs(words: Entry[]): Board {
-  return fill({ k: Array(5).fill(null), r: Array(5).fill(null), waiting: shuffle(words) });
+export function startPairs(words: Entry[], shuffleWords = true): Board {
+  return fill({
+    k: Array(5).fill(null),
+    r: Array(5).fill(null),
+    waiting: shuffleWords ? shuffle(words) : words,
+  });
 }
 
 export function removePair(board: Board, id: string): Board {

@@ -4,6 +4,8 @@ import sixth from '../content/pkkya-1/06.json';
 
 const start = (page: Page) => page.getByRole('button', { name: /Начать ·/ });
 const choose = (page: Page, name: RegExp) => page.getByRole('button', { name }).click();
+const inOrder = (page: Page) =>
+  page.getByRole('checkbox', { name: 'Перемешивать слова' }).uncheck();
 
 test('switching formats leaves both lists and the start button in place', async ({
   page,
@@ -229,6 +231,7 @@ test('офлайн доступны все рисунки, при смене к�
     };
   });
   expect(cached).toEqual({ total: 533, missingCredits: [], ok: true, cards: 1219, extra: 7 });
+  await inOrder(page);
   await choose(page, /Перевод → слово/);
   await start(page).click();
   const picture = page.locator('.flashcard .illustration');
@@ -281,6 +284,7 @@ test('Уровень воды остаётся на снимке, раздел �
 
 test('«тер» показывает целиком перевод, пояснение и пример без прокрутки', async ({ page }) => {
   await page.goto('/train');
+  await inOrder(page);
   await choose(page, /Все изучаемые слова/);
   await choose(page, /Слово → перевод/);
   await start(page).click();
@@ -360,6 +364,7 @@ test('reveal keeps the word, controls and viewport stable in both themes', async
       await page.emulateMedia({ colorScheme });
       await page.goto('/train');
       await expect(start(page)).toBeVisible();
+      await inOrder(page);
       await start(page).click();
       const bounds = () =>
         page.evaluate(() =>
@@ -403,6 +408,7 @@ test('поворот телефона сохраняет ответ и оста�
   page,
 }) => {
   await page.goto('/train');
+  await inOrder(page);
   await start(page).click();
   await choose(page, /Показать ответ/);
   await choose(page, /Хорошо/);

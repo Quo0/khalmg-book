@@ -82,6 +82,7 @@ export interface QuizPlan {
   limit: number;
   previous: boolean;
   double: boolean;
+  shuffleWords?: boolean;
 }
 
 // One question per word, respecting independently scheduled directions.
@@ -109,7 +110,8 @@ export function buildRound(plan: QuizPlan) {
   const questions: Question[] = [];
   const reverse: Question[] = [];
   let preferred: Side = Math.random() < 0.5 ? 'k' : 'r';
-  for (const { word, sides } of shuffle(plan.targets)) {
+  const targets = plan.shuffleWords === false ? plan.targets : shuffle(plan.targets);
+  for (const { word, sides } of targets) {
     if (questions.length >= plan.limit) break;
     const pool = optionsFor(plan, word);
     const side = sides.includes(preferred) ? preferred : sides[0];

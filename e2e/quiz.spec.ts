@@ -18,7 +18,7 @@ test('choose a translation, lock feedback, retry mistakes and keep FSRS untouche
   await page.goto('/train?lesson=1');
   await page.getByRole('button', { name: 'Выбор ответа' }).click({ timeout: 3000 });
   const source = await openSettings(page, 'подборки');
-  await expect(source.getByLabel('Урок', { exact: true })).toHaveValue('1');
+  await expect(source.getByRole('checkbox', { name: /^Урок 1 ·/ })).toBeChecked();
   await source.getByRole('button', { name: 'Готово' }).click();
   const quiz = await openSettings(page, 'теста');
   await expect(quiz.getByRole('checkbox', { name: /Варианты ответа из урока/ })).toHaveCount(0);
@@ -62,7 +62,7 @@ test('from lesson, choose Kalmyk answers from the same or previous lesson', asyn
   await page.goto('/lesson/2');
   await page.getByRole('link', { name: 'Выбор ответа' }).click({ timeout: 3000 });
   const source = await openSettings(page, 'подборки');
-  await expect(source.getByLabel('Урок', { exact: true })).toHaveValue('2');
+  await expect(source.getByRole('checkbox', { name: /^Урок 2 ·/ })).toBeChecked();
   await source.getByRole('button', { name: 'Готово' }).click();
   for (const mixed of [true, false]) {
     const quiz = await openSettings(page, 'теста');

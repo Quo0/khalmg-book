@@ -1,6 +1,6 @@
 import { lessonLabel } from '../../../core/domain/assignments';
 import { Workspace } from '../../../core/application/workspace';
-import { Component, computed, inject, linkedSignal, signal } from '@angular/core';
+import { Component, computed, inject, linkedSignal, signal, viewChild } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { FormsModule } from '@angular/forms';
@@ -11,16 +11,17 @@ import { CardAudio } from '../application/card-audio';
 import type { Round } from './session';
 import { lessons, sectionAt } from '../../books/domain/book';
 import { assignmentQueue, Direction } from '../domain/study';
-import { quizTargets } from '../domain/quiz';
+import { quizTargets, shuffle } from '../domain/quiz';
+import { LessonPicker } from './lesson-picker';
 import { WordPicker } from './word-picker';
 import { RoundOptions } from './round-options';
-import { roundKeys, showListeningFormat } from '../domain/round';
+import { roundKeys, showListeningFormat, shuffledKeys } from '../domain/round';
 
 type Source = 'today' | 'enrolled' | 'lesson' | 'fav' | 'custom';
 type Format = Direction | 'quiz' | 'audio' | 'pairs';
 
 @Component({
-  imports: [FormsModule, RouterLink, RouterOutlet, WordPicker, RoundOptions],
+  imports: [FormsModule, RouterLink, RouterOutlet, LessonPicker, WordPicker, RoundOptions],
   templateUrl: './training.html',
   styleUrl: './training.scss',
 })
@@ -46,16 +47,25 @@ export class Training {
   readonly assignmentGroup = computed(
     () => this.workspace.groups().find((group) => group.id === this.assignment()?.group)?.title,
   );
-  lessons = lessons;
-  private initialLesson = lessons.find((s) => s.lesson === Number(this.params().get('lesson')))
-    ?.lesson;
-  lesson = signal(
-    this.assignment()?.lesson ??
-      this.initialLesson ??
-      (this.preview ? 1 : (sectionAt(this.study.page())?.lesson ?? 1)),
+  readonly lessonPicker = viewChild(LessonPicker);
+  private readonly initialLesson = computed(
+    () => lessons.find((s) => s.lesson === Number(this.params().get('lesson')))?.lesson,
   );
-  source = signal<Source>(
-    this.preview || this.initialLesson
+  readonly lessonIds = linkedSignal(() => [
+    this.initialLesson() ?? (this.preview ? 1 : (sectionAt(this.study.page())?.lesson ?? 1)),
+  ]);
+  readonly shuffleWords = linkedSignal(() => !this.preview && !this.initialLesson());
+  readonly lessonName = computed(() => {
+    const ids = this.lessonIds();
+    if (!ids.length) return 'Выберите уроки';
+    if (ids.length === 1) return 'Урок ' + ids[0];
+    if (ids.length === lessons.length) return 'Все уроки';
+    return ids.length <= 4
+      ? 'Уроки ' + ids.join(', ')
+      : quantity(ids.length, 'урок', 'урока', 'уроков');
+  });
+  source = linkedSignal<Source>(() =>
+    this.preview || this.initialLesson()
       ? 'lesson'
       : this.params().get('lesson') === 'fav'
         ? 'fav'
@@ -64,6 +74,13 @@ export class Training {
           : 'today',
   );
   selected = signal<string[]>([]);
+  readonly noLessons = computed(
+    () =>
+      !this.assignment() &&
+      this.source() === 'lesson' &&
+      !this.selected().length &&
+      !this.lessonIds().length,
+  );
   onlyToday = signal(false);
   practice = signal(false);
   format = linkedSignal<Format>(() =>
@@ -115,12 +132,13 @@ export class Training {
     const words = this.study.words();
     const favorites = new Set(this.study.favorites());
     const enrolled = this.study.enrolled();
+    const lessonIds = new Set(this.lessonIds());
     return {
       today: enrolled,
       enrolled,
       lesson: this.selected().length
         ? this.selected()
-        : words.filter((w) => w.lesson === this.lesson()).map((w) => w.id),
+        : words.filter((w) => lessonIds.has(w.lesson)).map((w) => w.id),
       fav: words.filter((w) => favorites.has(w.id)).map((w) => w.id),
       custom: this.study.custom().map((w) => w.id),
     };
@@ -147,8 +165,8 @@ export class Training {
           hint: this.selected().length
             ? 'Своя подборка · ' + this.wordCount(this.selected().length)
             : this.source() === 'lesson'
-              ? 'Урок ' + this.lesson() + (this.onlyToday() ? ' · на сегодня' : ' · все слова')
-              : 'Целый урок или отдельные слова',
+              ? this.lessonName() + (this.onlyToday() ? ' · на сегодня' : '')
+              : 'Один или несколько уроков, отдельные слова',
         },
         { id: 'fav', name: 'Избранное', icon: 'star', hint: this.wordCount(this.ids().fav.length) },
         {
@@ -188,7 +206,7 @@ export class Training {
     () =>
       this.assignment()?.title ??
       (this.source() === 'lesson' && !this.selected().length
-        ? 'Урок ' + this.lesson()
+        ? this.lessonName()
         : this.sources().find((s) => s.id === this.source())!.name),
   );
   direction = computed<Direction>(() => {
@@ -219,7 +237,7 @@ export class Training {
   targets = computed(() => quizTargets(this.study.words(), this.keys()));
   total = computed(() => this.targets().length);
   count = computed(() => Math.min(this.total(), this.size() ?? (this.quiz() ? 10 : Infinity)));
-  cardKeys = computed(() => roundKeys(this.keys(), this.targets(), this.count(), !this.graded()));
+  readonly orderedKeys = computed(() => roundKeys(this.keys(), this.targets(), this.count()));
   roundInfo = computed(() => {
     if (!this.total()) return this.empty();
     const hint =
@@ -235,7 +253,9 @@ export class Training {
         ? 'Дневной лимит не ограничивает задание.'
         : 'Объём занятия не меняет дневной лимит.'
       : this.count() < this.total()
-        ? 'Слова выбираются случайно.'
+        ? this.shuffleWords()
+          ? 'Слова выбираются случайно.'
+          : 'Начнём с первых слов подборки.'
         : 'Вся подборка за одно занятие.';
     return hint + this.countText() + ' за занятие. ' + order;
   });
@@ -245,7 +265,7 @@ export class Training {
       ? quantity(this.count(), 'пара', 'пары', 'пар')
       : this.quiz()
         ? quantity(this.questionCount(), 'вопрос', 'вопроса', 'вопросов')
-        : quantity(this.cardKeys().length, 'карточка', 'карточки', 'карточек'),
+        : quantity(this.orderedKeys().length, 'карточка', 'карточки', 'карточек'),
   );
   previousLesson = computed(() => {
     const set = new Set(this.targets().map((t) => t.word.lesson));
@@ -254,6 +274,7 @@ export class Training {
   });
   scans = computed(() => this.targets().some((t) => !t.word.word));
   empty = computed(() => {
+    if (this.noLessons()) return 'Выберите хотя бы один урок в настройках подборки.';
     if (!this.scope().length)
       return this.source() === 'fav'
         ? 'Отметьте слова звёздочкой в словаре.'
@@ -273,10 +294,16 @@ export class Training {
     this.source.set(id);
   }
   private round(): Round {
+    const shuffleWords = this.shuffleWords();
+    const count = this.count();
+    // В плановом занятии отбираем слова в порядке очереди до перемешивания.
+    const targets = this.graded() ? this.targets().slice(0, count) : this.targets();
     if (this.format() === 'pairs') {
+      const pool = shuffleWords && count < targets.length ? shuffle(targets) : targets;
       return {
         kind: 'pairs',
-        words: quizTargets(this.study.words(), this.cardKeys()).map((t) => t.word),
+        words: pool.slice(0, count).map((t) => t.word),
+        shuffleWords,
       };
     }
     const assignment = this.assignment();
@@ -286,8 +313,9 @@ export class Training {
         assignment,
         plan: {
           entries: this.study.words(),
-          targets: this.graded() ? this.targets().slice(0, this.count()) : this.targets(),
-          limit: this.count(),
+          targets,
+          limit: count,
+          shuffleWords,
           previous: !!this.previousLesson() && this.previous(),
           double: assignment?.direction === 'both',
         },
@@ -297,7 +325,7 @@ export class Training {
       kind: 'cards',
       assignment,
       plan: {
-        keys: this.cardKeys(),
+        keys: shuffleWords ? shuffledKeys(targets, count) : this.orderedKeys(),
         title: this.sourceName(),
         free: !this.graded(),
         listening: this.format() === 'audio',

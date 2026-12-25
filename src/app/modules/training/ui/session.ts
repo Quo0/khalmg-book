@@ -15,7 +15,7 @@ import { Flashcards, type CardPlan } from './flashcards';
 import { Pairs } from './pairs';
 
 export type Round =
-  | { kind: 'pairs'; words: Entry[] }
+  | { kind: 'pairs'; words: Entry[]; shuffleWords?: boolean }
   | { kind: 'quiz'; plan: QuizPlan; assignment?: Assignment }
   | { kind: 'cards'; plan: CardPlan; assignment?: Assignment };
 
@@ -24,7 +24,11 @@ export type Round =
   template: `
     @switch (round.kind) {
       @case ('pairs') {
-        <kb-pairs [words]="round.words" (closed)="location.back()" />
+        <kb-pairs
+          [words]="round.words"
+          [shuffleWords]="round.shuffleWords ?? true"
+          (closed)="location.back()"
+        />
       }
       @case ('quiz') {
         <kb-choice-quiz

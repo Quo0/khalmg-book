@@ -206,6 +206,7 @@ test('local assignment credits earlier answers and both directions independently
   page,
 }) => {
   await page.goto('/train');
+  await page.getByRole('checkbox', { name: 'Перемешивать слова' }).uncheck();
   await page.getByText(/Начать ·/).click();
   await page.getByText('Показать ответ').click();
   await page.getByText('Хорошо').click();
@@ -281,6 +282,7 @@ test('карточка урока 6 показывает слово, транс�
 });
 test('audio on personal card and backup restore', async ({ page }) => {
   await page.goto('/train');
+  await page.getByRole('checkbox', { name: 'Перемешивать слова' }).uncheck();
   await page.getByText(/Начать ·/).click();
   await page.getByText('Показать ответ').click();
   const attach = async (name: string) => {

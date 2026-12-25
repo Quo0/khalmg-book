@@ -1,0 +1,25 @@
+@use './checklist';
+
+:host {
+  display: grid;
+  gap: 6px;
+}
+.bar span {
+  font-weight: 400;
+  color: var(--dim);
+}
+.link {
+  min-height: 36px;
+}
+.checklist {
+  position: relative;
+  max-height: min(34dvh, 284px);
+}
+small {
+  color: var(--accent);
+}
+@media (max-width: 480px) {
+  :host {
+    font-size: 14px;
+  }
+}

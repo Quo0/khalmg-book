@@ -36,7 +36,7 @@ import { Scan } from '../../books/ui/scan';
           >
           <button class="link" (click)="clear()">Снять все отметки</button>
         </div>
-        <div class="words" #list>
+        <div class="checklist" #list>
           @for (w of words(); track w.id) {
             <label>
               <input type="checkbox" [checked]="chosen().has(w.id)" (change)="toggle(w.id)" />
@@ -62,16 +62,14 @@ import { Scan } from '../../books/ui/scan';
     </dialog>
   `,
   styles: `
+    @use './training-controls';
+    @use './checklist';
+    :host {
+      display: contents;
+    }
     dialog {
       padding: 0;
       width: min(560px, 96vw);
-      border: 1px solid var(--line);
-      border-radius: 20px;
-      background: var(--paper);
-      color: var(--ink);
-    }
-    dialog::backdrop {
-      background: #121d1bc2;
     }
     .stack {
       padding: 20px;
@@ -80,36 +78,23 @@ import { Scan } from '../../books/ui/scan';
     h2 {
       font-size: 23px;
     }
-    .words {
-      overflow: auto;
+    .checklist {
       flex: 1;
-      overscroll-behavior: contain;
-      border-block: 1px solid var(--line);
     }
-    label {
+    .bar label {
       display: flex;
       align-items: center;
       gap: 12px;
       min-height: 44px;
       cursor: pointer;
     }
-    input {
+    .bar input {
       flex: none;
     }
-    .words label {
-      padding: 10px 4px;
-      line-height: 1.45;
-    }
-    .words label + label {
-      border-top: 1px solid var(--line);
-    }
-    .words b {
+    .checklist b {
       font:
         600 19px Georgia,
         serif;
-    }
-    .words label:has(input:checked) {
-      background: var(--mint);
     }
     @media (max-width: 480px) {
       .stack {

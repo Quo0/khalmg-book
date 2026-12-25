@@ -65,9 +65,15 @@
       }
     </div>
     @if (count()) {
+      <label class="check shuffle">
+        <input type="checkbox" [(ngModel)]="shuffleWords" />
+        Перемешивать слова
+      </label>
       <button class="primary" (click)="start()">
         Начать · {{ countText() }} <i class="pi pi-arrow-right"></i>
       </button>
+    } @else if (noLessons()) {
+      <button class="action" (click)="sourceOptions.showModal()">Выбрать уроки</button>
     } @else if (!scope().length) {
       <a class="action" routerLink="/words">В словарь</a>
     } @else if (noAudio()) {
@@ -88,7 +94,7 @@
             aria-label="Настроить подборку"
             title="Настроить подборку"
             aria-haspopup="dialog"
-            (click)="sourceOptions.showModal()"
+            (click)="sourceOptions.showModal(); lessonPicker()?.revealSelection()"
           >
             <i class="pi pi-sliders-h" aria-hidden="true"></i><span>Настроить</span>
           </button>
@@ -152,25 +158,17 @@
           @if (!assignment && source() === 'lesson') {
             <div class="stack configuration">
               @if (!selected().length) {
-                <label
-                  >Урок<select
-                    aria-label="Урок"
-                    [ngModel]="lesson()"
-                    (ngModelChange)="lesson.set(+$event)"
-                  >
-                    @for (l of lessons; track l.id) {
-                      <option [value]="l.lesson">Урок {{ l.lesson }} · {{ l.title }}</option>
-                    }
-                  </select></label
-                >
+                <kb-lesson-picker [(selected)]="lessonIds" />
+              } @else {
+                <b>Своя подборка · {{ wordCount(selected().length) }}</b>
               }
               <div class="bar wrap">
-                <button class="link" (click)="picker.open(lesson(), selected())">
+                <button class="link" (click)="picker.open(lessonIds()[0] ?? 1, selected())">
                   <i class="pi pi-list-check"></i>
                   {{ selected().length ? 'Изменить подборку' : 'Выбрать отдельные слова' }}
                 </button>
                 @if (selected().length) {
-                  <button class="link" (click)="selected.set([])">Весь урок {{ lesson() }}</button>
+                  <button class="link" (click)="selected.set([])">Вернуться к урокам</button>
                 }
               </div>
               <kb-word-picker #picker (saved)="selected.set($event)" />
@@ -193,7 +191,9 @@
               }
             </label>
           }
-          <button class="primary" (click)="sourceOptions.close()">Готово</button>
+          <button class="primary" [disabled]="noLessons()" (click)="sourceOptions.close()">
+            Готово
+          </button>
         </div>
       </dialog>
     </section>

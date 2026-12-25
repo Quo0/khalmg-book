@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { catalog, Entry } from '../../books/domain/book';
 import { buildRound, makeQuestion, quizPool, quizTargets, type QuizPlan } from './quiz';
 
@@ -24,6 +24,18 @@ const lessonPlan = (
 });
 
 describe('Варианты ответа', () => {
+  it('без перемешивания задаёт первые вопросы по порядку, сохраняя случайные варианты', () => {
+    const plan = lessonPlan(2, 'k', 3);
+    const random = vi.spyOn(Math, 'random').mockReturnValue(0);
+    try {
+      const ordered = buildRound({ ...plan, shuffleWords: false });
+      expect(ordered.map((q) => q.target.word)).toEqual(['аав', 'махн', 'хөн']);
+      expect(ordered[0].options[0]).not.toBe(ordered[0].target);
+      expect(buildRound({ ...plan, shuffleWords: true })[0].target.word).toBe('махн');
+    } finally {
+      random.mockRestore();
+    }
+  });
   it('keeps questions within the chosen lesson and mixes options from the preceding lesson', () => {
     const round = buildRound(lessonPlan(3, 'both', 10, true));
     expect(round).toHaveLength(10);

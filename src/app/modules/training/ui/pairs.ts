@@ -28,9 +28,10 @@ interface Pick {
 })
 export class Pairs implements OnDestroy {
   words = input.required<Entry[]>();
+  shuffleWords = input(true);
   closed = output<void>();
   sides = ['k', 'r'] as const;
-  board = linkedSignal(() => startPairs(this.words()));
+  board = linkedSignal(() => startPairs(this.words(), this.shuffleWords()));
   active = computed(() => this.board().k.filter((w) => !!w));
   done = computed(() => this.words().length - this.board().waiting.length - this.active().length);
   first = signal<Pick | null>(null);
@@ -87,7 +88,7 @@ export class Pairs implements OnDestroy {
     );
   }
   restart() {
-    this.board.set(startPairs(this.words()));
+    this.board.set(startPairs(this.words(), this.shuffleWords()));
     this.mistakes.set(0);
   }
   ngOnDestroy() {

@@ -1,9 +1,22 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { catalog } from '../../books/domain/book';
 import { startPairs, removePair, type Board } from './pairs';
 
 const visible = (board: Board) => board.k.filter((w) => !!w);
 describe('Пары', () => {
+  it('можно сохранить порядок слов слева, но переводы справа всегда перемешаны', () => {
+    const random = vi.spyOn(Math, 'random').mockReturnValue(0);
+    try {
+      const words = catalog.slice(0, 7);
+      const board = startPairs(words, false);
+      expect(board.k).toEqual(words.slice(0, 5));
+      expect(board.waiting).toEqual(words.slice(5));
+      expect(board.r).not.toEqual(board.k);
+      expect(startPairs(words, true).k).not.toEqual(board.k);
+    } finally {
+      random.mockRestore();
+    }
+  });
   it('fills only the gaps when two pairs remain', () => {
     let board = startPairs(catalog.slice(0, 12));
     expect(visible(board)).toHaveLength(5);

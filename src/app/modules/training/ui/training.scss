@@ -83,9 +83,6 @@ h2 {
     grid-template-columns: minmax(0, 1fr) 44px;
   }
 }
-kb-word-picker {
-  display: contents;
-}
 .configuration .link {
   min-height: 36px;
 }
@@ -94,7 +91,7 @@ label.check {
   align-items: flex-start;
   gap: 10px;
   line-height: 1.4;
-  margin: 0;
+  cursor: pointer;
 }
 .check input {
   flex: none;
@@ -111,7 +108,7 @@ label.check {
 }
 .summary {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   padding: 18px 22px;
   justify-content: space-between;
   gap: 20px;
@@ -121,6 +118,12 @@ label.check {
     color-mix(in srgb, var(--mint) 65%, var(--paper))
   );
   border: 1px solid color-mix(in srgb, var(--green) 14%, transparent);
+}
+.shuffle.check {
+  align-items: center;
+  min-height: 44px;
+  margin-left: auto;
+  color: var(--green);
 }
 .summary h2 {
   color: var(--green);
@@ -132,7 +135,8 @@ label.check {
     500 17px 'Segoe UI',
     sans-serif;
 }
-.summary p {
+.summary p,
+.shuffle {
   font-size: 15px;
 }
 .summary > :is(button, a) {
@@ -226,6 +230,9 @@ label.check {
     align-items: stretch;
     gap: 9px;
   }
+  .shuffle.check {
+    margin: -7px 0;
+  }
   .summary > :is(button, a) {
     width: 100%;
     min-height: 46px;
@@ -245,9 +252,9 @@ label.check {
   }
   .setup .box,
   .summary.box {
-    padding-block: 9px;
+    padding-block: 8px;
   }
   .panel-head {
-    margin: -4px 0 3px;
+    margin: -4px 0 1px;
   }
 }

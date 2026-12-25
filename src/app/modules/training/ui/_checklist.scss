@@ -1,0 +1,30 @@
+.checklist {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--paper);
+  label {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 46px;
+    padding: 10px 14px;
+    line-height: 1.4;
+    cursor: pointer;
+  }
+  label + label {
+    border-top: 1px solid var(--line);
+  }
+  input {
+    flex: none;
+    margin: 0;
+  }
+  label:hover {
+    background: var(--bg);
+  }
+  label:has(:checked) {
+    background: var(--mint);
+    color: var(--green);
+  }
+}
