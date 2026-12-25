@@ -13,6 +13,10 @@ import {
 } from './grammar';
 
 describe('Практика грамматики', () => {
+  it('для каждого урока книги есть отдельный набор в порядке учебника', () => {
+    expect([...grammarLessons.keys()]).toEqual(lessons.map((section) => section.lesson));
+  });
+
   it.each([
     ['Эн ширә[й]?', 'completeWord'],
     ['Эн ширә[й]? Эн багш[ий]? Эн сандл[ый]?', 'completeWord'],
@@ -75,9 +79,10 @@ describe('Практика грамматики', () => {
           expect(new Set(item.extra).size, key).toBe(item.extra.length);
           for (const token of item.extra) {
             expect(token.trim(), key).toBeTruthy();
+            expect(token, key).toMatch(/^[\p{Script=Cyrillic}-]+$/u);
             expect(q.answers, key).not.toContain(token);
           }
-          if (number <= 2 && q.answers.length === 2) expect([5, 6], key).toContain(q.bank.length);
+          if (q.answers.length === 2) expect([5, 6], key).toContain(q.bank.length);
         }
         const line = q.words
           .map((w) => w.map((p) => (p.slot < 0 ? p.literal : q.answers[p.slot])).join(''))

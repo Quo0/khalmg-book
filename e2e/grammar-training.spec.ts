@@ -9,6 +9,15 @@ const wordsTab = (page: Page) => page.getByRole('tab', { name: 'Слова' });
 const shuffle = (page: Page) => page.getByLabel('Перемешивать задания');
 const done = (page: Page) => page.getByRole('button', { name: 'Готово' });
 
+async function onlyLessons(page: Page, ...numbers: number[]) {
+  const tree = page.locator('kb-grammar-topics');
+  await tree.getByRole('button', { name: 'Снять все' }).click();
+  await expect(tree.getByRole('checkbox', { checked: true })).toHaveCount(0);
+  for (const n of numbers) {
+    await tree.getByRole('checkbox', { name: new RegExp('^Урок ' + n + ' ·') }).check();
+  }
+}
+
 test('дерево грамматики · урок, тема, одна фраза и отбор по виду задания', async ({ page }) => {
   await page.goto('/train?mode=grammar');
   const tree = page.locator('kb-grammar-topics');
@@ -16,6 +25,10 @@ test('дерево грамматики · урок, тема, одна фраз
   const open = tree.getByRole('button', { name: /Урок 1 ·/ });
   const theme = tree.getByRole('checkbox', { name: 'Рядом или вдалеке' });
   const task = tree.getByRole('checkbox', { name: 'Это шапка. Она рядом.' });
+  await expect(tree.getByRole('checkbox', { checked: true })).toHaveCount(25);
+  await expect(tree.getByRole('button', { expanded: false })).toHaveCount(25);
+  await expect(page.locator('.summary h2')).toContainText('Все уроки');
+  await onlyLessons(page, 1, 2);
   await expect(lesson).toBeChecked();
   await expect(open).toHaveAttribute('aria-expanded', 'false');
   await expect(theme).toHaveCount(0);
@@ -96,7 +109,7 @@ test('вкладки · назад к словам с прежними подб�
   await wordsTab(page).press('ArrowRight');
   await expect(grammarTab(page)).toHaveAttribute('aria-selected', 'true');
   await expect(page).toHaveURL(/mode=grammar/);
-  await page.getByRole('checkbox', { name: /Урок 1 ·/ }).uncheck();
+  await onlyLessons(page, 2);
   await page.getByRole('button', { name: /Собрать из букв/ }).click();
   await expect(start(page)).toContainText('5 заданий');
   await wordsTab(page).click();
@@ -117,8 +130,8 @@ test('грамматика · темы из разных уроков, разб�
   await grammarTab(page).click();
   await expect(start(page)).toContainText('25 заданий');
   const topics = page.locator('kb-grammar-topics');
-  await expect(topics.getByRole('checkbox', { name: /Урок 2/ })).toBeChecked();
-  await topics.getByRole('checkbox', { name: /Урок 1/ }).check();
+  await expect(topics.getByRole('checkbox', { name: /Урок 2 ·/ })).toBeChecked();
+  await topics.getByRole('checkbox', { name: /Урок 1 ·/ }).check();
   await expect(start(page)).toContainText('50 заданий');
   await expect(topics.getByRole('button', { expanded: true })).toHaveCount(0);
   await topics.getByRole('button', { name: 'Снять все' }).click();
@@ -163,6 +176,7 @@ test('грамматика · короткий смешанный раунд и�
   await page.goto('/train');
   await grammarTab(page).click();
   await expect(shuffle(page)).toBeChecked();
+  await onlyLessons(page, 1, 2);
   await page.getByRole('button', { name: 'Настроить грамматику' }).click();
   await page.getByRole('button', { name: '10', exact: true }).click();
   await done(page).click();
@@ -202,21 +216,27 @@ test('грамматика · короткий смешанный раунд и�
   await expect(start(page)).toContainText('10 карточек');
 });
 
-test('грамматика · для урока без заданий можно выбрать доступный урок, даже без сети', async ({
-  page,
-  context,
-}) => {
+test('грамматика · последний урок и смена выбора без сети', async ({ page, context }) => {
   await page.goto('/downloads');
   await expect(page.getByText('Приложение готово к работе без сети')).toBeVisible();
   await context.setOffline(true);
-  await page.goto('/train?lesson=3&mode=grammar');
+  await page.goto('/train?lesson=25&mode=grammar');
+  const tree = page.locator('kb-grammar-topics');
+  const last = tree.getByRole('checkbox', { name: /Урок 25 ·/ });
+  await expect(last).toBeChecked();
+  await expect(tree.getByRole('checkbox', { checked: true })).toHaveCount(1);
+  await last.uncheck();
   await expect(page.getByRole('heading', { name: 'Выберите уроки' })).toBeVisible();
   await expect(start(page)).toHaveCount(0);
-  await page.getByRole('checkbox', { name: /Урок 2/ }).check();
+  await tree.getByRole('checkbox', { name: /Урок 2 ·/ }).check();
   await expect(start(page)).toContainText('25 заданий');
+  await tree.getByRole('checkbox', { name: /Урок 2 ·/ }).uncheck();
+  await tree.getByRole('button', { name: /Урок 25 ·/ }).click();
+  await tree.getByRole('checkbox', { name: 'Семья или профессия?' }).check();
+  await expect(start(page)).toContainText('4 задания');
   await start(page).click();
   await expect(page.locator('kb-grammar-question')).toBeVisible();
   await expect(
-    page.locator('kb-grammar-practice').getByText('Урок 2', { exact: true }),
+    page.locator('kb-grammar-practice').getByText('Урок 25', { exact: true }),
   ).toBeVisible();
 });
