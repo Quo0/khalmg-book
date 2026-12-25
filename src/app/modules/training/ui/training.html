@@ -224,6 +224,7 @@
             ) {
               <button
                 class="pick"
+                [class.wide]="f.id === 'both' || f.id === assignment?.direction"
                 [attr.aria-pressed]="format() === f.id"
                 (click)="format.set(f.id)"
               >

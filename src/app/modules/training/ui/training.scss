@@ -35,12 +35,7 @@ h2 {
 }
 .choices {
   display: grid;
-  gap: 6px;
-}
-@media (min-width: 711px) {
-  .choices[aria-labelledby='sources'] {
-    gap: 12px;
-  }
+  gap: 12px;
 }
 .pick {
   display: grid;
@@ -204,7 +199,8 @@ label.check {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 5px;
   }
-  .pick.today {
+  .pick.today,
+  .pick.wide {
     grid-column: span 2;
   }
   .pick {

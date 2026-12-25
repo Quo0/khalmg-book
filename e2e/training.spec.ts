@@ -61,18 +61,19 @@ test('switching formats leaves both lists and the start button in place', async 
   }
 });
 
-test('empty sources and missing audio explain how to get started', async ({ page }) => {
-  await page.goto('/train');
+test('аудирование скрыто, а пустые подборки подсказывают, как добавить слова', async ({ page }) => {
+  await page.goto('/train?mode=audio');
+  const formats = page.getByRole('group', { name: /Формат/ });
+  await expect(formats.getByRole('button')).toHaveCount(5);
+  await expect(formats.getByRole('button', { name: /Аудирование/ })).toHaveCount(0);
+  await expect(formats.getByRole('button', { pressed: true })).toContainText('В обе стороны');
   await choose(page, /Избранное/);
   await expect(page.getByText(/Отметьте слова звёздочкой/)).toBeVisible();
   await expect(start(page)).toHaveCount(0);
   await choose(page, /Мои слова/);
   await expect(page.getByText(/Добавьте свои слова/)).toBeVisible();
   await choose(page, /Все изучаемые слова/);
-  await choose(page, /Аудирование/);
-  await expect(page.getByText(/Здесь ещё нет записей/)).toBeVisible();
-  await choose(page, /К карточкам/);
-  await expect(start(page)).toContainText('38 карточек');
+  await expect(start(page)).toContainText('76 карточек');
 });
 
 test('word source stays independent of format and supports a cross-lesson subset', async ({

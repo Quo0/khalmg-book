@@ -23,9 +23,10 @@ test('длина занятия общая для форматов и учиты
   await start.click();
   await expect(page.getByRole('progressbar', { name: 'Найдено пар' })).toHaveAttribute('max', '3');
   await button('Завершить').click();
-  await page.locator('.pick').filter({ hasText: 'Аудирование' }).click();
+  await page.getByRole('button', { name: /В обе стороны/ }).click();
+  await expect(start).toContainText('6 карточек');
   await button('Настроить тренировку').click();
-  await expect(page.getByRole('dialog')).toContainText('Здесь ещё нет записей');
+  await expect(field).toHaveValue('3');
 });
 
 test('выбор размера не расширяет дневную очередь', async ({ page }) => {

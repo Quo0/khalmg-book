@@ -1,6 +1,7 @@
 import { CardReview, reviewSection } from '../../../core/domain/card-reviews';
 import { catalog, Entry } from '../../books/domain/book';
 import { Question } from '../../training/domain/quiz';
+import { showListeningFormat } from '../../training/domain/round';
 import { Direction } from '../../training/domain/study';
 import type { WordAudio } from '../../../core/domain/cloud';
 
@@ -27,7 +28,8 @@ export function previewFormats(
   lesson: boolean,
 ): (Direction | 'quiz' | 'audio' | 'pairs')[] {
   const sides: Direction[] = lesson ? ['k', 'r', 'both'] : [direction];
-  return [...sides, 'quiz', 'pairs', ...(lesson || direction === 'k' ? ['audio' as const] : [])];
+  const listening = showListeningFormat && (lesson || direction === 'k');
+  return [...sides, 'quiz', 'pairs', ...(listening ? ['audio' as const] : [])];
 }
 
 export function reviewProgress(words: Entry[], checked: Set<string>, tickets: Issue[]) {

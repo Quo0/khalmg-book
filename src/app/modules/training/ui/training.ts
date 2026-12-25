@@ -14,7 +14,7 @@ import { assignmentQueue, Direction } from '../domain/study';
 import { quizTargets } from '../domain/quiz';
 import { WordPicker } from './word-picker';
 import { RoundOptions } from './round-options';
-import { roundKeys } from '../domain/round';
+import { roundKeys, showListeningFormat } from '../domain/round';
 
 type Source = 'today' | 'enrolled' | 'lesson' | 'fav' | 'custom';
 type Format = Direction | 'quiz' | 'audio' | 'pairs';
@@ -76,7 +76,7 @@ export class Training {
   quizDirection = linkedSignal<Direction>(() => this.assignedDirection() ?? 'k');
   size = signal<number | null>(null);
   previous = signal(true);
-  formats = [
+  private readonly allFormats = [
     { id: 'k', icon: 'arrow-right', name: 'Слово → перевод', hint: 'С калмыцкого на русский' },
     { id: 'r', icon: 'arrow-left', name: 'Перевод → слово', hint: 'С русского на калмыцкий' },
     {
@@ -94,6 +94,7 @@ export class Training {
       hint: 'Перевод на слух, только слова с записью',
     },
   ] as const;
+  readonly formats = this.allFormats.filter(({ id }) => showListeningFormat || id !== 'audio');
   quiz = computed(() => this.format() === 'quiz');
   quizHint = computed(
     () =>

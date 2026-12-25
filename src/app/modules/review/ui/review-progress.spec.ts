@@ -23,9 +23,9 @@ describe('Проверка задания', () => {
     expect(reviewWords([])).toEqual({ words: [], missing: [] });
   });
   it('для задания предлагает форматы ученика, для урока все направления', () => {
-    expect(previewFormats('k', false)).toEqual(['k', 'quiz', 'pairs', 'audio']);
+    expect(previewFormats('k', false)).toEqual(['k', 'quiz', 'pairs']);
     expect(previewFormats('r', false)).toEqual(['r', 'quiz', 'pairs']);
-    expect(previewFormats('both', true)).toEqual(['k', 'r', 'both', 'quiz', 'pairs', 'audio']);
+    expect(previewFormats('both', true)).toEqual(['k', 'r', 'both', 'quiz', 'pairs']);
   });
   it('учитывает слово один раз, отделяет открытые проблемы от исправленных и от озвучки', () => {
     const issue = { kind: 'remark', status: 'approved', card: a } as const;

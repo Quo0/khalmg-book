@@ -19,9 +19,7 @@ export async function checkWordAudio(t, s, url, a, b) {
   await expect(button(s, add)).toHaveCount(0);
   await expect(button(s, label)).toHaveCount(0);
   await button(s, 'Завершить').click();
-  await s.getByRole('button', { name: /Аудирование/ }).click();
-  await expect(s.locator('.summary')).toContainText('Когда учитель добавит произношение');
-  await expect(s.locator('.summary')).not.toContainText('Прикрепите');
+  await expect(s.getByRole('button', { name: /Аудирование/ })).toHaveCount(0);
   await open(t);
   await expect(button(t, 'Дальше →')).toBeVisible();
   await expect(button(t, 'Хорошо')).toHaveCount(0);
@@ -63,7 +61,7 @@ export async function checkWordAudio(t, s, url, a, b) {
   await button(s, 'Настройки').click();
   await button(s, 'Синхронизировать').click();
   await s.getByLabel('Закрыть', { exact: true }).click();
-  await expect(s.getByText('Начать · 1 карточка')).toBeVisible();
+  await expect(s.getByRole('button', { name: /Аудирование/ })).toHaveCount(0);
   await s.getByRole('button', { name: /Слово → перевод/ }).click();
   await s.getByText(/Начать ·/).click();
   await expect(button(s, label)).toHaveCount(0);
@@ -84,10 +82,12 @@ export async function checkWordAudio(t, s, url, a, b) {
     await button(s, 'Показать ответ').click();
     await expect(button(s, label)).toHaveCount(0);
     await button(s, 'Завершить').click();
-    await s.getByRole('button', { name: /Аудирование/ }).click();
-    await s.getByText('Начать · 1 карточка').click();
+    await expect(s.getByRole('button', { name: /Аудирование/ })).toHaveCount(0);
+    await s.getByText(/Начать ·/).click();
+    await expect(button(s, label)).toHaveCount(0);
+    await button(s, 'Показать ответ').click();
     await expect(button(s, label)).toBeVisible();
-    await expect(s.locator('kb-flashcards')).not.toContainText('эн');
+    await expect(s.locator('.prompt h2')).toHaveText('эн');
     await button(s, label).click();
     await expect(s.locator('.player .pi-pause')).toBeVisible();
     await button(s, 'Завершить').click();
