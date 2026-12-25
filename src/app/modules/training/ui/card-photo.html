@@ -1,4 +1,8 @@
-@if (scene.error() || failed() === id()) {
+@if (swatch(); as color) {
+  <span class="palette" [class.mini]="thumbnail()" aria-hidden="true">
+    <span class="sample" [style.background]="color.paint"></span>
+  </span>
+} @else if (scene.error() || failed() === id()) {
   <svg viewBox="0 0 180 100" aria-hidden="true">
     <use [attr.href]="'/cards.svg#' + id()" />
   </svg>

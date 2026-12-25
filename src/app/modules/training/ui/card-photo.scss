@@ -9,6 +9,25 @@ svg {
   width: 100%;
   height: 100%;
 }
+.palette {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  background: var(--bg);
+}
+.sample {
+  width: 68cqmin;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px #20202022, 0 1.5cqmin 4cqmin #32240f14;
+  outline: 0.5cqmin dotted var(--dim);
+  outline-offset: 5cqmin;
+}
+.mini .sample {
+  width: 82cqmin;
+  outline: none;
+}
 .picture {
   display: flex;
   position: relative;

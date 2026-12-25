@@ -23,6 +23,7 @@ export interface Crop {
 }
 export interface Entry {
   id: string;
+  topic?: 'colors';
   lesson: number;
   number: number;
   page: number;

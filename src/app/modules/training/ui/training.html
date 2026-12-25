@@ -129,7 +129,7 @@
               <button
                 type="button"
                 class="pick"
-                [class.today]="s.id === 'today'"
+                [title]="s.hint"
                 [attr.aria-pressed]="source() === s.id"
                 (click)="selectSource(s.id)"
               >

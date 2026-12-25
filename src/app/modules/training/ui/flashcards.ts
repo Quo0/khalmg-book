@@ -79,7 +79,9 @@ export class Flashcards implements OnDestroy {
   busy = signal(false);
   last = signal('');
   key = computed(() => this.plan().keys[this.index()]);
-  current = computed(() => this.study.words().find((w) => w.id === this.key()?.slice(0, -2)));
+  current = computed(() =>
+    this.study.trainingWords().find((w) => w.id === this.key()?.slice(0, -2)),
+  );
   forward = computed(() => this.key()?.endsWith(':k'));
   readonly translation = computed(() => {
     const ru = this.current()?.ru ?? '';

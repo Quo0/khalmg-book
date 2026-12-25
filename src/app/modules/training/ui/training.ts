@@ -10,6 +10,7 @@ import { Player } from '../../materials/application/player';
 import { CardAudio } from '../application/card-audio';
 import type { Round } from './session';
 import { lessons, sectionAt } from '../../books/domain/book';
+import { colors } from '../../books/domain/colors';
 import { assignmentQueue, Direction } from '../domain/study';
 import { quizTargets, shuffle } from '../domain/quiz';
 import { LessonPicker } from './lesson-picker';
@@ -17,7 +18,7 @@ import { WordPicker } from './word-picker';
 import { RoundOptions } from './round-options';
 import { roundKeys, showListeningFormat, shuffledKeys } from '../domain/round';
 
-type Source = 'today' | 'enrolled' | 'lesson' | 'fav' | 'custom';
+type Source = 'today' | 'enrolled' | 'lesson' | 'fav' | 'custom' | 'colors';
 type Format = Direction | 'quiz' | 'audio' | 'pairs';
 
 @Component({
@@ -64,15 +65,11 @@ export class Training {
       ? 'Уроки ' + ids.join(', ')
       : quantity(ids.length, 'урок', 'урока', 'уроков');
   });
-  source = linkedSignal<Source>(() =>
-    this.preview || this.initialLesson()
-      ? 'lesson'
-      : this.params().get('lesson') === 'fav'
-        ? 'fav'
-        : this.params().get('lesson') === 'custom'
-          ? 'custom'
-          : 'today',
-  );
+  source = linkedSignal<Source>(() => {
+    if (this.preview || this.initialLesson()) return 'lesson';
+    const source = this.params().get('lesson');
+    return source === 'fav' || source === 'custom' || source === 'colors' ? source : 'today';
+  });
   selected = signal<string[]>([]);
   readonly noLessons = computed(
     () =>
@@ -129,7 +126,7 @@ export class Training {
     return quantity(n, 'слово', 'слова', 'слов');
   }
   private ids = computed(() => {
-    const words = this.study.words();
+    const words = this.study.trainingWords();
     const favorites = new Set(this.study.favorites());
     const enrolled = this.study.enrolled();
     const lessonIds = new Set(this.lessonIds());
@@ -141,6 +138,7 @@ export class Training {
         : words.filter((w) => lessonIds.has(w.lesson)).map((w) => w.id),
       fav: words.filter((w) => favorites.has(w.id)).map((w) => w.id),
       custom: this.study.custom().map((w) => w.id),
+      colors: colors.map((w) => w.id),
     };
   });
   sources = computed(
@@ -169,6 +167,12 @@ export class Training {
               : 'Один или несколько уроков, отдельные слова',
         },
         { id: 'fav', name: 'Избранное', icon: 'star', hint: this.wordCount(this.ids().fav.length) },
+        {
+          id: 'colors',
+          name: 'Цвета',
+          icon: 'palette',
+          hint: this.wordCount(colors.length) + ' · с образцами цветов',
+        },
         {
           id: 'custom',
           name: 'Мои слова',
@@ -234,7 +238,7 @@ export class Training {
       !this.graded(),
     );
   });
-  targets = computed(() => quizTargets(this.study.words(), this.keys()));
+  targets = computed(() => quizTargets(this.study.trainingWords(), this.keys()));
   total = computed(() => this.targets().length);
   count = computed(() => Math.min(this.total(), this.size() ?? (this.quiz() ? 10 : Infinity)));
   readonly orderedKeys = computed(() => roundKeys(this.keys(), this.targets(), this.count()));
@@ -312,7 +316,7 @@ export class Training {
         kind: 'quiz',
         assignment,
         plan: {
-          entries: this.study.words(),
+          entries: this.study.trainingWords(),
           targets,
           limit: count,
           shuffleWords,

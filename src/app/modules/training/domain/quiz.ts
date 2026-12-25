@@ -100,10 +100,11 @@ export function quizTargets(entries: Entry[], keys: string[]): QuizTarget[] {
 }
 
 export function optionsFor(plan: QuizPlan, word: Entry) {
+  if (word.topic) return plan.entries.filter((w) => w.topic === word.topic);
   // Personal cards can use the first lesson as a source of distractors.
   return word.lesson
     ? quizPool(plan.entries, word.lesson, plan.previous)
-    : plan.entries.filter((w) => w.lesson === 0 || w.lesson === 1);
+    : plan.entries.filter((w) => !w.topic && (w.lesson === 0 || w.lesson === 1));
 }
 
 export function buildRound(plan: QuizPlan) {

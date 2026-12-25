@@ -203,7 +203,6 @@ label.check {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 5px;
   }
-  .pick.today,
   .pick.wide {
     grid-column: span 2;
   }
@@ -220,10 +219,6 @@ label.check {
   .pick .pi,
   .pick small {
     display: none;
-  }
-  .pick.today small {
-    display: block;
-    margin: 0;
   }
   .summary {
     flex-direction: column;
@@ -256,5 +251,11 @@ label.check {
   }
   .panel-head {
     margin: -4px 0 1px;
+  }
+  .choices {
+    gap: 3px;
+  }
+  .pick {
+    padding-block: 2px;
   }
 }

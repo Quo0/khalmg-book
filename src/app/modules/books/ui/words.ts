@@ -5,6 +5,7 @@ import { RouterLink, ActivatedRoute } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { StudyService } from '../../../core/application/study.service';
 import { lessons, specialLetters, Entry } from '../domain/book';
+import { colors } from '../domain/colors';
 import { Scan } from './scan';
 import { Remark } from '../../review/ui/remark';
 import { CardPhoto } from '../../training/ui/card-photo';
@@ -46,6 +47,7 @@ import { WordAudioComposer } from '../../training/ui/word-audio-composer';
         <option value="0">Текстовые карточки</option>
         @if (workspace.student()) {
           <option value="-1">Мои слова</option>
+          <option value="colors">Цвета</option>
         }
         @for (s of lessons; track s.id) {
           <option [value]="s.lesson">Урок {{ s.lesson }} · {{ s.title }}</option>
@@ -128,71 +130,100 @@ import { WordAudioComposer } from '../../training/ui/word-audio-composer';
           <a class="link" routerLink="/read/254">Словарь в книге ↗</a>
         </div>
       </div>
-      <div class="box list">
-        @for (w of words(); track w.id) {
-          @let photo = cardIllustration(w);
-          <div class="row" [class.teacher-row]="workspace.teacher()">
-            <button
-              class="grow left word"
-              [attr.aria-expanded]="open === w.id"
-              (click)="open = open === w.id ? '' : w.id"
-            >
-              @if (photo) {
-                @defer (on viewport) {
-                  <kb-card-photo class="thumb" aria-hidden="true" [thumbnail]="true" [id]="photo" />
-                } @placeholder {
-                  <span class="thumb" aria-hidden="true"></span>
-                }
-              }
-              <span class="grow">
-                <b class="term" lang="xal">{{ w.word }}</b>
-                <span class="muted">{{ w.ipa ? '[' + w.ipa + ']' : '' }}</span>
+      @if (lesson() === 'colors' && workspace.student()) {
+        <div class="palette" role="list" aria-label="Цвета">
+          @for (w of words(); track w.id) {
+            <div class="box color" role="listitem">
+              <kb-card-photo [id]="w.id" [thumbnail]="true" />
+              <div class="grow">
+                <b lang="xal">{{ w.word }}</b>
                 <small>{{ w.ru }}</small>
-              </span>
-            </button>
-            @if (workspace.student()) {
-              @if (study.state().success.has(w.id + ':k')) {
-                <i class="pi pi-check"></i>
-              }
-              <button class="icon" aria-label="Избранное" (click)="study.toggle(w.id)">
+              </div>
+              <button
+                class="icon"
+                [attr.aria-label]="'Избранное · ' + w.word"
+                [attr.aria-pressed]="study.favorites().includes(w.id)"
+                (click)="study.toggle(w.id)"
+              >
                 <i [class]="star(w)"></i>
               </button>
-            } @else if (workspace.teacher()) {
-              <ng-container *ngTemplateOutlet="actions; context: { $implicit: w }" />
-            }
-          </div>
-          @if (open === w.id) {
-            <div class="inset details">
-              @if (photo) {
-                <kb-card-photo [id]="photo" />
-              }
-              <div class="stack grow">
-                @if (w.pos) {
-                  <span>{{ w.pos }}</span>
-                }
-                <a class="link" [routerLink]="['/read', w.page]">Открыть стр. {{ w.page }} →</a>
-                @if (w.crop) {
-                  <kb-scan [entry]="w" />
-                }
-                @if (workspace.student()) {
-                  <input placeholder="Моя заметка" [(ngModel)]="memo" /><button
-                    class="outline"
-                    (click)="
-                      study.addNote({ page: w.page, word: w.word, text: memo, question: false });
-                      memo = '';
-                      open = ''
-                    "
-                  >
-                    Сохранить
-                  </button>
-                }
-              </div>
             </div>
+          } @empty {
+            <p>Слов не найдено</p>
           }
-        } @empty {
-          <p class="inset">Слов не найдено</p>
-        }
-      </div>
+        </div>
+      } @else {
+        <div class="box list">
+          @for (w of words(); track w.id) {
+            @let photo = cardIllustration(w);
+            <div class="row" [class.teacher-row]="workspace.teacher()">
+              <button
+                class="grow left word"
+                [attr.aria-expanded]="open === w.id"
+                (click)="open = open === w.id ? '' : w.id"
+              >
+                @if (photo) {
+                  @defer (on viewport) {
+                    <kb-card-photo
+                      class="thumb"
+                      aria-hidden="true"
+                      [thumbnail]="true"
+                      [id]="photo"
+                    />
+                  } @placeholder {
+                    <span class="thumb" aria-hidden="true"></span>
+                  }
+                }
+                <span class="grow">
+                  <b class="term" lang="xal">{{ w.word }}</b>
+                  <span class="muted">{{ w.ipa ? '[' + w.ipa + ']' : '' }}</span>
+                  <small>{{ w.ru }}</small>
+                </span>
+              </button>
+              @if (workspace.student()) {
+                @if (study.state().success.has(w.id + ':k')) {
+                  <i class="pi pi-check"></i>
+                }
+                <button class="icon" aria-label="Избранное" (click)="study.toggle(w.id)">
+                  <i [class]="star(w)"></i>
+                </button>
+              } @else if (workspace.teacher()) {
+                <ng-container *ngTemplateOutlet="actions; context: { $implicit: w }" />
+              }
+            </div>
+            @if (open === w.id) {
+              <div class="inset details">
+                @if (photo) {
+                  <kb-card-photo [id]="photo" />
+                }
+                <div class="stack grow">
+                  @if (w.pos) {
+                    <span>{{ w.pos }}</span>
+                  }
+                  <a class="link" [routerLink]="['/read', w.page]">Открыть стр. {{ w.page }} →</a>
+                  @if (w.crop) {
+                    <kb-scan [entry]="w" />
+                  }
+                  @if (workspace.student()) {
+                    <input placeholder="Моя заметка" [(ngModel)]="memo" /><button
+                      class="outline"
+                      (click)="
+                        study.addNote({ page: w.page, word: w.word, text: memo, question: false });
+                        memo = '';
+                        open = ''
+                      "
+                    >
+                      Сохранить
+                    </button>
+                  }
+                </div>
+              </div>
+            }
+          } @empty {
+            <p class="inset">Слов не найдено</p>
+          }
+        </div>
+      }
     }
   `,
 })
@@ -223,13 +254,19 @@ export class Words {
   q = signal<string>(this.params['q'] ?? '');
   idx = signal(Number(this.params['row'] ?? 0));
   lesson = signal<string>(this.params['lesson'] ?? '0');
-  words = computed(() =>
-    this.study
-      .words()
-      .filter((w) => this.workspace.student() || !!w.lesson)
-      .filter((w) => (this.lesson() === '0' ? !!w.word : w.lesson === Math.max(0, +this.lesson())))
-      .filter((w) => (w.word + ' ' + w.ru).toLowerCase().includes(this.q().trim().toLowerCase())),
-  );
+  words = computed(() => {
+    const lesson = this.lesson();
+    const words =
+      lesson === 'colors' && this.workspace.student()
+        ? colors
+        : this.study
+            .words()
+            .filter((w) => this.workspace.student() || !!w.lesson)
+            .filter((w) => (lesson === '0' ? !!w.word : w.lesson === Math.max(0, +lesson)));
+    return words.filter((w) =>
+      (w.word + ' ' + w.ru).toLowerCase().includes(this.q().trim().toLowerCase()),
+    );
+  });
   scans = computed(() => this.words().some((w) => !w.word));
   star(w: Entry) {
     return this.study.favorites().includes(w.id) ? 'pi pi-star-fill' : 'pi pi-star';

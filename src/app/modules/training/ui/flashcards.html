@@ -55,9 +55,15 @@
   <section class="flashcard" [class.text-only]="!photo">
     <div class="front">
       <div class="bar source">
-        <a class="link" [routerLink]="['/read', w.page]"
-          >{{ w.lesson ? 'Урок ' + w.lesson + ' · стр. ' + w.page : 'Моё слово' }} ↗</a
-        >
+        @if (w.topic === 'colors') {
+          <a class="link" routerLink="/words" [queryParams]="{ lesson: w.topic }"
+            >Словарь · Цвета ↗</a
+          >
+        } @else {
+          <a class="link" [routerLink]="['/read', w.page]"
+            >{{ w.lesson ? 'Урок ' + w.lesson + ' · стр. ' + w.page : 'Моё слово' }} ↗</a
+          >
+        }
         @if (revealed()) {
           @if (personal().has(audioKey(w))) {
             @let audioLabel = playing ? 'Пауза' : 'Слушать запись';

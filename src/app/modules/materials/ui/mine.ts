@@ -97,7 +97,7 @@ import { StudyService } from '../../../core/application/study.service';
         <h2>Ответов · {{ study.state().history.length }}</h2>
         @for (t of progress(); track t.id) {
           <div class="bar">
-            <b>{{ t.id ? 'Урок ' + t.id : 'Мои слова' }}</b><span
+            <b>{{ t.id === 'colors' ? 'Цвета' : t.id ? 'Урок ' + t.id : 'Мои слова' }}</b><span
               >к → р {{ t.k }} · р → к {{ t.r }} / {{ t.total }}</span
             >
           </div>
@@ -125,20 +125,20 @@ export class Mine implements OnInit {
   removed = '';
   items = computed(() =>
     this.study.favorites().map((key) => {
-      const w = this.study.words().find((w) => w.id === key);
+      const w = this.study.trainingWords().find((w) => w.id === key);
       return w
         ? {
             key,
             label: w.word || 'Урок ' + w.lesson + ' · слово ' + w.number,
             url: '/words',
-            query: { lesson: w.lesson || -1, row: w.number - 1, q: w.word },
+            query: { lesson: w.topic ?? (w.lesson || -1), row: w.number - 1, q: w.word },
           }
         : { key, label: 'Страница ' + key.slice(1), url: '/read/' + key.slice(1), query: {} };
     }),
   );
   progress = computed(() =>
-    [...new Set(this.study.words().map((w) => w.lesson))].map((id) => {
-      const ws = this.study.words().filter((w) => w.lesson === id);
+    [...new Set(this.study.trainingWords().map((w) => w.topic ?? w.lesson))].map((id) => {
+      const ws = this.study.trainingWords().filter((w) => (w.topic ?? w.lesson) === id);
       const count = (d: string) =>
         ws.filter((w) => this.study.state().success.has(w.id + ':' + d)).length;
       return { id, total: ws.length, k: count('k'), r: count('r') };

@@ -1,4 +1,5 @@
-import { Component, inject, input, resource, signal } from '@angular/core';
+import { Component, computed, inject, input, resource, signal } from '@angular/core';
+import { colors } from '../../books/domain/colors';
 import { CardPhotos } from '../application/card-photos';
 
 @Component({
@@ -11,8 +12,9 @@ export class CardPhoto {
   readonly thumbnail = input(false);
   private photos = inject(CardPhotos);
   failed = signal('');
+  readonly swatch = computed(() => colors.find((color) => color.id === this.id()));
   scene = resource({
-    params: () => this.id(),
+    params: () => (this.swatch() ? undefined : this.id()),
     loader: ({ params }) => {
       if (!this.thumbnail()) this.photos.lastShown = params;
       return this.photos.load(params);

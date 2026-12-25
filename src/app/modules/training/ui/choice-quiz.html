@@ -3,7 +3,14 @@
     <div class="bar">
       <div>
         <p class="eyebrow">
-          {{ q.target.lesson ? 'Урок ' + q.target.lesson : 'Мои слова' }} · Выбор ответа
+          {{
+            q.target.topic === 'colors'
+              ? 'Цвета'
+              : q.target.lesson
+                ? 'Урок ' + q.target.lesson
+                : 'Мои слова'
+          }}
+          · Выбор ответа
         </p>
         <h1>Вопрос {{ index() + 1 }} из {{ round().length }}</h1>
       </div>

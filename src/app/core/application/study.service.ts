@@ -23,6 +23,7 @@ import {
   parseBackup,
 } from '../../modules/training/domain/study';
 import { Entry, catalog } from '../../modules/books/domain/book';
+import { colors } from '../../modules/books/domain/colors';
 import { requiresSubmission } from '../domain/assignments';
 import { currentScore } from '../domain/written-work';
 
@@ -81,6 +82,7 @@ export class StudyService {
       .filter((w): w is Entry => !!w),
   );
   readonly words = computed(() => [...catalog, ...this.custom()]);
+  readonly trainingWords = computed(() => [...this.words(), ...colors]);
   readonly myWork = computed(() =>
     this.user()?.local
       ? Object.entries(this.fields())
