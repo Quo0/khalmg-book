@@ -14,7 +14,7 @@ import { colors } from '../../books/domain/colors';
 import { assignmentQueue, Direction } from '../domain/study';
 import { quizTargets, shuffle } from '../domain/quiz';
 import { LessonPicker } from './lesson-picker';
-import { LotusLink } from './lotus-link';
+import { MiniGames } from './mini-games';
 import { WordPicker } from './word-picker';
 import { RoundOptions } from './round-options';
 import { roundKeys, showListeningFormat, shuffledKeys } from '../domain/round';
@@ -23,7 +23,7 @@ type Source = 'today' | 'enrolled' | 'lesson' | 'fav' | 'custom' | 'colors';
 type Format = Direction | 'quiz' | 'audio' | 'pairs';
 
 @Component({
-  imports: [FormsModule, RouterLink, RouterOutlet, LessonPicker, WordPicker, RoundOptions, LotusLink],
+  imports: [FormsModule, RouterLink, RouterOutlet, LessonPicker, WordPicker, RoundOptions, MiniGames],
   templateUrl: './training.html',
   styleUrl: './training.scss',
 })

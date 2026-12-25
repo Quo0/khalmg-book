@@ -1,6 +1,53 @@
 import { expect, test } from '@playwright/test';
 import { colors } from '../src/app/modules/books/domain/colors';
 
+test('мини-игры находятся под настройками при любой подборке и открываются без выбора цветов', async ({
+  page,
+}, info) => {
+  await page.goto('/train');
+  const games = page.getByRole('region', { name: 'Мини-игры' });
+  const lotus = games.getByRole('link', { name: 'Цветной лотос' });
+  await expect(lotus).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Цветной лотос' })).toHaveCount(1);
+  await page.evaluate(() => document.fonts.ready);
+  const sizes =
+    info.project.name === 'phone'
+      ? [
+          [390, 844],
+          [360, 780],
+        ]
+      : [
+          [1280, 900],
+          [1366, 768],
+        ];
+  for (const [width, height] of sizes) {
+    await page.setViewportSize({ width, height });
+    const setup = await page.locator('.setup').boundingBox();
+    expect((await games.boundingBox())!.y).toBeGreaterThanOrEqual(setup!.y + setup!.height);
+    await expect(lotus).toBeInViewport({ ratio: 1 });
+    expect(
+      await lotus.evaluate((link) => {
+        const r = link.getBoundingClientRect();
+        return link.contains(document.elementFromPoint(r.left + r.width / 2, r.bottom - 1));
+      }),
+    ).toBe(true);
+  }
+  const sources = page.getByRole('group', { name: 'Подборка' });
+  for (const source of await sources.getByRole('button').all()) {
+    await source.click();
+    await expect(lotus).toBeVisible();
+  }
+  await sources.getByRole('button', { name: /Избранное/ }).click();
+  await expect(page.getByText('Нет подходящих слов')).toBeVisible();
+  await lotus.click();
+  await expect(page.getByRole('heading', { name: 'Цветной лотос' })).toBeVisible();
+  await page.getByRole('button', { name: 'К тренировке' }).click();
+  await expect(sources.getByRole('button', { name: /Избранное/ })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+});
+
 test('лотос возвращает сложные слова и сохраняет настройки тренировки при выходе', async ({
   page,
 }) => {

@@ -2,7 +2,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: 44px;
+  min-height: var(--adjust-height, 44px);
   gap: 8px;
   color: var(--green);
   font-size: 14px;

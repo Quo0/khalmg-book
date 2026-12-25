@@ -9,7 +9,8 @@ import { colors } from '../domain/colors';
 import { Scan } from './scan';
 import { Remark } from '../../review/ui/remark';
 import { CardPhoto } from '../../training/ui/card-photo';
-import { LotusLink } from '../../training/ui/lotus-link';
+import { GameLink } from '../../training/ui/game-link';
+import { lotus } from '../../training/ui/games';
 import { cardIllustration } from '../../training/ui/illustrations';
 import { WordAudioComposer } from '../../training/ui/word-audio-composer';
 
@@ -22,7 +23,7 @@ import { WordAudioComposer } from '../../training/ui/word-audio-composer';
     Remark,
     WordAudioComposer,
     CardPhoto,
-    LotusLink,
+    GameLink,
   ],
   styleUrl: './words.scss',
   template: `
@@ -65,10 +66,9 @@ import { WordAudioComposer } from '../../training/ui/word-audio-composer';
       </select>
       @if (lesson() === 'colors' && workspace.student()) {
         <a
-          kbLotusLink
-          routerLink="/train/lotus"
+          [kbGameLink]="lotus"
+          [routerLink]="['/train', lotus.path]"
           [queryParams]="{ from: 'words' }"
-          title="Сыграть в «Цветной лотос»"
         ></a>
       }
       @if (!workspace.admin()) {
@@ -246,6 +246,7 @@ import { WordAudioComposer } from '../../training/ui/word-audio-composer';
   `,
 })
 export class Words {
+  readonly lotus = lotus;
   readonly cardIllustration = cardIllustration;
   readonly workspace = inject(Workspace);
   readonly remark = viewChild.required(Remark);

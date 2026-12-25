@@ -234,6 +234,20 @@ main {
   padding-top: 28px;
   padding-bottom: 110px;
 }
+main:has(kb-mini-games) {
+  padding-block: 16px;
+  > router-outlet + * {
+    gap: 14px;
+  }
+  @media (max-width: 880px) {
+    padding-block: 8px calc(72px + env(safe-area-inset-bottom));
+  }
+  @media (max-width: 710px) {
+    > router-outlet + * {
+      gap: 8px;
+    }
+  }
+}
 main:has(kb-lotus) {
   padding-bottom: 12px;
   @media (max-width: 880px) {

@@ -13,6 +13,7 @@ import type { QuizPlan } from '../domain/quiz';
 import { ChoiceQuiz } from './choice-quiz';
 import { Flashcards, type CardPlan } from './flashcards';
 import { Pairs } from './pairs';
+import { games } from './games';
 
 export type Round =
   | { kind: 'pairs'; words: Entry[]; shuffleWords?: boolean }
@@ -53,10 +54,7 @@ export class TrainingSession {
 }
 
 export const sessions: Routes = [
-  {
-    path: 'lotus',
-    loadComponent: () => import('./lotus').then((m) => m.Lotus),
-  },
+  ...games.map(({ path, loadComponent }) => ({ path, loadComponent })),
   {
     path: 'session',
     component: TrainingSession,
