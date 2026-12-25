@@ -51,6 +51,31 @@ progress {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(134px, 45%), 1fr));
   gap: 10px;
+  grid-auto-rows: minmax(70px, auto);
+}
+@media (min-width: 820px) {
+  .pool.limited {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+.pool.translated {
+  grid-auto-rows: minmax(94px, auto);
+}
+.vacant {
+  border-radius: 15px;
+  border: 1px dashed var(--line);
+  background: color-mix(in srgb, var(--line) 22%, transparent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pool button {
+    animation: arrive 0.23s ease-out;
+  }
+  @keyframes arrive {
+    from {
+      opacity: 0;
+      transform: translateY(-9px) scale(0.95);
+    }
+  }
 }
 .pool button {
   border-radius: 15px;
@@ -58,12 +83,14 @@ progress {
   box-shadow: 0 3px var(--line);
   background: var(--paper);
   font-size: 21px;
-  line-height: 1.24;
-  min-height: 66px;
-  padding: 8px 6px;
+  line-height: 1.16;
+  padding: 4px 6px;
   overflow-wrap: anywhere;
   scroll-margin-block: 130px 25px;
   cursor: grab;
+}
+.pool button.variants {
+  font-size: 17px;
 }
 small {
   font-size: 13px;
@@ -101,31 +128,43 @@ details {
     display: none;
   }
   .pool {
-    gap: 8px;
+    gap: 5px 6px;
     grid-template-columns: repeat(auto-fit, minmax(min(98px, 46%), 1fr));
+    grid-auto-rows: minmax(56px, auto);
   }
   .pool button {
-    padding: 6px 4px;
+    padding: 3px;
     font-size: 17px;
-    min-height: 56px;
+    line-height: 1.08;
+    border-radius: 12px;
+  }
+  .pool button.variants {
+    font-size: 14px;
+  }
+  .vacant {
     border-radius: 12px;
   }
   small {
     font-size: 12px;
+    margin-top: 2px;
+  }
+  .tools {
+    padding: 0 0 8px;
   }
   .message {
     font-size: 14px;
-    min-height: 54px;
+    min-height: 48px;
     line-height: 1.3;
     padding: 5px 9px;
     gap: 4px;
   }
   .bar {
-    margin-bottom: 2px;
+    margin-bottom: 0;
     font-size: 14px;
   }
   .link {
     font-size: 13px;
+    min-height: 36px;
   }
 }
 @media (max-height: 470px) {

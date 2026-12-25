@@ -62,26 +62,37 @@ import { AntonymReview } from './antonym-review';
         }
       </div>
     </div>
-    <div class="pool" role="group" aria-label="Слова">
-      @for (t of game.pool; track t) {
-        <button
-          draggable="true"
-          [attr.aria-pressed]="game.selected === t"
-          [class.wrong]="game.wrong === t"
-          (click)="pick(t)"
-          (dragstart)="drag($event, t)"
-          (dragover)="$event.preventDefault()"
-          (dragend)="dragging = undefined"
-          (drop)="drop($event, t)"
-        >
-          <strong lang="xal">{{ t.word }}</strong>
-          @if (t.context) {
-            <small>{{ t.context }}</small>
-          }
-          @if (translations()) {
-            <small class="hint">{{ t.ru }}</small>
-          }
-        </button>
+    <div
+      class="pool"
+      [class.limited]="game.limit !== 'all'"
+      [class.translated]="translations()"
+      role="group"
+      aria-label="Слова"
+    >
+      @for (t of game.pool; track t ?? $index) {
+        @if (t) {
+          <button
+            draggable="true"
+            [class.variants]="t.entries.length > 1"
+            [attr.aria-pressed]="game.selected === t"
+            [class.wrong]="game.wrong === t"
+            (click)="pick(t)"
+            (dragstart)="drag($event, t)"
+            (dragover)="$event.preventDefault()"
+            (dragend)="dragging = undefined"
+            (drop)="drop($event, t)"
+          >
+            <strong lang="xal">{{ t.word }}</strong>
+            @if (t.context) {
+              <small>{{ t.context }}</small>
+            }
+            @if (translations()) {
+              <small class="hint">{{ t.ru }}</small>
+            }
+          </button>
+        } @else {
+          <span class="vacant" aria-hidden="true"></span>
+        }
       }
     </div>
     @if (game.solved.length) {

@@ -18,9 +18,9 @@
 <kb-antonym-meadow [blooms]="game?.solved ?? []">
   <h1 tabindex="-1" #heading>{{ game && !game.pool.length ? 'Все пары собраны!' : 'Антонимы' }}</h1>
   @if (!game) {
-    <p>Найдите слова с противоположным значением.</p>
+    <p class="intro">Найдите слова с противоположным значением.</p>
   } @else if (game.pool.length) {
-    <p>Одна пара — два тюльпана.</p>
+    <p class="game-intro">Одна пара — два тюльпана.</p>
   } @else {
     <p>{{ count() }} · {{ quantity(game.mistakes, 'ошибка', 'ошибки', 'ошибок') }}</p>
   }
@@ -52,11 +52,39 @@
       <input type="checkbox" [checked]="contextual()" (change)="contextual.set(!contextual())" />
       <span>Пары по контексту <small>Например, «вчера — завтра» и «этот — тот».</small></span>
     </label>
+    <div class="options">
+      <div class="limit">
+        <b id="field-size">Слов на поле</b>
+        <div class="sizes" role="group" aria-labelledby="field-size">
+          @for (size of sizes; track size) {
+            <button [attr.aria-pressed]="limit() === size" (click)="limit.set(size)">
+              {{ size === 'all' ? 'Все' : size }}
+            </button>
+          }
+        </div>
+      </div>
+      <label [class.muted]="!canRefill()">
+        <input
+          type="checkbox"
+          [checked]="canRefill() && mixOnRefill()"
+          [disabled]="!canRefill()"
+          (change)="mixOnRefill.set(!mixOnRefill())"
+        />
+        <span
+          >Перемешивать поле при пополнении
+          @if (canRefill()) {
+            <small>Новые слова появятся через каждые 5 пар.</small>
+          } @else if (pairs().length) {
+            <small>Все слова поместятся на поле сразу.</small>
+          }
+        </span>
+      </label>
+    </div>
     <div class="launch">
       <div aria-live="polite">
         @if (pairs().length) {
           <strong>{{ count() }}</strong>
-          <small>Оба слова пары есть в выбранных уроках.</small>
+          <small>{{ quantity(pairs().length * 2, 'слово', 'слова', 'слов') }} за игру</small>
         } @else if (!selected().size) {
           <b>Выберите хотя бы один урок.</b>
         } @else {

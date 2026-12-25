@@ -78,9 +78,9 @@ import type { AntonymPair } from '../domain/antonyms';
     }
     @media (max-width: 620px) {
       .sky {
-        min-height: 112px;
+        min-height: var(--meadow-height, 112px);
         padding: 9px 14px 26px;
-        background-size: auto 100%;
+        background-size: auto max(100%, 106px);
         background-position: right -26px center;
       }
       .sky::before {

@@ -3,7 +3,14 @@ import { Component, computed, ElementRef, inject, signal, viewChild } from '@ang
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { quantity } from '../../../core/ui/format';
 import { lessons } from '../../books/domain/book';
-import { antonymPairs, partnerLesson, startAntonyms, type AntonymRound } from '../domain/antonyms';
+import {
+  antonymPairs,
+  fieldSizes,
+  partnerLesson,
+  startAntonyms,
+  type AntonymLimit,
+  type AntonymRound,
+} from '../domain/antonyms';
 import { AntonymMeadow } from './antonym-meadow';
 import { AntonymField } from './antonym-field';
 import { AntonymReview } from './antonym-review';
@@ -23,6 +30,13 @@ export class Antonyms {
     new Set(lessons.some((l) => l.lesson === this.initial) ? [this.initial] : [1, 2]),
   );
   readonly contextual = signal(true);
+  readonly sizes = fieldSizes;
+  readonly limit = signal<AntonymLimit>(20);
+  readonly mixOnRefill = signal(false);
+  readonly canRefill = computed(() => {
+    const limit = this.limit();
+    return limit !== 'all' && this.pairs().length * 2 > limit;
+  });
   readonly pairs = computed(() => antonymPairs(this.selected(), this.contextual()));
   readonly partner = computed(() => partnerLesson(this.selected(), this.contextual()));
   readonly round = signal<AntonymRound | undefined>(undefined);
@@ -43,7 +57,7 @@ export class Antonyms {
 
   start() {
     if (this.pairs().length) {
-      this.round.set(startAntonyms(this.pairs()));
+      this.round.set(startAntonyms(this.pairs(), this.limit(), this.mixOnRefill()));
       this.focusHeading();
     }
   }

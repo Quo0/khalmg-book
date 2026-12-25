@@ -158,16 +158,56 @@ export function partnerLesson(selected: ReadonlySet<number>, includeContext: boo
   return undefined;
 }
 
+export const fieldSizes = [20, 40, 50, 'all'] as const;
+export type AntonymLimit = (typeof fieldSizes)[number];
+const refillPairs = 5;
+
 export interface AntonymRound {
-  pool: AntonymTerm[];
+  pool: (AntonymTerm | null)[];
+  waiting: AntonymPair[];
+  limit: AntonymLimit;
+  mixOnRefill: boolean;
   solved: AntonymPair[];
   selected?: AntonymTerm;
   wrong?: AntonymTerm;
   mistakes: number;
 }
 
-export function startAntonyms(pairs: AntonymPair[]): AntonymRound {
-  return { pool: shuffle(pairs.flatMap((p) => [p.left, p.right])), solved: [], mistakes: 0 };
+function words(pairs: AntonymPair[]) {
+  return pairs.flatMap((p) => [p.left, p.right]);
+}
+
+export function startAntonyms(
+  pairs: AntonymPair[],
+  limit: AntonymLimit,
+  mixOnRefill = false,
+): AntonymRound {
+  // Сначала отбираем пары целиком, только потом перемешиваем отдельные слова.
+  const order = shuffle(pairs);
+  const count = limit === 'all' ? order.length : limit / 2;
+  return {
+    pool: shuffle(words(order.slice(0, count))),
+    waiting: order.slice(count),
+    limit,
+    mixOnRefill,
+    solved: [],
+    mistakes: 0,
+  };
+}
+
+function removeMatch(round: AntonymRound, pair: AntonymPair) {
+  const { pool, waiting, limit, mixOnRefill } = round;
+  const keep = (t: AntonymTerm | null) => t !== pair.left && t !== pair.right;
+  if (limit === 'all') return { pool: pool.filter(keep), waiting };
+  const slots = pool.map((t) => (keep(t) ? t : null));
+  if (!waiting.length) return { pool: slots.some(Boolean) ? slots : [], waiting };
+  if ((round.solved.length + 1) % refillPairs !== 0) return { pool: slots, waiting };
+
+  const added = words(waiting.slice(0, refillPairs));
+  const rest = waiting.slice(refillPairs);
+  if (mixOnRefill) return { pool: shuffle([...slots.filter(Boolean), ...added]), waiting: rest };
+  const incoming = shuffle(added);
+  return { pool: slots.map((t) => t ?? incoming.pop() ?? null), waiting: rest };
 }
 
 export function selectAntonym(
@@ -184,7 +224,9 @@ export function selectAntonym(
   );
   if (!match) return { ...round, wrong: word, mistakes: round.mistakes + 1 };
   return {
-    pool: round.pool.filter((t) => t !== first && t !== word),
+    ...removeMatch(round, match),
+    limit: round.limit,
+    mixOnRefill: round.mixOnRefill,
     solved: [match, ...round.solved],
     mistakes: round.mistakes,
   };
