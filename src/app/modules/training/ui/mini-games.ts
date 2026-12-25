@@ -80,9 +80,33 @@ import { games } from './games';
         padding: 3px;
       }
     }
-    @media (max-width: 350px) {
+    @media (max-width: 490px) {
+      section.box {
+        gap: 4px;
+        padding-inline: 6px;
+      }
+      h2 {
+        font-size: 16px;
+      }
       svg {
         display: none;
+      }
+      section a {
+        flex-direction: column;
+        flex: auto;
+        gap: 0;
+        padding: 2px 4px;
+        font-size: 13px;
+        line-height: 1.2;
+        text-align: center;
+      }
+    }
+    @media (max-width: 359px) {
+      h2 {
+        width: 100%;
+      }
+      a {
+        flex: auto;
       }
     }
   `,
