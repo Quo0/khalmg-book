@@ -245,14 +245,25 @@ main > router-outlet + * {
 body:has(dialog[open]) kb-tour-hint {
   visibility: hidden;
 }
+@keyframes tour-pulse {
+  50% {
+    box-shadow: var(--tour-pulse-peak);
+  }
+}
 body:not(:has(dialog[open])) {
   @each $step in groups, invite, assignment, preview, journal {
     main[data-tour-step='#{$step}'] [data-tour-target='#{$step}']:not(:disabled) {
+      --tour-frame: 0 0 0 2px var(--paper), 0 0 0 5px var(--tour-ring);
+      --tour-pulse-peak:
+        var(--tour-frame),
+        0 0 0 13px color-mix(in srgb, var(--tour-ring) 32%, transparent);
       box-shadow:
-        0 0 0 2px var(--paper),
-        0 0 0 5px var(--tour-ring),
+        var(--tour-frame),
         0 0 0 9px color-mix(in srgb, var(--tour-ring) 18%, transparent);
       scroll-margin-block: calc(var(--header-height) + 16px) 140px;
+      @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+        animation: tour-pulse 1.8s ease-in-out infinite;
+      }
       &:focus-visible {
         outline-offset: 6px;
       }
@@ -265,6 +276,7 @@ body:not(:has(dialog[open])) {
   // В узкой полосе вкладок внешняя рамка обрезается при прокрутке.
   @media (max-width: 600px) {
     main[data-tour-step='journal'] [data-tour-target='journal']:not(:disabled) {
+      --tour-pulse-peak: inset 0 0 0 4px color-mix(in srgb, var(--paper) 45%, transparent);
       background: var(--tour-ring);
       color: var(--paper);
       border-color: transparent;

@@ -5,6 +5,16 @@ const hint = (p) => p.getByRole('region', { name: 'Первые шаги' });
 const help = (p) => p.getByRole('dialog', { name: 'Помощь преподавателю' });
 const start = 'Показать первые шаги';
 
+export async function checkTourPulse(page, target) {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await expect(target).toHaveCSS('animation-name', 'tour-pulse');
+  await expect(target).toHaveCSS('animation-iteration-count', 'infinite');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(target).toHaveCSS('animation-name', 'none');
+  await expect(target).not.toHaveCSS('box-shadow', 'none');
+  await page.emulateMedia({ reducedMotion: null });
+}
+
 async function snapshot(db) {
   const collections = [
     'groups',
@@ -32,7 +42,7 @@ export async function checkTeacherTour(page, db) {
   await expect(button(page, start)).toBeVisible();
   await button(page, start).press('Enter');
   await expect(card).toContainText('рабочем кабинете');
-  await expect(title).not.toHaveCSS('box-shadow', 'none');
+  await checkTourPulse(page, title);
   await expect(page.getByRole('region', { name: 'Установка на телефон' })).toHaveCount(0);
   for (let i = 1; i <= 5; i++) {
     await expect(card).toContainText(i + ' из 5');
@@ -61,6 +71,7 @@ export async function checkTeacherTour(page, db) {
   }
   await expect(button(page, start)).toBeFocused();
   await expect(title).toHaveCSS('box-shadow', 'none');
+  await expect(title).toHaveCSS('animation-name', 'none');
   await expect(title).toHaveValue('Группа A');
   await expect(page).toHaveURL(original);
   expect(await snapshot(db)).toEqual(before);
